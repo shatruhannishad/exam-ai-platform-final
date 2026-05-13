@@ -5,7 +5,7 @@ import { randomUUID } from "crypto";
 
 const router: IRouter = Router();
 
-const ADMIN_EMAILS = ["admin@examai.com"];
+const ADMIN_EMAILS = ["admin@examai.com", "shatruhannishad745@gmail.com"];
 
 async function buildUserProfile(userId: string) {
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
