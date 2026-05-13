@@ -241,17 +241,17 @@ export const SubmitResultBody = zod.object({
 /**
  * @summary Get quiz results for a user
  */
-export const GetUserResultsParams = zod.object({
+export const ListUserResultsParams = zod.object({
   userId: zod.coerce.string(),
 });
 
-export const getUserResultsQueryLimitDefault = 10;
+export const listUserResultsQueryLimitDefault = 10;
 
-export const GetUserResultsQueryParams = zod.object({
-  limit: zod.coerce.number().default(getUserResultsQueryLimitDefault),
+export const ListUserResultsQueryParams = zod.object({
+  limit: zod.coerce.number().default(listUserResultsQueryLimitDefault),
 });
 
-export const GetUserResultsResponseItem = zod.object({
+export const ListUserResultsResponseItem = zod.object({
   id: zod.string(),
   userId: zod.string(),
   mockTestId: zod.string(),
@@ -277,7 +277,7 @@ export const GetUserResultsResponseItem = zod.object({
   weakTopics: zod.array(zod.string()).optional(),
   createdAt: zod.string(),
 });
-export const GetUserResultsResponse = zod.array(GetUserResultsResponseItem);
+export const ListUserResultsResponse = zod.array(ListUserResultsResponseItem);
 
 /**
  * @summary Get notes and PDFs

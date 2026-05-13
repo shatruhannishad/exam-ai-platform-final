@@ -1,0 +1,137 @@
+import { Router, type IRouter } from "express";
+import { eq, desc } from "drizzle-orm";
+import { db, quizResultsTable, mockTestsTable, leaderboardTable, questionsTable } from "@workspace/db";
+import {
+  SubmitResultBody,
+  ListUserResultsParams,
+  ListUserResultsQueryParams,
+  ListUserResultsResponse,
+} from "@workspace/api-zod";
+import { randomUUID } from "crypto";
+
+const router: IRouter = Router();
+
+router.post("/exams/results", async (req, res): Promise<void> => {
+  const parsed = SubmitResultBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { userId, mockTestId, answers, timeTaken } = parsed.data;
+
+  const [test] = await db.select().from(mockTestsTable).where(eq(mockTestsTable.id, mockTestId));
+  if (!test) {
+    res.status(404).json({ error: "Mock test not found" });
+    return;
+  }
+
+  const questionIds = test.questionIds as string[];
+  const questions = questionIds.length > 0
+    ? await db.select().from(questionsTable).where(eq(questionsTable.id, questionIds[0])).limit(test.totalQuestions)
+    : await db.select().from(questionsTable).where(eq(questionsTable.category, test.category)).limit(test.totalQuestions);
+
+  let correct = 0;
+  let wrong = 0;
+  let skipped = 0;
+  const subjectMap: Record<string, { correct: number; total: number }> = {};
+
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[i];
+    const ans = answers[i];
+    if (!subjectMap[q.subject]) subjectMap[q.subject] = { correct: 0, total: 0 };
+    subjectMap[q.subject].total++;
+
+    if (ans === null || ans === undefined) {
+      skipped++;
+    } else if (ans === q.correctAnswer) {
+      correct++;
+      subjectMap[q.subject].correct++;
+    } else {
+      wrong++;
+    }
+  }
+
+  const totalAnswered = correct + wrong;
+  const accuracy = totalAnswered > 0 ? (correct / totalAnswered) * 100 : 0;
+  const score = correct * 2 - wrong * test.negativeMarking;
+
+  const subjectWise = Object.entries(subjectMap).map(([subject, data]) => ({
+    subject,
+    correct: data.correct,
+    total: data.total,
+    accuracy: data.total > 0 ? (data.correct / data.total) * 100 : 0,
+  }));
+
+  const weakTopics = subjectWise
+    .filter((s) => s.accuracy < 50)
+    .map((s) => s.subject);
+
+  const [result] = await db
+    .insert(quizResultsTable)
+    .values({
+      id: randomUUID(),
+      userId,
+      mockTestId,
+      mockTestTitle: test.title,
+      score,
+      totalQuestions: questions.length,
+      correct,
+      wrong,
+      skipped,
+      accuracy,
+      timeTaken,
+      subjectWise,
+      weakTopics,
+      answers,
+    })
+    .returning();
+
+  // Update leaderboard
+  const xpGained = Math.floor(score * 10);
+  const existing = await db.select().from(leaderboardTable).where(eq(leaderboardTable.userId, userId));
+  if (existing.length > 0) {
+    await db
+      .update(leaderboardTable)
+      .set({
+        xp: existing[0].xp + xpGained,
+        testsAttempted: existing[0].testsAttempted + 1,
+        accuracy: ((existing[0].accuracy * existing[0].testsAttempted) + accuracy) / (existing[0].testsAttempted + 1),
+      })
+      .where(eq(leaderboardTable.userId, userId));
+  }
+
+  res.status(201).json({
+    ...result,
+    subjectWise: result.subjectWise,
+    createdAt: result.createdAt.toISOString(),
+  });
+});
+
+router.get("/exams/results/:userId", async (req, res): Promise<void> => {
+  const params = ListUserResultsParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const query = ListUserResultsQueryParams.safeParse(req.query);
+  const limit = query.success ? (query.data.limit ?? 10) : 10;
+
+  const results = await db
+    .select()
+    .from(quizResultsTable)
+    .where(eq(quizResultsTable.userId, params.data.userId))
+    .orderBy(desc(quizResultsTable.createdAt))
+    .limit(limit);
+
+  res.json(ListUserResultsResponse.parse(
+    results.map((r) => ({
+      ...r,
+      subjectWise: r.subjectWise as Array<{ subject: string; correct: number; total: number; accuracy: number }>,
+      createdAt: r.createdAt.toISOString(),
+    }))
+  ));
+});
+
+export default router;

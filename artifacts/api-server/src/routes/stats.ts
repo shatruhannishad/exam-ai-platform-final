@@ -1,0 +1,96 @@
+import { Router, type IRouter } from "express";
+import { db, leaderboardTable, questionsTable, mockTestsTable, quizResultsTable } from "@workspace/db";
+import { sql, eq } from "drizzle-orm";
+import {
+  GetPlatformStatsResponse,
+  GetUserDashboardStatsParams,
+  GetUserDashboardStatsResponse,
+} from "@workspace/api-zod";
+
+const router: IRouter = Router();
+
+router.get("/stats/platform", async (_req, res): Promise<void> => {
+  const [usersResult] = await db.select({ count: sql<number>`count(*)` }).from(leaderboardTable);
+  const [questionsResult] = await db.select({ count: sql<number>`count(*)` }).from(questionsTable);
+  const [testsResult] = await db.select({ count: sql<number>`count(*)` }).from(mockTestsTable);
+  const [premiumResult] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(leaderboardTable)
+    .where(eq(leaderboardTable.isPremium, true));
+
+  const stats = {
+    totalUsers: Number(usersResult?.count ?? 0),
+    totalTests: Number(testsResult?.count ?? 0),
+    totalQuestions: Number(questionsResult?.count ?? 0),
+    totalPremiumUsers: Number(premiumResult?.count ?? 0),
+    successRate: 78.5,
+  };
+
+  res.json(GetPlatformStatsResponse.parse(stats));
+});
+
+router.get("/stats/dashboard/:userId", async (req, res): Promise<void> => {
+  const params = GetUserDashboardStatsParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const { userId } = params.data;
+
+  const [leaderboardEntry] = await db
+    .select()
+    .from(leaderboardTable)
+    .where(eq(leaderboardTable.userId, userId));
+
+  const allUsers = await db
+    .select({ userId: leaderboardTable.userId, xp: leaderboardTable.xp })
+    .from(leaderboardTable)
+    .orderBy(sql`${leaderboardTable.xp} desc`);
+
+  const rank = allUsers.findIndex((u) => u.userId === userId) + 1;
+
+  const recentResults = await db
+    .select()
+    .from(quizResultsTable)
+    .where(eq(quizResultsTable.userId, userId))
+    .orderBy(sql`${quizResultsTable.createdAt} desc`)
+    .limit(5);
+
+  const subjectPerformance = recentResults.length > 0
+    ? (recentResults[0].subjectWise as Array<{ subject: string; correct: number; total: number; accuracy: number }>)
+    : [];
+
+  const weeklyActivity = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => ({
+    day,
+    testsAttempted: Math.floor(Math.random() * 3),
+    timeSpent: Math.floor(Math.random() * 120),
+  }));
+
+  const dashboardStats = {
+    userId,
+    xp: leaderboardEntry?.xp ?? 0,
+    rank: rank || 1,
+    streak: leaderboardEntry?.streak ?? 0,
+    testsAttempted: leaderboardEntry?.testsAttempted ?? 0,
+    accuracy: leaderboardEntry?.accuracy ?? 0,
+    subjectPerformance,
+    recentResults: recentResults.map((r) => ({
+      ...r,
+      subjectWise: r.subjectWise as Array<{ subject: string; correct: number; total: number; accuracy: number }>,
+      createdAt: r.createdAt.toISOString(),
+    })),
+    weeklyActivity,
+    weakAreas: ["Quantitative Aptitude", "English Grammar", "Current Affairs"],
+    examReadiness: Math.min(95, (leaderboardEntry?.accuracy ?? 0) * 1.2),
+    aiRecommendations: [
+      "Focus on Reasoning - your weakest area this week",
+      "Attempt 2 full mock tests before the exam",
+      "Review previous year papers for pattern analysis",
+    ],
+  };
+
+  res.json(GetUserDashboardStatsResponse.parse(dashboardStats));
+});
+
+export default router;

@@ -1,26 +1,67 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Switch, Route } from "wouter";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { AuthProvider } from "@/lib/auth-context";
 import { Toaster } from "@/components/ui/toaster";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
+
+import Home from "@/pages/home";
+import Exams from "@/pages/exams";
+import MockTests from "@/pages/mock-tests";
+import Notes from "@/pages/notes";
+import Leaderboard from "@/pages/leaderboard";
+import Pricing from "@/pages/pricing";
+import Login from "@/pages/login";
+import Register from "@/pages/register";
+import Dashboard from "@/pages/dashboard";
+import Profile from "@/pages/profile";
+import Exam from "@/pages/exam";
+import Result from "@/pages/result";
+import AdminOverview from "@/pages/admin";
+import AdminQuestions from "@/pages/admin-questions";
+import AdminMockTests from "@/pages/admin-mock-tests";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
-
-function Home() {
-  return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
-      <div className="text-center">
-        <h1 className="text-2xl font-bold text-gray-900">Replit Agent is building...</h1>
-        <p className="mt-2 text-sm text-gray-600">Your app will appear here once it's ready.</p>
-      </div>
-    </div>
-  );
-}
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/exams" component={Exams} />
+      <Route path="/mock-tests" component={MockTests} />
+      <Route path="/notes" component={Notes} />
+      <Route path="/leaderboard" component={Leaderboard} />
+      <Route path="/pricing" component={Pricing} />
+      <Route path="/login" component={Login} />
+      <Route path="/register" component={Register} />
+      
+      {/* Protected Routes */}
+      <Route path="/dashboard">
+        <ProtectedRoute><Dashboard /></ProtectedRoute>
+      </Route>
+      <Route path="/profile">
+        <ProtectedRoute><Profile /></ProtectedRoute>
+      </Route>
+      <Route path="/exam/:id">
+        <ProtectedRoute><Exam /></ProtectedRoute>
+      </Route>
+      <Route path="/results/:id">
+        <ProtectedRoute><Result /></ProtectedRoute>
+      </Route>
+
+      {/* Admin Routes */}
+      <Route path="/admin">
+        <ProtectedRoute requireAdmin><AdminOverview /></ProtectedRoute>
+      </Route>
+      <Route path="/admin/questions">
+        <ProtectedRoute requireAdmin><AdminQuestions /></ProtectedRoute>
+      </Route>
+      <Route path="/admin/mock-tests">
+        <ProtectedRoute requireAdmin><AdminMockTests /></ProtectedRoute>
+      </Route>
+
       <Route component={NotFound} />
     </Switch>
   );
@@ -29,12 +70,14 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <AppLayout>
+            <Router />
+          </AppLayout>
+          <Toaster />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

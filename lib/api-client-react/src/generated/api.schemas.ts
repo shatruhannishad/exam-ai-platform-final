@@ -235,7 +235,7 @@ export type ListQuestionsParams = {
   offset?: number;
 };
 
-export type GetUserResultsParams = {
+export type ListUserResultsParams = {
   limit?: number;
 };
 

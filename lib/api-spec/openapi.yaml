@@ -257,7 +257,7 @@ paths:
                 $ref: "#/components/schemas/QuizResult"
   /exams/results/{userId}:
     get:
-      operationId: getUserResults
+      operationId: listUserResults
       tags: [exams]
       summary: Get quiz results for a user
       parameters:

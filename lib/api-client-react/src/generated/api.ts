@@ -21,10 +21,10 @@ import type {
   GetLeaderboardParams,
   GetMockTestsParams,
   GetNotesParams,
-  GetUserResultsParams,
   HealthStatus,
   LeaderboardEntry,
   ListQuestionsParams,
+  ListUserResultsParams,
   MockTest,
   MockTestDetail,
   Note,
@@ -1079,9 +1079,9 @@ export const useSubmitResult = <
 /**
  * @summary Get quiz results for a user
  */
-export const getGetUserResultsUrl = (
+export const getListUserResultsUrl = (
   userId: string,
-  params?: GetUserResultsParams,
+  params?: ListUserResultsParams,
 ) => {
   const normalizedParams = new URLSearchParams();
 
@@ -1098,33 +1098,33 @@ export const getGetUserResultsUrl = (
     : `/api/exams/results/${userId}`;
 };
 
-export const getUserResults = async (
+export const listUserResults = async (
   userId: string,
-  params?: GetUserResultsParams,
+  params?: ListUserResultsParams,
   options?: RequestInit,
 ): Promise<QuizResult[]> => {
-  return customFetch<QuizResult[]>(getGetUserResultsUrl(userId, params), {
+  return customFetch<QuizResult[]>(getListUserResultsUrl(userId, params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getGetUserResultsQueryKey = (
+export const getListUserResultsQueryKey = (
   userId: string,
-  params?: GetUserResultsParams,
+  params?: ListUserResultsParams,
 ) => {
   return [`/api/exams/results/${userId}`, ...(params ? [params] : [])] as const;
 };
 
-export const getGetUserResultsQueryOptions = <
-  TData = Awaited<ReturnType<typeof getUserResults>>,
+export const getListUserResultsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUserResults>>,
   TError = ErrorType<unknown>,
 >(
   userId: string,
-  params?: GetUserResultsParams,
+  params?: ListUserResultsParams,
   options?: {
     query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getUserResults>>,
+      Awaited<ReturnType<typeof listUserResults>>,
       TError,
       TData
     >;
@@ -1134,11 +1134,11 @@ export const getGetUserResultsQueryOptions = <
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
   const queryKey =
-    queryOptions?.queryKey ?? getGetUserResultsQueryKey(userId, params);
+    queryOptions?.queryKey ?? getListUserResultsQueryKey(userId, params);
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getUserResults>>> = ({
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listUserResults>>> = ({
     signal,
-  }) => getUserResults(userId, params, { signal, ...requestOptions });
+  }) => listUserResults(userId, params, { signal, ...requestOptions });
 
   return {
     queryKey,
@@ -1146,37 +1146,37 @@ export const getGetUserResultsQueryOptions = <
     enabled: !!userId,
     ...queryOptions,
   } as UseQueryOptions<
-    Awaited<ReturnType<typeof getUserResults>>,
+    Awaited<ReturnType<typeof listUserResults>>,
     TError,
     TData
   > & { queryKey: QueryKey };
 };
 
-export type GetUserResultsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getUserResults>>
+export type ListUserResultsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listUserResults>>
 >;
-export type GetUserResultsQueryError = ErrorType<unknown>;
+export type ListUserResultsQueryError = ErrorType<unknown>;
 
 /**
  * @summary Get quiz results for a user
  */
 
-export function useGetUserResults<
-  TData = Awaited<ReturnType<typeof getUserResults>>,
+export function useListUserResults<
+  TData = Awaited<ReturnType<typeof listUserResults>>,
   TError = ErrorType<unknown>,
 >(
   userId: string,
-  params?: GetUserResultsParams,
+  params?: ListUserResultsParams,
   options?: {
     query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getUserResults>>,
+      Awaited<ReturnType<typeof listUserResults>>,
       TError,
       TData
     >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetUserResultsQueryOptions(userId, params, options);
+  const queryOptions = getListUserResultsQueryOptions(userId, params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
