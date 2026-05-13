@@ -11,17 +11,18 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  Cloud,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   validatePdfFile,
   extractPdfMetadata,
-  uploadPdf,
-  deletePdfByUrl,
-  buildStoragePath,
+  uploadToCloudinary,
+  deleteFromCloudinary,
+  extractPublicIdFromUrl,
   type PdfMetadata,
   type UploadProgress,
-} from '@/lib/pdf-storage';
+} from '@/lib/cloudinary-storage';
 import { randomUUID } from '@/lib/uuid';
 
 export interface PdfUploaderProps {
@@ -50,8 +51,11 @@ export default function PdfUploader({
   const [fileName, setFileName] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Use currentUrl if already uploaded (edit mode)
+  // Active URL and publicId (needed for deletion)
   const [activeUrl, setActiveUrl] = useState<string | null>(currentUrl ?? null);
+  const [activePublicId, setActivePublicId] = useState<string | null>(
+    currentUrl ? (extractPublicIdFromUrl(currentUrl) ?? null) : null,
+  );
 
   const processFile = useCallback(async (file: File) => {
     const validationError = validatePdfFile(file);
@@ -66,18 +70,14 @@ export default function PdfUploader({
     setUploadState('uploading');
     setProgress(null);
 
-    // Use noteId if available, otherwise a temp UUID
     const id = noteId ?? randomUUID();
-    const path = buildStoragePath(id, file.name);
 
     try {
-      // Extract metadata while uploading in parallel
-      const [url, meta] = await Promise.all([
-        uploadPdf(file, path, p => setProgress(p)),
-        extractPdfMetadata(file),
-      ]);
+      const { url, publicId } = await uploadToCloudinary(file, id, p => setProgress(p));
+      const meta = await extractPdfMetadata(file, publicId);
 
       setActiveUrl(url);
+      setActivePublicId(publicId);
       setUploadState('done');
       onUploaded(url, meta);
     } catch (err) {
@@ -89,7 +89,6 @@ export default function PdfUploader({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) processFile(file);
-    // Reset input so the same file can be re-selected
     e.target.value = '';
   };
 
@@ -101,28 +100,20 @@ export default function PdfUploader({
   }, [processFile]);
 
   const handleDelete = async () => {
-    if (!activeUrl) return;
     setDeleting(true);
     try {
-      await deletePdfByUrl(activeUrl);
+      if (activePublicId) await deleteFromCloudinary(activePublicId);
+    } catch {
+      // Silently clear local state even if remote delete fails
+    } finally {
       setActiveUrl(null);
+      setActivePublicId(null);
       setUploadState('idle');
       setFileName(null);
       setProgress(null);
-      onDeleted?.();
-    } catch {
-      // Even if storage delete fails, clear the local state
-      setActiveUrl(null);
-      setUploadState('idle');
-      setFileName(null);
-      onDeleted?.();
-    } finally {
       setDeleting(false);
+      onDeleted?.();
     }
-  };
-
-  const triggerReplace = () => {
-    inputRef.current?.click();
   };
 
   const fmtBytes = (b: number) => {
@@ -137,13 +128,14 @@ export default function PdfUploader({
       <div className="space-y-2">
         <div className="flex items-center gap-3 p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5">
           <div className="h-9 w-9 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0">
-            <FileText className="h-4.5 w-4.5 text-emerald-400" />
+            <FileText className="h-4 w-4 text-emerald-400" />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold truncate">{fileName ?? 'Uploaded PDF'}</p>
             <div className="flex items-center gap-1.5 mt-0.5">
               <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-              <span className="text-[11px] text-emerald-400 font-semibold">Stored in Firebase</span>
+              <Cloud className="h-3 w-3 text-emerald-400" />
+              <span className="text-[11px] text-emerald-400 font-semibold">Stored in Cloudinary</span>
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -153,7 +145,7 @@ export default function PdfUploader({
               variant="ghost"
               className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
               onClick={() => setPreviewOpen(true)}
-              title="Preview"
+              title="Preview PDF"
             >
               <Eye className="h-3.5 w-3.5" />
             </Button>
@@ -162,7 +154,7 @@ export default function PdfUploader({
               size="sm"
               variant="ghost"
               className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
-              onClick={triggerReplace}
+              onClick={() => inputRef.current?.click()}
               disabled={disabled}
               title="Replace file"
             >
@@ -218,7 +210,9 @@ export default function PdfUploader({
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold truncate">{fileName}</p>
             <p className="text-xs text-muted-foreground">
-              {progress ? `${fmtBytes(progress.bytesTransferred)} / ${fmtBytes(progress.totalBytes)}` : 'Preparing…'}
+              {progress
+                ? `${fmtBytes(progress.bytesTransferred)} / ${fmtBytes(progress.totalBytes)}`
+                : 'Getting upload signature…'}
             </p>
           </div>
           <span className="text-sm font-bold font-mono text-primary shrink-0">
@@ -261,7 +255,7 @@ export default function PdfUploader({
           <p className="text-sm font-bold mb-1">
             {dragging ? 'Drop PDF here' : 'Drag & drop PDF or click to browse'}
           </p>
-          <p className="text-xs text-muted-foreground">PDF only · max 50 MB</p>
+          <p className="text-xs text-muted-foreground">PDF only · max 50 MB · stored in Cloudinary</p>
         </div>
         <input
           ref={inputRef}

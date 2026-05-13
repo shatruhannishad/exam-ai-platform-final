@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, pdfPurchasesTable, notesTable, mockTestsTable } from "@workspace/db";
 import { sql, eq, gte, desc } from "drizzle-orm";
+import { createHash } from "crypto";
 import {
   GetAdminRevenueQueryParams,
   GetAdminRevenueResponse,
@@ -10,6 +11,68 @@ import {
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
+
+const CLOUDINARY_CLOUD_NAME = process.env.VITE_CLOUDINARY_CLOUD_NAME ?? "";
+const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY ?? "";
+const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET ?? "";
+
+function cloudinarySign(params: Record<string, string | number>): string {
+  const sorted = Object.keys(params)
+    .sort()
+    .map(k => `${k}=${params[k]}`)
+    .join("&");
+  return createHash("sha1")
+    .update(sorted + CLOUDINARY_API_SECRET)
+    .digest("hex");
+}
+
+router.get("/admin/cloudinary-signature", (req, res): void => {
+  if (!CLOUDINARY_API_SECRET || !CLOUDINARY_API_KEY || !CLOUDINARY_CLOUD_NAME) {
+    res.status(503).json({ error: "Cloudinary not configured" });
+    return;
+  }
+  const { public_id } = req.query as { public_id?: string };
+  if (!public_id) {
+    res.status(400).json({ error: "public_id is required" });
+    return;
+  }
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = "examai-pdfs";
+  const signature = cloudinarySign({ folder, public_id, timestamp });
+  res.json({ signature, timestamp, apiKey: CLOUDINARY_API_KEY, cloudName: CLOUDINARY_CLOUD_NAME, folder });
+});
+
+router.delete("/admin/cloudinary-delete", async (req, res): Promise<void> => {
+  if (!CLOUDINARY_API_SECRET || !CLOUDINARY_API_KEY || !CLOUDINARY_CLOUD_NAME) {
+    res.status(503).json({ error: "Cloudinary not configured" });
+    return;
+  }
+  const { publicId } = req.body as { publicId?: string };
+  if (!publicId) {
+    res.status(400).json({ error: "publicId is required" });
+    return;
+  }
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = cloudinarySign({ public_id: publicId, timestamp });
+
+  const body = new URLSearchParams({
+    public_id: publicId,
+    api_key: CLOUDINARY_API_KEY,
+    timestamp: String(timestamp),
+    signature,
+  });
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/raw/destroy`,
+    { method: "POST", body },
+  );
+  const data = await response.json() as { result?: string };
+  if (data.result === "ok" || data.result === "not found") {
+    res.json({ ok: true });
+    return;
+  }
+  res.status(500).json({ error: "Cloudinary delete failed", detail: data });
+});
 
 router.get("/admin/revenue", async (req, res): Promise<void> => {
   const parsed = GetAdminRevenueQueryParams.safeParse(req.query);

@@ -43,7 +43,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Search, Edit, Trash2, MoreVertical, FileText, ShieldAlert, File, HardDrive } from "lucide-react";
 import PdfUploader from "@/components/PdfUploader";
-import type { PdfMetadata } from "@/lib/pdf-storage";
+import type { PdfMetadata } from "@/lib/cloudinary-storage";
 
 type NoteFormData = {
   title: string;

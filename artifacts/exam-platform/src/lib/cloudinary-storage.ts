@@ -1,0 +1,189 @@
+export const MAX_FILE_SIZE_MB = 50;
+export const ALLOWED_TYPES = ['application/pdf'];
+
+const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string;
+const FOLDER = 'examai-pdfs';
+
+export interface PdfMetadata {
+  fileSizeKb: number;
+  pageCount?: number;
+  fileName: string;
+  publicId: string;
+}
+
+export interface UploadProgress {
+  percent: number;
+  bytesTransferred: number;
+  totalBytes: number;
+  state: 'running' | 'paused' | 'error' | 'success';
+}
+
+/**
+ * Validate a file before uploading.
+ * Returns an error string or null if valid.
+ */
+export function validatePdfFile(file: File): string | null {
+  if (!ALLOWED_TYPES.includes(file.type)) {
+    return `Only PDF files are accepted. Got: ${file.type || 'unknown type'}`;
+  }
+  const sizeMb = file.size / (1024 * 1024);
+  if (sizeMb > MAX_FILE_SIZE_MB) {
+    return `File too large: ${sizeMb.toFixed(1)} MB (max ${MAX_FILE_SIZE_MB} MB)`;
+  }
+  return null;
+}
+
+/**
+ * Extract metadata from a PDF File object.
+ * File size is always available; page count uses a best-effort
+ * binary scan of the first 32 KB.
+ */
+export async function extractPdfMetadata(
+  file: File,
+  publicId: string,
+): Promise<PdfMetadata> {
+  const fileSizeKb = Math.round(file.size / 1024);
+  let pageCount: number | undefined;
+
+  try {
+    const slice = file.slice(0, 32 * 1024);
+    const buffer = await slice.arrayBuffer();
+    const text = new TextDecoder('latin1').decode(buffer);
+    const matches = [...text.matchAll(/\/Count\s+(\d+)/g)];
+    if (matches.length > 0) {
+      const counts = matches.map(m => parseInt(m[1], 10));
+      pageCount = Math.max(...counts);
+    }
+  } catch {
+    // Non-critical
+  }
+
+  return { fileSizeKb, pageCount, fileName: file.name, publicId };
+}
+
+/**
+ * Fetch a signed upload ticket from the backend.
+ */
+async function getUploadSignature(publicId: string) {
+  const resp = await fetch(
+    `/api/admin/cloudinary-signature?public_id=${encodeURIComponent(publicId)}`,
+  );
+  if (!resp.ok) throw new Error('Failed to get upload signature');
+  return resp.json() as Promise<{
+    signature: string;
+    timestamp: number;
+    apiKey: string;
+    cloudName: string;
+    folder: string;
+  }>;
+}
+
+/**
+ * Build the canonical Cloudinary public_id for a note PDF.
+ * Format: {noteId}-{sanitised_filename_without_ext}
+ */
+export function buildPublicId(noteId: string, fileName: string): string {
+  const base = fileName.replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+  return `${noteId}-${base}`;
+}
+
+/**
+ * Extract the Cloudinary public_id from a raw upload URL.
+ * URL shape: https://res.cloudinary.com/{cloud}/raw/upload/v{v}/{folder}/{id}.pdf
+ */
+export function extractPublicIdFromUrl(url: string): string | null {
+  try {
+    const u = new URL(url);
+    const segments = u.pathname.split('/');
+    const uploadIdx = segments.indexOf('upload');
+    if (uploadIdx === -1) return null;
+    // Skip version segment (v<digits>)
+    let rest = segments.slice(uploadIdx + 1);
+    if (rest[0] && /^v\d+$/.test(rest[0])) rest = rest.slice(1);
+    // public_id for raw files includes the .pdf extension
+    return rest.join('/');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Upload a PDF directly to Cloudinary using a server-signed request.
+ * Progress is tracked via XMLHttpRequest.
+ */
+export function uploadToCloudinary(
+  file: File,
+  noteId: string,
+  onProgress: (p: UploadProgress) => void,
+): Promise<{ url: string; publicId: string }> {
+  return new Promise(async (resolve, reject) => {
+    let sig: Awaited<ReturnType<typeof getUploadSignature>>;
+    const publicId = buildPublicId(noteId, file.name);
+
+    try {
+      sig = await getUploadSignature(publicId);
+    } catch (err) {
+      reject(err);
+      return;
+    }
+
+    const form = new FormData();
+    form.append('file', file);
+    form.append('api_key', sig.apiKey);
+    form.append('timestamp', String(sig.timestamp));
+    form.append('signature', sig.signature);
+    form.append('folder', sig.folder);
+    form.append('public_id', publicId);
+    // resource_type=raw → stores PDF as-is, served directly
+    // (resource_type is set via the URL, not the form)
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/raw/upload`);
+
+    xhr.upload.addEventListener('progress', e => {
+      if (e.lengthComputable) {
+        onProgress({
+          percent: Math.round((e.loaded / e.total) * 100),
+          bytesTransferred: e.loaded,
+          totalBytes: e.total,
+          state: 'running',
+        });
+      }
+    });
+
+    xhr.addEventListener('load', () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const data = JSON.parse(xhr.responseText) as { secure_url: string; public_id: string };
+          onProgress({ percent: 100, bytesTransferred: file.size, totalBytes: file.size, state: 'success' });
+          resolve({ url: data.secure_url, publicId: data.public_id });
+        } catch {
+          reject(new Error('Invalid Cloudinary response'));
+        }
+      } else {
+        reject(new Error(`Upload failed (${xhr.status}): ${xhr.responseText}`));
+      }
+    });
+
+    xhr.addEventListener('error', () => reject(new Error('Network error during upload')));
+    xhr.addEventListener('abort', () => reject(new Error('Upload cancelled')));
+
+    xhr.send(form);
+  });
+}
+
+/**
+ * Delete a file from Cloudinary given its public_id.
+ * Calls the backend proxy so API_SECRET stays server-side.
+ */
+export async function deleteFromCloudinary(publicId: string): Promise<void> {
+  const resp = await fetch('/api/admin/cloudinary-delete', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ publicId }),
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({})) as { error?: string };
+    throw new Error(err.error ?? 'Delete failed');
+  }
+}
