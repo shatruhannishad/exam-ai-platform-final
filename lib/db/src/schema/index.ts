@@ -5,3 +5,4 @@ export * from "./quizResults";
 export * from "./notes";
 export * from "./premiumPlans";
 export * from "./leaderboard";
+export * from "./users";

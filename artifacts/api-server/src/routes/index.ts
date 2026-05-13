@@ -6,6 +6,7 @@ import examsRouter from "./exams";
 import resultsRouter from "./results";
 import notesRouter from "./notes";
 import premiumRouter from "./premium";
+import usersRouter from "./users";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(examsRouter);
 router.use(resultsRouter);
 router.use(notesRouter);
 router.use(premiumRouter);
+router.use(usersRouter);
 
 export default router;

@@ -16,6 +16,8 @@ tags:
     description: Exam category operations
   - name: stats
     description: Platform statistics
+  - name: users
+    description: User profile operations
 paths:
   /healthz:
     get:
@@ -280,6 +282,44 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/QuizResult"
+  /users/sync:
+    post:
+      operationId: syncUser
+      tags: [users]
+      summary: Sync Firebase user with backend — call after every login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserSyncInput"
+      responses:
+        "200":
+          description: User profile (existing or newly created)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+  /users/{userId}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get a user profile by Firebase UID
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "404":
+          description: Not found
   /notes:
     get:
       operationId: getNotes
@@ -715,3 +755,43 @@ components:
           type: integer
         timeSpent:
           type: integer
+
+    UserSyncInput:
+      type: object
+      required: [uid, email]
+      properties:
+        uid:
+          type: string
+        email:
+          type: string
+        displayName:
+          type: ["string", "null"]
+        photoURL:
+          type: ["string", "null"]
+
+    UserProfile:
+      type: object
+      required: [uid, email, displayName, role, isPremium, xp, streak, rank, createdAt]
+      properties:
+        uid:
+          type: string
+        email:
+          type: string
+        displayName:
+          type: string
+        photoURL:
+          type: ["string", "null"]
+        role:
+          type: string
+        isPremium:
+          type: boolean
+        premiumPlan:
+          type: ["string", "null"]
+        xp:
+          type: integer
+        streak:
+          type: integer
+        rank:
+          type: integer
+        createdAt:
+          type: string

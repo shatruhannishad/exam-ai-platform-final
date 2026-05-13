@@ -198,6 +198,31 @@ export interface UserDashboardStats {
   aiRecommendations?: string[];
 }
 
+export interface UserSyncInput {
+  uid: string;
+  email: string;
+  /** @nullable */
+  displayName?: string | null;
+  /** @nullable */
+  photoURL?: string | null;
+}
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  /** @nullable */
+  photoURL?: string | null;
+  role: string;
+  isPremium: boolean;
+  /** @nullable */
+  premiumPlan?: string | null;
+  xp: number;
+  streak: number;
+  rank: number;
+  createdAt: string;
+}
+
 export type GetLeaderboardParams = {
   limit?: number;
   /**

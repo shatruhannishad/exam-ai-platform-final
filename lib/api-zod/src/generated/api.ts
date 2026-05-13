@@ -280,6 +280,51 @@ export const ListUserResultsResponseItem = zod.object({
 export const ListUserResultsResponse = zod.array(ListUserResultsResponseItem);
 
 /**
+ * @summary Sync Firebase user with backend — call after every login
+ */
+export const SyncUserBody = zod.object({
+  uid: zod.string(),
+  email: zod.string(),
+  displayName: zod.string().nullish(),
+  photoURL: zod.string().nullish(),
+});
+
+export const SyncUserResponse = zod.object({
+  uid: zod.string(),
+  email: zod.string(),
+  displayName: zod.string(),
+  photoURL: zod.string().nullish(),
+  role: zod.string(),
+  isPremium: zod.boolean(),
+  premiumPlan: zod.string().nullish(),
+  xp: zod.number(),
+  streak: zod.number(),
+  rank: zod.number(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Get a user profile by Firebase UID
+ */
+export const GetUserParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetUserResponse = zod.object({
+  uid: zod.string(),
+  email: zod.string(),
+  displayName: zod.string(),
+  photoURL: zod.string().nullish(),
+  role: zod.string(),
+  isPremium: zod.boolean(),
+  premiumPlan: zod.string().nullish(),
+  xp: zod.number(),
+  streak: zod.number(),
+  rank: zod.number(),
+  createdAt: zod.string(),
+});
+
+/**
  * @summary Get notes and PDFs
  */
 export const GetNotesQueryParams = zod.object({

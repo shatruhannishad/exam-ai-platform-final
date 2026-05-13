@@ -1,49 +1,87 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { 
+import {
   User as FirebaseUser,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
-  onAuthStateChanged
+  onAuthStateChanged,
+  updateProfile,
 } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 
 export interface AppUser extends FirebaseUser {
   role: 'student' | 'admin';
   isPremium: boolean;
+  premiumPlan: string | null;
   xp: number;
   streak: number;
+  rank: number;
 }
 
 interface AuthContextType {
   user: AppUser | null;
   loading: boolean;
   login: (email: string, pass: string) => Promise<void>;
-  register: (email: string, pass: string) => Promise<void>;
+  register: (email: string, pass: string, displayName?: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const ADMIN_EMAILS = ['admin@examai.com']; // Placeholder for admin logic
+async function syncUserWithBackend(firebaseUser: FirebaseUser): Promise<AppUser> {
+  try {
+    const res = await fetch('/api/users/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        uid: firebaseUser.uid,
+        email: firebaseUser.email,
+        displayName: firebaseUser.displayName,
+        photoURL: firebaseUser.photoURL,
+      }),
+    });
+
+    if (res.ok) {
+      const profile = await res.json();
+      return Object.assign(firebaseUser, {
+        role: profile.role === 'admin' ? 'admin' as const : 'student' as const,
+        isPremium: profile.isPremium,
+        premiumPlan: profile.premiumPlan ?? null,
+        xp: profile.xp,
+        streak: profile.streak,
+        rank: profile.rank,
+      });
+    }
+  } catch {
+    // If backend is unreachable, fall back to defaults
+  }
+
+  return Object.assign(firebaseUser, {
+    role: 'student' as const,
+    isPremium: false,
+    premiumPlan: null,
+    xp: 0,
+    streak: 0,
+    rank: 0,
+  });
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const syncAndSet = async (firebaseUser: FirebaseUser) => {
+    const appUser = await syncUserWithBackend(firebaseUser);
+    setUser(appUser);
+  };
+
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        // Mocking user profile data retrieval from a database
-        const appUser: AppUser = Object.assign(firebaseUser, {
-          role: ADMIN_EMAILS.includes(firebaseUser.email || '') ? 'admin' as const : 'student' as const,
-          isPremium: false,
-          xp: 1250,
-          streak: 5
-        });
-        setUser(appUser);
+        await syncAndSet(firebaseUser);
       } else {
         setUser(null);
       }
@@ -54,23 +92,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, pass: string) => {
-    await signInWithEmailAndPassword(auth, email, pass);
+    const { user: fbUser } = await signInWithEmailAndPassword(auth, email, pass);
+    await syncAndSet(fbUser);
   };
 
-  const register = async (email: string, pass: string) => {
-    await createUserWithEmailAndPassword(auth, email, pass);
+  const register = async (email: string, pass: string, displayName?: string) => {
+    const { user: fbUser } = await createUserWithEmailAndPassword(auth, email, pass);
+    if (displayName) {
+      await updateProfile(fbUser, { displayName });
+    }
+    await syncAndSet(fbUser);
   };
 
   const loginWithGoogle = async () => {
-    await signInWithPopup(auth, googleProvider);
+    const { user: fbUser } = await signInWithPopup(auth, googleProvider);
+    await syncAndSet(fbUser);
   };
 
   const logout = async () => {
     await firebaseSignOut(auth);
+    setUser(null);
+  };
+
+  const refreshUser = async () => {
+    if (auth.currentUser) {
+      await syncAndSet(auth.currentUser);
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );
