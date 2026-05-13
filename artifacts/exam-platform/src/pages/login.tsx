@@ -29,43 +29,48 @@ export default function Login() {
   const onSubmit = async (data: z.infer<typeof loginSchema>) => {
     try {
       await login(data.email, data.password);
-      toast({ title: "Success", description: "Logged in successfully" });
+      toast({ title: "Access Granted", description: "Authentication successful." });
       setLocation("/dashboard");
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Login failed", description: error.message });
+      toast({ variant: "destructive", title: "Authentication Failed", description: error.message || "Invalid credentials." });
     }
   };
 
   const handleGoogleLogin = async () => {
     try {
       await loginWithGoogle();
-      toast({ title: "Success", description: "Logged in with Google" });
+      toast({ title: "Access Granted", description: "Authenticated via Google." });
       setLocation("/dashboard");
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Google login failed", description: error.message });
+      toast({ variant: "destructive", title: "Authentication Failed", description: error.message || "Google login failed." });
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <Card className="w-full max-w-md bg-card/80 backdrop-blur border-border/50 shadow-2xl">
-        <CardHeader className="space-y-3 text-center">
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-background">
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
+      <div className="absolute left-0 right-0 top-0 -z-10 m-auto h-[310px] w-[310px] rounded-full bg-primary/20 opacity-20 blur-[100px]"></div>
+      
+      <Card className="w-full max-w-md bg-card/60 backdrop-blur-xl border-border/50 shadow-2xl z-10 glass-card">
+        <CardHeader className="space-y-4 text-center pb-8 pt-10">
           <div className="flex justify-center mb-2">
-            <BrainCircuit className="h-10 w-10 text-primary" />
+            <div className="h-16 w-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
+              <BrainCircuit className="h-8 w-8 text-primary" />
+            </div>
           </div>
-          <CardTitle className="text-2xl font-bold tracking-tight">Welcome back</CardTitle>
-          <CardDescription>Login to your ExamAI command center</CardDescription>
+          <CardTitle className="text-3xl font-extrabold tracking-tight">System Login</CardTitle>
+          <CardDescription className="text-base font-medium">Access your precision command center</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-8">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
               <FormField
                 control={form.control}
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl><Input placeholder="name@example.com" {...field} /></FormControl>
+                    <FormLabel className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Email Address</FormLabel>
+                    <FormControl><Input placeholder="agent@examai.com" className="h-12 bg-background/50 border-border/50" {...field} data-testid="input-email" /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -75,32 +80,32 @@ export default function Login() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
-                    <FormControl><Input type="password" placeholder="••••••••" {...field} /></FormControl>
+                    <FormLabel className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Passcode</FormLabel>
+                    <FormControl><Input type="password" placeholder="••••••••" className="h-12 bg-background/50 border-border/50" {...field} data-testid="input-password" /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full font-semibold" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? "Logging in..." : "Log in"}
+              <Button type="submit" className="w-full h-12 font-bold tracking-wide text-base mt-2 shadow-lg shadow-primary/20" disabled={form.formState.isSubmitting} data-testid="button-submit">
+                {form.formState.isSubmitting ? "Authenticating..." : "Initialize Session"}
               </Button>
             </form>
           </Form>
 
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+          <div className="relative my-8">
+            <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border/50" /></div>
+            <div className="relative flex justify-center text-[10px] uppercase font-bold tracking-widest">
+              <span className="bg-card/60 px-4 text-muted-foreground">External Auth</span>
             </div>
           </div>
 
-          <Button variant="outline" className="w-full" onClick={handleGoogleLogin}>
-            <SiGoogle className="mr-2 h-4 w-4" /> Google
+          <Button variant="outline" className="w-full h-12 font-semibold border-border/50 hover:bg-muted/50" onClick={handleGoogleLogin} data-testid="button-google-login">
+            <SiGoogle className="mr-3 h-4 w-4 text-muted-foreground" /> Continue with Google
           </Button>
         </CardContent>
-        <CardFooter className="flex justify-center border-t border-border/40 pt-6 pb-6">
-          <p className="text-sm text-muted-foreground">
-            Don't have an account? <Link href="/register" className="text-primary hover:underline font-medium">Sign up</Link>
+        <CardFooter className="flex justify-center border-t border-border/40 py-6 mt-4 bg-muted/10 rounded-b-xl">
+          <p className="text-sm font-medium text-muted-foreground">
+            No credentials? <Link href="/register" className="text-primary hover:underline font-bold" data-testid="link-register">Request Access</Link>
           </p>
         </CardFooter>
       </Card>

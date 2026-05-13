@@ -1,31 +1,44 @@
 import { useAuth } from "@/lib/auth-context";
-import { useGetUserDashboardStats } from "@workspace/api-client-react";
+import { useGetUserDashboardStats, getGetUserDashboardStatsQueryKey } from "@workspace/api-client-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Trophy, Target, Flame, BrainCircuit, Activity, Clock } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { Trophy, Target, Flame, BrainCircuit, Activity, Clock, Crosshair } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar } from 'recharts';
 import { Link } from "wouter";
+import { motion } from "framer-motion";
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 16 },
+  visible: { opacity: 1, y: 0 }
+};
 
 export default function Dashboard() {
   const { user } = useAuth();
   
-  // Use user?.uid in a real app, 'demo-user' is placeholder since we don't have a real backend connected to Firebase
   const { data: stats, isLoading } = useGetUserDashboardStats(user?.uid || 'demo-user', {
-    query: { enabled: !!user, queryKey: ['getUserDashboardStats', user?.uid || 'demo-user'] }
+    query: { enabled: !!user, queryKey: getGetUserDashboardStatsQueryKey(user?.uid || 'demo-user') }
   });
 
   if (isLoading || !stats) {
     return (
       <div className="container max-w-screen-2xl py-8 space-y-6">
-        <Skeleton className="h-10 w-[200px]" />
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {Array.from({length: 4}).map((_, i) => <Skeleton key={i} className="h-[120px] rounded-xl" />)}
+        <Skeleton className="h-10 w-[300px]" data-testid="skeleton-dashboard-title" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {Array.from({length: 4}).map((_, i) => <Skeleton key={i} className="h-[140px] rounded-xl glass-card" />)}
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Skeleton className="h-[400px] md:col-span-2 rounded-xl" />
-          <Skeleton className="h-[400px] rounded-xl" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Skeleton className="h-[450px] lg:col-span-2 rounded-xl glass-card" />
+          <Skeleton className="h-[450px] rounded-xl glass-card" />
         </div>
       </div>
     );
@@ -33,126 +46,141 @@ export default function Dashboard() {
 
   return (
     <div className="container max-w-screen-2xl py-8 space-y-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Welcome back, {user?.displayName || 'Aspirant'}</h1>
-          <p className="text-muted-foreground">Here's your preparation overview.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight font-mono uppercase">Command Center</h1>
+          <p className="text-muted-foreground text-lg mt-1">Operative {user?.displayName || 'Aspirant'} • Session Active</p>
         </div>
         {user?.isPremium && (
-          <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 px-3 py-1">
-            Premium Member
+          <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 px-3 py-1 font-bold tracking-widest uppercase text-[10px]" data-testid="badge-premium">
+            Pro Status
           </Badge>
         )}
       </div>
 
       {/* Top Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard 
-          title="Total XP" 
-          value={stats.xp.toLocaleString()} 
-          icon={<Trophy className="h-5 w-5 text-amber-500" />}
-          trend="Top 15% globally"
-        />
-        <StatCard 
-          title="Global Rank" 
-          value={`#${stats.rank}`} 
-          icon={<Activity className="h-5 w-5 text-blue-500" />}
-        />
-        <StatCard 
-          title="Accuracy" 
-          value={`${stats.accuracy}%`} 
-          icon={<Target className="h-5 w-5 text-emerald-500" />}
-          trend="+2% this week"
-        />
-        <StatCard 
-          title="Current Streak" 
-          value={`${stats.streak} Days`} 
-          icon={<Flame className="h-5 w-5 text-orange-500" />}
-        />
-      </div>
+      <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <motion.div variants={itemVariants}>
+          <StatCard 
+            title="Total XP" 
+            value={stats.xp.toLocaleString()} 
+            icon={<Trophy className="h-6 w-6 text-amber-500" />}
+            trend="Global Top 15%"
+            trendUp={true}
+          />
+        </motion.div>
+        <motion.div variants={itemVariants}>
+          <StatCard 
+            title="Global Rank" 
+            value={`#${stats.rank}`} 
+            icon={<Activity className="h-6 w-6 text-blue-500" />}
+          />
+        </motion.div>
+        <motion.div variants={itemVariants}>
+          <StatCard 
+            title="Accuracy" 
+            value={`${stats.accuracy}%`} 
+            icon={<Target className="h-6 w-6 text-emerald-500" />}
+            trend="+2% vs last week"
+            trendUp={true}
+          />
+        </motion.div>
+        <motion.div variants={itemVariants}>
+          <StatCard 
+            title="Current Streak" 
+            value={`${stats.streak} Days`} 
+            icon={<Flame className="h-6 w-6 text-orange-500" />}
+          />
+        </motion.div>
+      </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Charts and Activity */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Weekly Activity</CardTitle>
-              <CardDescription>Mock tests attempted over the last 7 days</CardDescription>
+        <motion.div variants={itemVariants} className="lg:col-span-2 space-y-6">
+          <Card className="glass-card border-border/50 shadow-md">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg uppercase tracking-wider font-bold">Execution Volume (7 Days)</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px] w-full">
+              <div className="h-[300px] w-full mt-4">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={stats.weeklyActivity}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                    <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fill: 'hsl(var(--muted-foreground))'}} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fill: 'hsl(var(--muted-foreground))'}} />
+                  <BarChart data={stats.weeklyActivity} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                    <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fill: 'hsl(var(--muted-foreground))', fontSize: 12, fontWeight: 600}} dy={10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{fill: 'hsl(var(--muted-foreground))', fontSize: 12, fontWeight: 600}} />
                     <Tooltip 
                       cursor={{fill: 'hsl(var(--muted)/0.5)'}}
-                      contentStyle={{backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px'}}
+                      contentStyle={{backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', fontWeight: 600, boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'}}
                     />
-                    <Bar dataKey="testsAttempted" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="testsAttempted" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={50} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="glass-card border-border/50 shadow-md">
             <CardHeader>
-              <CardTitle>Recent Results</CardTitle>
+              <CardTitle className="text-lg uppercase tracking-wider font-bold">Recent Operations</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {stats.recentResults.length > 0 ? (
-                  stats.recentResults.slice(0, 3).map(result => (
-                    <div key={result.id} className="flex items-center justify-between p-4 rounded-lg border border-border/50 bg-muted/20">
+                  stats.recentResults.slice(0, 5).map(result => (
+                    <div key={result.id} className="flex items-center justify-between p-4 rounded-xl border border-border/40 bg-muted/10 hover:bg-muted/30 transition-colors group" data-testid={`row-recent-result-${result.id}`}>
                       <div>
-                        <Link href={`/results/${result.id}`} className="font-medium hover:text-primary transition-colors">
-                          {result.mockTestTitle || 'Mock Test'}
+                        <Link href={`/results/${result.id}`} className="font-bold text-base group-hover:text-primary transition-colors">
+                          {result.mockTestTitle || 'Tactical Mock Test'}
                         </Link>
-                        <div className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
+                        <div className="text-xs font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-2 mt-2">
                           <Clock className="h-3 w-3" /> {new Date(result.createdAt).toLocaleDateString()}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-lg">{result.score} / {result.totalQuestions}</div>
-                        <div className={`text-xs font-medium ${result.accuracy >= 70 ? 'text-emerald-500' : result.accuracy >= 50 ? 'text-amber-500' : 'text-destructive'}`}>
-                          {result.accuracy}% Accuracy
+                        <div className="font-black text-xl font-mono">{result.score} <span className="text-muted-foreground text-sm">/ {result.totalQuestions}</span></div>
+                        <div className={`text-[10px] uppercase tracking-widest font-bold mt-1 ${result.accuracy >= 70 ? 'text-emerald-500' : result.accuracy >= 50 ? 'text-amber-500' : 'text-destructive'}`}>
+                          {result.accuracy}% ACC
                         </div>
                       </div>
                     </div>
                   ))
                 ) : (
-                  <p className="text-muted-foreground text-sm text-center py-4">No recent test results.</p>
+                  <div className="p-8 text-center border border-dashed border-border/50 rounded-xl bg-muted/5">
+                    <Crosshair className="h-8 w-8 text-muted-foreground/30 mx-auto mb-3" />
+                    <p className="text-muted-foreground text-sm font-semibold uppercase tracking-wider">No operations logged.</p>
+                  </div>
                 )}
               </div>
             </CardContent>
           </Card>
-        </div>
+        </motion.div>
 
         {/* Right Column: AI Insights & Readiness */}
-        <div className="space-y-6">
-          <Card className="border-primary/20 bg-primary/5">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-primary">
-                <BrainCircuit className="h-5 w-5" /> AI Insights
+        <motion.div variants={itemVariants} className="space-y-6">
+          <Card className="border-primary/30 bg-primary/5 glass-card shadow-lg shadow-primary/5 relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-4 opacity-10">
+              <BrainCircuit className="h-24 w-24 text-primary" />
+            </div>
+            <CardHeader className="relative z-10">
+              <CardTitle className="flex items-center gap-2 text-primary text-lg uppercase tracking-wider font-bold">
+                <BrainCircuit className="h-5 w-5" /> AI Telemetry
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-8 relative z-10">
               <div>
-                <div className="flex justify-between text-sm font-medium mb-2">
-                  <span>Exam Readiness</span>
-                  <span>{stats.examReadiness}%</span>
+                <div className="flex justify-between text-xs font-bold uppercase tracking-widest mb-3">
+                  <span className="text-muted-foreground">Combat Readiness</span>
+                  <span className="text-foreground">{stats.examReadiness}%</span>
                 </div>
-                <Progress value={stats.examReadiness} className="h-2 bg-primary/20" />
+                <Progress value={stats.examReadiness} className="h-3 bg-primary/20" />
               </div>
 
               {stats.weakAreas && stats.weakAreas.length > 0 && (
                 <div>
-                  <h4 className="text-sm font-semibold mb-3 text-muted-foreground uppercase tracking-wider">Focus Areas</h4>
+                  <h4 className="text-[10px] font-bold mb-3 text-muted-foreground uppercase tracking-widest">Critical Vulnerabilities</h4>
                   <div className="flex flex-wrap gap-2">
                     {stats.weakAreas.map((area, i) => (
-                      <Badge key={i} variant="destructive" className="bg-destructive/10 text-destructive border-destructive/20">{area}</Badge>
+                      <Badge key={i} variant="destructive" className="bg-destructive/10 text-destructive border-destructive/20 font-semibold px-2 py-1 text-xs">{area}</Badge>
                     ))}
                   </div>
                 </div>
@@ -160,12 +188,12 @@ export default function Dashboard() {
 
               {stats.aiRecommendations && stats.aiRecommendations.length > 0 && (
                 <div>
-                  <h4 className="text-sm font-semibold mb-3 text-muted-foreground uppercase tracking-wider">Recommendations</h4>
+                  <h4 className="text-[10px] font-bold mb-3 text-muted-foreground uppercase tracking-widest">Tactical Directives</h4>
                   <ul className="space-y-3">
                     {stats.aiRecommendations.map((rec, i) => (
-                      <li key={i} className="text-sm flex items-start gap-2">
-                        <div className="h-1.5 w-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
-                        <span className="leading-snug">{rec}</span>
+                      <li key={i} className="text-sm font-medium flex items-start gap-3 bg-card/50 p-3 rounded-lg border border-border/50">
+                        <div className="h-2 w-2 rounded-sm bg-primary mt-1.5 shrink-0" />
+                        <span className="leading-snug text-muted-foreground">{rec}</span>
                       </li>
                     ))}
                   </ul>
@@ -174,43 +202,62 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="glass-card border-border/50 shadow-md">
             <CardHeader>
-              <CardTitle>Subject Performance</CardTitle>
+              <CardTitle className="text-lg uppercase tracking-wider font-bold">Sector Performance</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-5">
-                {stats.subjectPerformance.map(subject => (
-                  <div key={subject.subject}>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="font-medium">{subject.subject}</span>
-                      <span className="text-muted-foreground">{subject.accuracy}%</span>
+              {stats.subjectPerformance.length > 2 ? (
+                <div className="h-[250px] w-full mt-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart cx="50%" cy="50%" outerRadius="70%" data={stats.subjectPerformance}>
+                      <PolarGrid stroke="hsl(var(--border))" />
+                      <PolarAngleAxis dataKey="subject" tick={{fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontWeight: 600}} />
+                      <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
+                      <Radar name="Accuracy" dataKey="accuracy" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.3} />
+                      <Tooltip contentStyle={{backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', fontWeight: 600}} />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="space-y-5 mt-2">
+                  {stats.subjectPerformance.map(subject => (
+                    <div key={subject.subject}>
+                      <div className="flex justify-between text-xs font-bold uppercase tracking-widest mb-2">
+                        <span className="text-muted-foreground">{subject.subject}</span>
+                        <span className="text-foreground">{subject.accuracy}%</span>
+                      </div>
+                      <Progress value={subject.accuracy} className="h-2 bg-muted" />
                     </div>
-                    <Progress value={subject.accuracy} className="h-1.5" />
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     </div>
   );
 }
 
-function StatCard({ title, value, icon, trend }: { title: string, value: string, icon: React.ReactNode, trend?: string }) {
+function StatCard({ title, value, icon, trend, trendUp }: { title: string, value: string, icon: React.ReactNode, trend?: string, trendUp?: boolean }) {
   return (
-    <Card className="hover-elevate">
+    <Card className="glass-card border-border/50 shadow-sm relative overflow-hidden group">
+      <div className="absolute right-0 top-0 h-full w-1/2 bg-gradient-to-l from-muted/30 to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity" />
       <CardContent className="p-6">
-        <div className="flex items-center justify-between space-y-0 pb-2">
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
-          <div className="h-8 w-8 rounded-md bg-muted/50 flex items-center justify-center">
+        <div className="flex items-center justify-between space-y-0 pb-4">
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{title}</p>
+          <div className="h-10 w-10 rounded-xl bg-card border border-border/50 flex items-center justify-center shadow-sm">
             {icon}
           </div>
         </div>
         <div>
-          <div className="text-2xl font-bold tracking-tight">{value}</div>
-          {trend && <p className="text-xs text-muted-foreground mt-1">{trend}</p>}
+          <div className="text-3xl font-black tracking-tight font-mono">{value}</div>
+          {trend && (
+            <p className={`text-xs font-bold mt-2 ${trendUp ? 'text-emerald-500' : 'text-muted-foreground'}`}>
+              {trend}
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>

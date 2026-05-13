@@ -1,9 +1,23 @@
 import { useGetPlatformStats, useGetExamCategories } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Users, FileText, HelpCircle, TrendingUp } from "lucide-react";
+import { Users, FileText, HelpCircle, TrendingUp, ShieldAlert, Activity, Command } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { motion } from "framer-motion";
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 16 },
+  visible: { opacity: 1, y: 0 }
+};
 
 export default function AdminOverview() {
   const { data: stats, isLoading } = useGetPlatformStats();
@@ -12,85 +26,99 @@ export default function AdminOverview() {
   return (
     <div className="container max-w-screen-2xl py-8 space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
-        <p className="text-muted-foreground">Platform overview and management.</p>
+        <Badge variant="outline" className="mb-3 uppercase tracking-widest font-bold text-[10px] border-primary/30 text-primary bg-primary/5 px-3 py-1">Admin Privilege</Badge>
+        <h1 className="text-3xl font-extrabold tracking-tight font-mono uppercase">System Oversight</h1>
+        <p className="text-muted-foreground font-medium mt-1">Platform telemetry and parameter management.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {isLoading ? (
-          Array.from({length: 4}).map((_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)
+          Array.from({length: 4}).map((_, i) => <Skeleton key={i} className="h-[140px] rounded-xl glass-card" data-testid={`skeleton-admin-stat-${i}`} />)
         ) : stats ? (
           <>
-            <StatCard title="Total Users" value={stats.totalUsers.toLocaleString()} icon={<Users className="h-5 w-5 text-blue-500" />} />
-            <StatCard title="Premium Users" value={stats.totalPremiumUsers.toLocaleString()} icon={<TrendingUp className="h-5 w-5 text-amber-500" />} />
-            <StatCard title="Mock Tests" value={stats.totalTests.toLocaleString()} icon={<FileText className="h-5 w-5 text-emerald-500" />} />
-            <StatCard title="Questions Bank" value={stats.totalQuestions.toLocaleString()} icon={<HelpCircle className="h-5 w-5 text-purple-500" />} />
+            <motion.div variants={itemVariants}><StatCard title="Active Operatives" value={stats.totalUsers.toLocaleString()} icon={<Users className="h-6 w-6 text-blue-500" />} /></motion.div>
+            <motion.div variants={itemVariants}><StatCard title="Pro Subscriptions" value={stats.totalPremiumUsers.toLocaleString()} icon={<TrendingUp className="h-6 w-6 text-amber-500" />} /></motion.div>
+            <motion.div variants={itemVariants}><StatCard title="Mock Operations" value={stats.totalTests.toLocaleString()} icon={<FileText className="h-6 w-6 text-emerald-500" />} /></motion.div>
+            <motion.div variants={itemVariants}><StatCard title="Target Repository" value={stats.totalQuestions.toLocaleString()} icon={<Command className="h-6 w-6 text-primary" />} /></motion.div>
           </>
         ) : null}
-      </div>
+      </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Management Links</CardTitle>
-            <CardDescription>Quick access to admin modules</CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Link href="/admin/questions">
-              <div className="p-6 rounded-xl border border-border/50 bg-card hover:bg-muted/50 cursor-pointer transition-colors hover:border-primary/50 flex items-center justify-between">
-                <div>
-                  <h3 className="font-semibold text-lg">Questions Bank</h3>
-                  <p className="text-sm text-muted-foreground">Manage all questions</p>
+      <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <motion.div variants={itemVariants} className="lg:col-span-2">
+          <Card className="glass-card border-border/50 shadow-md h-full">
+            <CardHeader className="bg-muted/5 border-b border-border/30">
+              <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2"><Command className="h-4 w-4" /> Control Modules</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Link href="/admin/questions">
+                <div className="p-6 rounded-xl border border-border/50 bg-card hover:bg-primary/5 cursor-pointer transition-all duration-200 hover:border-primary/50 hover:shadow-md flex items-center justify-between group" data-testid="link-admin-questions">
+                  <div>
+                    <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                      <HelpCircle className="h-5 w-5 text-primary" />
+                    </div>
+                    <h3 className="font-bold text-lg tracking-tight">Question Bank</h3>
+                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mt-1">Manage Repository</p>
+                  </div>
                 </div>
-                <HelpCircle className="h-6 w-6 text-muted-foreground" />
-              </div>
-            </Link>
-            <Link href="/admin/mock-tests">
-              <div className="p-6 rounded-xl border border-border/50 bg-card hover:bg-muted/50 cursor-pointer transition-colors hover:border-primary/50 flex items-center justify-between">
-                <div>
-                  <h3 className="font-semibold text-lg">Mock Tests</h3>
-                  <p className="text-sm text-muted-foreground">Create & edit tests</p>
+              </Link>
+              <Link href="/admin/mock-tests">
+                <div className="p-6 rounded-xl border border-border/50 bg-card hover:bg-emerald-500/5 cursor-pointer transition-all duration-200 hover:border-emerald-500/50 hover:shadow-md flex items-center justify-between group" data-testid="link-admin-tests">
+                  <div>
+                    <div className="h-10 w-10 rounded-lg bg-emerald-500/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                      <FileText className="h-5 w-5 text-emerald-500" />
+                    </div>
+                    <h3 className="font-bold text-lg tracking-tight">Mock Tests</h3>
+                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mt-1">Configure Operations</p>
+                  </div>
                 </div>
-                <FileText className="h-6 w-6 text-muted-foreground" />
-              </div>
-            </Link>
-          </CardContent>
-        </Card>
+              </Link>
+            </CardContent>
+          </Card>
+        </motion.div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Categories</CardTitle>
-            <CardDescription>Active exam categories</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {categories?.map(cat => (
-                <div key={cat.id} className="flex justify-between items-center text-sm">
-                  <span className="font-medium">{cat.name}</span>
-                  <span className="text-muted-foreground bg-muted px-2 py-0.5 rounded-full text-xs">
-                    {cat.testsCount} tests
-                  </span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+        <motion.div variants={itemVariants}>
+          <Card className="glass-card border-border/50 shadow-md h-full">
+            <CardHeader className="bg-muted/5 border-b border-border/30">
+              <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2"><Activity className="h-4 w-4" /> Active Sectors</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="divide-y divide-border/30">
+                {categories?.map(cat => (
+                  <div key={cat.id} className="flex justify-between items-center p-4 hover:bg-muted/10 transition-colors">
+                    <span className="font-bold text-sm">{cat.name}</span>
+                    <Badge variant="secondary" className="font-mono text-xs">{cat.testsCount} tests</Badge>
+                  </div>
+                ))}
+                {(!categories || categories.length === 0) && (
+                  <div className="p-8 text-center text-muted-foreground">
+                    <ShieldAlert className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-xs font-bold uppercase tracking-widest">No sectors active</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </motion.div>
     </div>
   );
 }
 
 function StatCard({ title, value, icon }: { title: string, value: string, icon: React.ReactNode }) {
   return (
-    <Card>
-      <CardContent className="p-6 flex flex-col justify-between h-full space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
-          <div className="p-2 bg-muted/50 rounded-md">
+    <Card className="glass-card border-border/50 shadow-sm relative overflow-hidden group">
+      <div className="absolute right-0 top-0 h-full w-1/2 bg-gradient-to-l from-muted/30 to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity" />
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between space-y-0 pb-4">
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{title}</p>
+          <div className="h-10 w-10 rounded-xl bg-card border border-border/50 flex items-center justify-center shadow-sm">
             {icon}
           </div>
         </div>
-        <div className="text-3xl font-bold tracking-tight">{value}</div>
+        <div>
+          <div className="text-3xl font-black tracking-tight font-mono">{value}</div>
+        </div>
       </CardContent>
     </Card>
   );

@@ -4,13 +4,30 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Lock, Clock, FileText, Search } from "lucide-react";
+import { Lock, Clock, FileText, Search, Activity } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
+import { motion } from "framer-motion";
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.05 }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 16 },
+  visible: { opacity: 1, y: 0 }
+};
 
 export default function MockTests() {
-  const [category, setCategory] = useState<string>("all");
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialCategory = urlParams.get('category') || "all";
+  
+  const [category, setCategory] = useState<string>(initialCategory);
   const [search, setSearch] = useState("");
 
   const { data: categories } = useGetExamCategories();
@@ -20,23 +37,24 @@ export default function MockTests() {
 
   return (
     <div className="container max-w-screen-2xl py-12 space-y-8">
-      <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Mock Tests</h1>
-          <p className="text-muted-foreground mt-1">Practice with high-quality mock tests aligned with the latest exam patterns.</p>
+      <div className="flex flex-col md:flex-row gap-6 items-start md:items-end justify-between">
+        <div className="space-y-2 max-w-2xl">
+          <h1 className="text-3xl font-extrabold tracking-tight">Mock Tests</h1>
+          <p className="text-muted-foreground text-lg">Practice with high-fidelity mock tests aligned with the latest exam patterns.</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input 
               placeholder="Search tests..." 
-              className="pl-9"
+              className="pl-9 bg-card/50 backdrop-blur-sm"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              data-testid="input-search-tests"
             />
           </div>
           <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger className="w-full sm:w-[180px]">
+            <SelectTrigger className="w-full sm:w-[200px] bg-card/50 backdrop-blur-sm" data-testid="select-category">
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
@@ -49,52 +67,62 @@ export default function MockTests() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {isLoading ? (
-          Array.from({length: 8}).map((_, i) => (
-            <Skeleton key={i} className="h-[280px] w-full rounded-xl" />
-          ))
-        ) : filteredTests.length > 0 ? (
-          filteredTests.map((test) => (
-            <Card key={test.id} className="flex flex-col h-full hover-elevate transition-colors hover:border-primary/50">
-              <CardHeader>
-                <div className="flex justify-between items-start mb-2">
-                  <Badge variant={test.difficulty === 'hard' ? 'destructive' : test.difficulty === 'medium' ? 'default' : 'secondary'}>
-                    {test.difficulty}
-                  </Badge>
-                  {test.isPremium && <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20"><Lock className="h-3 w-3 mr-1" /> Premium</Badge>}
-                </div>
-                <CardTitle className="line-clamp-2">{test.title}</CardTitle>
-                <CardDescription>{test.category}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex-1">
-                <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="h-4 w-4" />
-                    <span>{test.duration} mins</span>
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {Array.from({length: 8}).map((_, i) => (
+            <Skeleton key={i} className="h-[280px] w-full rounded-xl glass-card" data-testid={`skeleton-test-${i}`} />
+          ))}
+        </div>
+      ) : filteredTests.length > 0 ? (
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+        >
+          {filteredTests.map((test) => (
+            <motion.div key={test.id} variants={itemVariants}>
+              <Card className="flex flex-col h-full group hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 glass-card border-border/50 hover:border-primary/50" data-testid={`card-test-${test.id}`}>
+                <CardHeader>
+                  <div className="flex justify-between items-start mb-3 gap-2">
+                    <Badge variant="outline" className={`uppercase text-[10px] tracking-wider font-semibold ${test.difficulty === 'hard' ? 'border-red-500/30 text-red-500 bg-red-500/10' : test.difficulty === 'medium' ? 'border-blue-500/30 text-blue-500 bg-blue-500/10' : 'border-emerald-500/30 text-emerald-500 bg-emerald-500/10'}`}>
+                      {test.difficulty}
+                    </Badge>
+                    {test.isPremium && <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-[10px] uppercase font-bold tracking-wider"><Lock className="h-3 w-3 mr-1" /> Premium</Badge>}
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <FileText className="h-4 w-4" />
-                    <span>{test.totalQuestions} Qs</span>
+                  <CardTitle className="line-clamp-2 text-lg leading-tight">{test.title}</CardTitle>
+                  <CardDescription className="font-medium text-xs uppercase tracking-wider">{test.category}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-1 pb-4">
+                  <div className="flex items-center gap-6 text-sm font-medium text-muted-foreground border-t border-border/30 pt-4">
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-primary/70" />
+                      <span>{test.duration}m</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-primary/70" />
+                      <span>{test.totalQuestions} Qs</span>
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-              <CardFooter>
-                <Link href={`/exam/${test.id}`} className="w-full">
-                  <Button className="w-full" variant={test.isPremium ? "secondary" : "default"}>
-                    {test.isPremium ? "Unlock Test" : "Start Test"}
-                  </Button>
-                </Link>
-              </CardFooter>
-            </Card>
-          ))
-        ) : (
-          <div className="col-span-full py-20 text-center">
-            <h3 className="text-lg font-medium text-muted-foreground">No mock tests found</h3>
-            <p className="text-sm text-muted-foreground mt-1">Try adjusting your search or category filters.</p>
-          </div>
-        )}
-      </div>
+                </CardContent>
+                <CardFooter className="pt-0">
+                  <Link href={`/exam/${test.id}`} className="w-full">
+                    <Button className="w-full font-bold" variant={test.isPremium ? "secondary" : "default"} data-testid={`btn-start-test-${test.id}`}>
+                      {test.isPremium ? "Unlock Premium Test" : "Execute Test"}
+                    </Button>
+                  </Link>
+                </CardFooter>
+              </Card>
+            </motion.div>
+          ))}
+        </motion.div>
+      ) : (
+        <div className="col-span-full py-24 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
+          <Activity className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground">No mock tests found</h3>
+          <p className="text-sm text-muted-foreground mt-1">Try adjusting your search or category filters.</p>
+        </div>
+      )}
     </div>
   );
 }

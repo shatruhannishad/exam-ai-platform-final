@@ -24,7 +24,7 @@ router.get("/notes", async (req, res): Promise<void> => {
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(notesTable.createdAt);
 
-  res.json(GetNotesResponse.parse(notes));
+  res.json(GetNotesResponse.parse(notes.map(n => ({ ...n, createdAt: n.createdAt.toISOString() }))));
 });
 
 export default router;
