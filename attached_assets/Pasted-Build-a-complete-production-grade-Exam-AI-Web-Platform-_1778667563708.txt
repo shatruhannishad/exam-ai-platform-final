@@ -1,0 +1,490 @@
+Build a complete production-grade Exam AI Web Platform for competitive exam preparation.
+
+Tech Stack:
+- Next.js 15 (App Router)
+- TypeScript
+- Tailwind CSS
+- Firebase
+- Firestore
+- Firebase Authentication
+- Firebase Storage
+- Firebase Hosting compatible
+- Framer Motion
+- Recharts
+- React Hook Form
+- Zod validation
+
+Platform Type:
+A modern AI-powered exam preparation platform like Testbook + Adda247 + PhysicsWallah + Unacademy style.
+
+====================================================
+CORE REQUIREMENTS
+====================================================
+
+Create a fully responsive web platform with:
+
+1. Public Website
+2. Student Dashboard
+3. Exam Practice System
+4. Premium Subscription System
+5. Notes & PDFs System
+6. AI Features
+7. Analytics
+8. Admin Panel
+9. SEO Optimization
+10. Firebase Backend Integration
+
+====================================================
+PUBLIC WEBSITE
+====================================================
+
+Pages:
+
+- Home
+- About
+- Exams
+- Mock Tests
+- Notes
+- Pricing
+- Blog
+- Contact
+- FAQ
+- Privacy Policy
+- Terms & Conditions
+
+Homepage Sections:
+
+- Hero section
+- App download CTA
+- Popular exams
+- Features
+- AI-powered learning section
+- Success stats
+- Student testimonials
+- Premium plans
+- Leaderboard preview
+- Latest mock tests
+- Notes & PDFs
+- FAQ accordion
+- Footer
+
+Features:
+
+- Beautiful dark modern UI
+- Glassmorphism cards
+- Animated gradients
+- Smooth scroll
+- Mobile-first responsive design
+- SEO optimized
+- Fast loading
+- Lighthouse optimized
+
+====================================================
+AUTHENTICATION SYSTEM
+====================================================
+
+Firebase Auth:
+
+- Email/password signup
+- Login
+- Google Sign In
+- Forgot password
+- Persistent sessions
+- Logout
+
+User Roles:
+
+- student
+- admin
+
+Protect routes properly.
+
+====================================================
+STUDENT DASHBOARD
+====================================================
+
+Dashboard Features:
+
+- User profile
+- Rank
+- XP points
+- Daily streak
+- Accuracy analytics
+- Subject-wise performance
+- Weak areas
+- Recent tests
+- Premium badge
+- Study progress
+- Leaderboard rank
+- AI recommendations
+
+Dashboard Widgets:
+
+- Progress charts
+- Weekly activity graph
+- Accuracy pie chart
+- Performance analytics
+- Time analysis
+- Exam readiness score
+
+====================================================
+EXAM SYSTEM
+====================================================
+
+Exam Categories:
+
+- SSC
+- UPSC
+- Railway
+- Banking
+- State PSC
+- CG TET
+- CTET
+- Police
+- Teaching
+- Defence
+
+Exam Features:
+
+- Real-time Firestore tests
+- Full mock tests
+- Topic tests
+- Daily quizzes
+- Practice mode
+- Speed tests
+- Previous year papers
+
+Question Features:
+
+- MCQ questions
+- Timer
+- Mark for review
+- Negative marking
+- Instant result
+- Explanations
+- Difficulty levels
+- Subject filters
+
+Collections:
+
+questions
+mockTests
+quizResults
+leaderboard
+
+====================================================
+RESULT & ANALYTICS SYSTEM
+====================================================
+
+Features:
+
+- Detailed result page
+- Rank prediction
+- Subject-wise analysis
+- Weak topics
+- Time analysis
+- Accuracy calculation
+- Correct/wrong/skipped breakdown
+- AI improvement suggestions
+
+Charts:
+
+- Line charts
+- Pie charts
+- Bar charts
+- Heatmaps
+
+====================================================
+PREMIUM SYSTEM
+====================================================
+
+Premium Features:
+
+- Premium plans
+- Monthly/yearly pricing
+- Coupon system
+- Premium badges
+- Locked premium content
+- Premium tests
+- Premium PDFs
+- Advanced analytics
+- AI study plans
+
+Collections:
+
+premiumPlans
+subscriptions
+payments
+coupons
+
+Admin controls:
+
+- Create/edit plans
+- Toggle active plans
+- Coupon management
+- Subscription management
+- Revenue analytics
+
+====================================================
+PAYMENT SYSTEM
+====================================================
+
+Integrate Razorpay:
+
+- Test mode support
+- Payment success/failure
+- Purchase history
+- Invoice UI
+- Subscription activation
+- Restore purchases
+- Coupon discounts
+
+====================================================
+NOTES & PDF SYSTEM
+====================================================
+
+Features:
+
+- Upload PDFs
+- Categorized notes
+- Premium notes lock
+- PDF viewer
+- Download system
+- Search/filter notes
+
+Collections:
+
+notes
+
+Storage folders:
+
+/notes
+/pdfs
+/thumbnails
+
+====================================================
+AI FEATURES
+====================================================
+
+AI Modules:
+
+- AI Doubt Solver
+- AI Study Planner
+- AI Rank Predictor
+- AI Weak Area Analysis
+- AI Daily Recommendations
+- AI Motivation Engine
+
+Create clean placeholder architecture for future OpenAI integration.
+
+====================================================
+HELP & SUPPORT SYSTEM
+====================================================
+
+Features:
+
+- FAQ
+- Contact form
+- Support tickets
+- WhatsApp support
+- Email support
+- Bug report system
+
+Collections:
+
+supportTickets
+
+Ticket statuses:
+
+- open
+- pending
+- resolved
+
+====================================================
+LEADERBOARD SYSTEM
+====================================================
+
+Features:
+
+- Global leaderboard
+- Exam-wise ranking
+- Weekly ranking
+- XP system
+- Streak system
+- Achievement badges
+
+====================================================
+ADMIN PANEL
+====================================================
+
+Create a separate protected Admin Dashboard.
+
+Admin Features:
+
+1. Dashboard Analytics
+- Total users
+- Active users
+- Premium users
+- Revenue
+- Tests count
+- Question count
+
+2. Questions Management
+- CRUD
+- Bulk upload
+- CSV/XLSX upload
+- Search/filter
+- Pagination
+
+3. Mock Tests Management
+- Create/edit tests
+- Publish/unpublish
+- Schedule tests
+
+4. Premium Management
+- Plans
+- Coupons
+- Subscribers
+- Payments
+
+5. Notes & PDFs Management
+- Upload/delete
+- Premium toggle
+
+6. Support Tickets
+- Resolve tickets
+- Reply system
+
+7. Notifications
+- Push notifications
+- Exam alerts
+- Marketing banners
+
+8. User Management
+- Ban/unban
+- Premium toggle
+- Role management
+
+====================================================
+FIREBASE STRUCTURE
+====================================================
+
+Firestore Collections:
+
+users
+questions
+mockTests
+quizResults
+leaderboard
+notifications
+studyPlans
+supportTickets
+premiumPlans
+subscriptions
+payments
+coupons
+notes
+
+====================================================
+FIREBASE FEATURES
+====================================================
+
+Use:
+
+- Firestore real-time listeners
+- Firebase Storage
+- Firebase Auth
+- Firestore indexes
+- Firestore security rules
+- Batched writes
+- Optimized queries
+
+====================================================
+ADVANCED UI/UX
+====================================================
+
+Use:
+
+- Dark modern UI
+- Animated gradients
+- Framer Motion animations
+- Skeleton loaders
+- Toast notifications
+- Responsive sidebar
+- Sticky navbar
+- Mobile bottom navigation
+- Beautiful charts
+- Smooth transitions
+
+====================================================
+SEO & PERFORMANCE
+====================================================
+
+Implement:
+
+- Dynamic metadata
+- Open Graph tags
+- Sitemap
+- robots.txt
+- Structured data
+- Lazy loading
+- Code splitting
+- Image optimization
+
+====================================================
+DEPLOYMENT READY
+====================================================
+
+Prepare production-ready:
+
+- Firebase Hosting
+- Environment variables
+- Clean architecture
+- Reusable components
+- Modular services
+- Error boundaries
+- Loading states
+- Empty states
+
+====================================================
+BONUS FEATURES
+====================================================
+
+Add:
+
+- PWA support
+- Offline mode
+- Install app prompt
+- Dark/light mode
+- Multi-language support
+- Daily goals
+- Gamification
+- Achievement system
+- Refer & earn system
+
+====================================================
+IMPORTANT
+====================================================
+
+Build:
+- scalable architecture
+- reusable components
+- production-ready code
+- clean folder structure
+- modular Firebase services
+- modern SaaS-quality UI
+
+Generate:
+- complete frontend
+- Firebase integration
+- admin panel
+- responsive layouts
+- advanced animations
+- real-time sync
+- full routing structure
+- TypeScript types
+- Firestore services
+- authentication guards
+- loading/error handling
+
+The final result should look like a premium ed-tech startup platform ready for Play Store + Web launch.

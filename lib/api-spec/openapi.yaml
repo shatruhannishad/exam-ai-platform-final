@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ExamAI Platform API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: leaderboard
+    description: Leaderboard operations
+  - name: exams
+    description: Exam category operations
+  - name: stats
+    description: Platform statistics
 paths:
   /healthz:
     get:
@@ -24,13 +30,688 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [leaderboard]
+      summary: Get global leaderboard
+      description: Returns top ranked students by XP
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: examCategory
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Leaderboard entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+  /stats/platform:
+    get:
+      operationId: getPlatformStats
+      tags: [stats]
+      summary: Get platform-wide statistics
+      description: Returns total users, tests, questions counts
+      responses:
+        "200":
+          description: Platform statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformStats"
+  /exams/categories:
+    get:
+      operationId: getExamCategories
+      tags: [exams]
+      summary: Get all exam categories
+      description: Returns list of exam categories with metadata
+      responses:
+        "200":
+          description: Exam categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExamCategory"
+  /exams/mock-tests:
+    get:
+      operationId: getMockTests
+      tags: [exams]
+      summary: Get available mock tests
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: isPremium
+          in: query
+          schema:
+            type: ["boolean", "null"]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of mock tests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MockTest"
+  /exams/mock-tests/{id}:
+    get:
+      operationId: getMockTest
+      tags: [exams]
+      summary: Get a single mock test with questions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Mock test with questions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MockTestDetail"
+        "404":
+          description: Not found
+  /exams/questions:
+    get:
+      operationId: listQuestions
+      tags: [exams]
+      summary: List questions with filters
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: subject
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: difficulty
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Questions list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestionsPage"
+    post:
+      operationId: createQuestion
+      tags: [exams]
+      summary: Create a new question (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+  /exams/questions/{id}:
+    get:
+      operationId: getQuestion
+      tags: [exams]
+      summary: Get a single question
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Question
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+    patch:
+      operationId: updateQuestion
+      tags: [exams]
+      summary: Update a question (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionUpdate"
+      responses:
+        "200":
+          description: Updated question
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+    delete:
+      operationId: deleteQuestion
+      tags: [exams]
+      summary: Delete a question (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+  /exams/results:
+    post:
+      operationId: submitResult
+      tags: [exams]
+      summary: Submit a quiz/mock test result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResultInput"
+      responses:
+        "201":
+          description: Result saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResult"
+  /exams/results/{userId}:
+    get:
+      operationId: getUserResults
+      tags: [exams]
+      summary: Get quiz results for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: User results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizResult"
+  /notes:
+    get:
+      operationId: getNotes
+      tags: [exams]
+      summary: Get notes and PDFs
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: isPremium
+          in: query
+          schema:
+            type: ["boolean", "null"]
+        - name: search
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Notes list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Note"
+  /premium/plans:
+    get:
+      operationId: getPremiumPlans
+      tags: [exams]
+      summary: Get available premium plans
+      responses:
+        "200":
+          description: Premium plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PremiumPlan"
+  /stats/dashboard/{userId}:
+    get:
+      operationId: getUserDashboardStats
+      tags: [stats]
+      summary: Get aggregated dashboard stats for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDashboardStats"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    LeaderboardEntry:
+      type: object
+      required: [rank, userId, displayName, xp, testsAttempted, accuracy]
+      properties:
+        rank:
+          type: integer
+        userId:
+          type: string
+        displayName:
+          type: string
+        photoURL:
+          type: ["string", "null"]
+        xp:
+          type: integer
+        testsAttempted:
+          type: integer
+        accuracy:
+          type: number
+        streak:
+          type: integer
+        isPremium:
+          type: boolean
+        examCategory:
+          type: ["string", "null"]
+
+    PlatformStats:
+      type: object
+      required: [totalUsers, totalTests, totalQuestions, totalPremiumUsers]
+      properties:
+        totalUsers:
+          type: integer
+        totalTests:
+          type: integer
+        totalQuestions:
+          type: integer
+        totalPremiumUsers:
+          type: integer
+        successRate:
+          type: number
+
+    ExamCategory:
+      type: object
+      required: [id, name, slug, description, questionsCount, testsCount, icon]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        questionsCount:
+          type: integer
+        testsCount:
+          type: integer
+        icon:
+          type: string
+        color:
+          type: string
+
+    MockTest:
+      type: object
+      required: [id, title, category, duration, totalQuestions, isPremium, difficulty]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        category:
+          type: string
+        subject:
+          type: ["string", "null"]
+        duration:
+          type: integer
+        totalQuestions:
+          type: integer
+        isPremium:
+          type: boolean
+        difficulty:
+          type: string
+        attemptCount:
+          type: integer
+        averageScore:
+          type: ["number", "null"]
+        scheduledAt:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+
+    MockTestDetail:
+      type: object
+      required: [id, title, category, duration, totalQuestions, isPremium, difficulty, questions]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        category:
+          type: string
+        duration:
+          type: integer
+        totalQuestions:
+          type: integer
+        isPremium:
+          type: boolean
+        difficulty:
+          type: string
+        negativeMarking:
+          type: number
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+
+    Question:
+      type: object
+      required: [id, text, options, correctAnswer, subject, category, difficulty]
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: integer
+        explanation:
+          type: ["string", "null"]
+        subject:
+          type: string
+        category:
+          type: string
+        difficulty:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    QuestionInput:
+      type: object
+      required: [text, options, correctAnswer, subject, category, difficulty]
+      properties:
+        text:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: integer
+        explanation:
+          type: string
+        subject:
+          type: string
+        category:
+          type: string
+        difficulty:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    QuestionUpdate:
+      type: object
+      properties:
+        text:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: integer
+        explanation:
+          type: string
+        difficulty:
+          type: string
+
+    QuestionsPage:
+      type: object
+      required: [questions, total, offset, limit]
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        total:
+          type: integer
+        offset:
+          type: integer
+        limit:
+          type: integer
+
+    ResultInput:
+      type: object
+      required: [userId, mockTestId, answers, timeTaken]
+      properties:
+        userId:
+          type: string
+        mockTestId:
+          type: string
+        answers:
+          type: array
+          items:
+            type: ["integer", "null"]
+        timeTaken:
+          type: integer
+
+    QuizResult:
+      type: object
+      required: [id, userId, mockTestId, score, totalQuestions, correct, wrong, skipped, accuracy, timeTaken, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        mockTestId:
+          type: string
+        mockTestTitle:
+          type: string
+        score:
+          type: number
+        totalQuestions:
+          type: integer
+        correct:
+          type: integer
+        wrong:
+          type: integer
+        skipped:
+          type: integer
+        accuracy:
+          type: number
+        timeTaken:
+          type: integer
+        rank:
+          type: ["integer", "null"]
+        subjectWise:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubjectScore"
+        weakTopics:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+
+    SubjectScore:
+      type: object
+      required: [subject, correct, total, accuracy]
+      properties:
+        subject:
+          type: string
+        correct:
+          type: integer
+        total:
+          type: integer
+        accuracy:
+          type: number
+
+    Note:
+      type: object
+      required: [id, title, category, isPremium, fileType]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        category:
+          type: string
+        subject:
+          type: ["string", "null"]
+        isPremium:
+          type: boolean
+        fileType:
+          type: string
+        fileURL:
+          type: ["string", "null"]
+        thumbnailURL:
+          type: ["string", "null"]
+        downloadCount:
+          type: integer
+        createdAt:
+          type: string
+
+    PremiumPlan:
+      type: object
+      required: [id, name, price, duration, features, isActive]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        price:
+          type: number
+        originalPrice:
+          type: ["number", "null"]
+        duration:
+          type: integer
+        features:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+        isPopular:
+          type: boolean
+
+    UserDashboardStats:
+      type: object
+      required: [userId, xp, rank, streak, testsAttempted, accuracy, subjectPerformance, recentResults, weeklyActivity, examReadiness]
+      properties:
+        userId:
+          type: string
+        xp:
+          type: integer
+        rank:
+          type: integer
+        streak:
+          type: integer
+        testsAttempted:
+          type: integer
+        accuracy:
+          type: number
+        subjectPerformance:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubjectScore"
+        recentResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizResult"
+        weeklyActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayActivity"
+        weakAreas:
+          type: array
+          items:
+            type: string
+        examReadiness:
+          type: number
+        aiRecommendations:
+          type: array
+          items:
+            type: string
+
+    DayActivity:
+      type: object
+      required: [day, testsAttempted, timeSpent]
+      properties:
+        day:
+          type: string
+        testsAttempted:
+          type: integer
+        timeSpent:
+          type: integer
