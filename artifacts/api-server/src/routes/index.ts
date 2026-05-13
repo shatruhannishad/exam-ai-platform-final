@@ -7,6 +7,7 @@ import resultsRouter from "./results";
 import notesRouter from "./notes";
 import premiumRouter from "./premium";
 import usersRouter from "./users";
+import paymentsRouter from "./payments";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(resultsRouter);
 router.use(notesRouter);
 router.use(premiumRouter);
 router.use(usersRouter);
+router.use(paymentsRouter);
 
 export default router;

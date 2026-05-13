@@ -18,6 +18,8 @@ tags:
     description: Platform statistics
   - name: users
     description: User profile operations
+  - name: payments
+    description: Payment and PDF purchase operations
 paths:
   /healthz:
     get:
@@ -113,6 +115,23 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/MockTest"
+    post:
+      operationId: createMockTest
+      tags: [exams]
+      summary: Create a new mock test (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MockTestInput"
+      responses:
+        "201":
+          description: Created mock test
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MockTest"
   /exams/mock-tests/{id}:
     get:
       operationId: getMockTest
@@ -133,6 +152,44 @@ paths:
                 $ref: "#/components/schemas/MockTestDetail"
         "404":
           description: Not found
+    patch:
+      operationId: updateMockTest
+      tags: [exams]
+      summary: Update a mock test (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MockTestUpdate"
+      responses:
+        "200":
+          description: Updated mock test
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MockTest"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteMockTest
+      tags: [exams]
+      summary: Delete a mock test (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
   /exams/questions:
     get:
       operationId: listQuestions
@@ -320,6 +377,60 @@ paths:
                 $ref: "#/components/schemas/UserProfile"
         "404":
           description: Not found
+  /exams/subcategories:
+    get:
+      operationId: getSubcategories
+      tags: [exams]
+      summary: Get subcategories for a parent category
+      parameters:
+        - name: parentSlug
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of subcategories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExamCategory"
+
+  /exams/practice:
+    get:
+      operationId: getPracticeQuestions
+      tags: [exams]
+      summary: Get questions for practice mode (with answers)
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: subject
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: difficulty
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Practice questions with explanations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Question"
+
   /notes:
     get:
       operationId: getNotes
@@ -347,6 +458,122 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Note"
+    post:
+      operationId: createNote
+      tags: [exams]
+      summary: Create a note/PDF (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteInput"
+      responses:
+        "201":
+          description: Created note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+
+  /notes/{id}:
+    patch:
+      operationId: updateNote
+      tags: [exams]
+      summary: Update a note/PDF (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteInput"
+      responses:
+        "200":
+          description: Updated note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteNote
+      tags: [exams]
+      summary: Delete a note/PDF (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /payments/create-order:
+    post:
+      operationId: createPaymentOrder
+      tags: [payments]
+      summary: Create Razorpay order for PDF purchase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderInput"
+      responses:
+        "200":
+          description: Payment order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentOrder"
+
+  /payments/verify:
+    post:
+      operationId: verifyPayment
+      tags: [payments]
+      summary: Verify Razorpay payment and unlock PDF
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyPaymentInput"
+      responses:
+        "200":
+          description: Payment verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyPaymentResponse"
+
+  /payments/purchases/{userId}:
+    get:
+      operationId: getUserPurchases
+      tags: [payments]
+      summary: Get a user's purchased PDFs
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of purchased notes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PurchasedNote"
   /premium/plans:
     get:
       operationId: getPremiumPlans
@@ -449,6 +676,8 @@ components:
           type: string
         color:
           type: string
+        parentSlug:
+          type: ["string", "null"]
 
     MockTest:
       type: object
@@ -676,10 +905,159 @@ components:
           type: ["string", "null"]
         thumbnailURL:
           type: ["string", "null"]
+        previewURL:
+          type: ["string", "null"]
         downloadCount:
+          type: integer
+        fileSizeKb:
+          type: ["integer", "null"]
+        pageCount:
+          type: ["integer", "null"]
+        price:
           type: integer
         createdAt:
           type: string
+
+    NoteInput:
+      type: object
+      required: [title, category, isPremium, fileType]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        subject:
+          type: string
+        isPremium:
+          type: boolean
+        fileType:
+          type: string
+        fileURL:
+          type: string
+        thumbnailURL:
+          type: string
+        previewURL:
+          type: string
+        fileSizeKb:
+          type: integer
+        pageCount:
+          type: integer
+        price:
+          type: integer
+
+    MockTestInput:
+      type: object
+      required: [title, category, duration, totalQuestions, difficulty]
+      properties:
+        title:
+          type: string
+        category:
+          type: string
+        subject:
+          type: string
+        duration:
+          type: integer
+        totalQuestions:
+          type: integer
+        isPremium:
+          type: boolean
+        difficulty:
+          type: string
+        negativeMarking:
+          type: number
+        questionIds:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+
+    MockTestUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        duration:
+          type: integer
+        totalQuestions:
+          type: integer
+        isPremium:
+          type: boolean
+        difficulty:
+          type: string
+        negativeMarking:
+          type: number
+        questionIds:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+
+    CreateOrderInput:
+      type: object
+      required: [noteId, userId]
+      properties:
+        noteId:
+          type: string
+        userId:
+          type: string
+
+    PaymentOrder:
+      type: object
+      required: [orderId, amount, currency, keyId, noteId]
+      properties:
+        orderId:
+          type: string
+        amount:
+          type: integer
+        currency:
+          type: string
+        keyId:
+          type: string
+        noteId:
+          type: string
+        alreadyPurchased:
+          type: boolean
+
+    VerifyPaymentInput:
+      type: object
+      required: [razorpayOrderId, razorpayPaymentId, razorpaySignature, noteId, userId]
+      properties:
+        razorpayOrderId:
+          type: string
+        razorpayPaymentId:
+          type: string
+        razorpaySignature:
+          type: string
+        noteId:
+          type: string
+        userId:
+          type: string
+
+    VerifyPaymentResponse:
+      type: object
+      required: [success, noteId]
+      properties:
+        success:
+          type: boolean
+        noteId:
+          type: string
+        message:
+          type: string
+
+    PurchasedNote:
+      type: object
+      required: [noteId, purchasedAt, amount]
+      properties:
+        noteId:
+          type: string
+        purchasedAt:
+          type: string
+        amount:
+          type: integer
 
     PremiumPlan:
       type: object

@@ -21,6 +21,9 @@ import Result from "@/pages/result";
 import AdminOverview from "@/pages/admin";
 import AdminQuestions from "@/pages/admin-questions";
 import AdminMockTests from "@/pages/admin-mock-tests";
+import AdminNotes from "@/pages/admin-notes";
+import CategoryPage from "@/pages/category";
+import Practice from "@/pages/practice";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -51,6 +54,12 @@ function Router() {
         <ProtectedRoute><Result /></ProtectedRoute>
       </Route>
 
+      {/* Category & Practice */}
+      <Route path="/category/:slug" component={CategoryPage} />
+      <Route path="/practice/:category">
+        <ProtectedRoute><Practice /></ProtectedRoute>
+      </Route>
+
       {/* Admin Routes */}
       <Route path="/admin">
         <ProtectedRoute requireAdmin><AdminOverview /></ProtectedRoute>
@@ -60,6 +69,9 @@ function Router() {
       </Route>
       <Route path="/admin/mock-tests">
         <ProtectedRoute requireAdmin><AdminMockTests /></ProtectedRoute>
+      </Route>
+      <Route path="/admin/notes">
+        <ProtectedRoute requireAdmin><AdminNotes /></ProtectedRoute>
       </Route>
 
       <Route component={NotFound} />

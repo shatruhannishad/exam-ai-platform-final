@@ -17,19 +17,27 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  CreateOrderInput,
   ExamCategory,
   GetLeaderboardParams,
   GetMockTestsParams,
   GetNotesParams,
+  GetPracticeQuestionsParams,
+  GetSubcategoriesParams,
   HealthStatus,
   LeaderboardEntry,
   ListQuestionsParams,
   ListUserResultsParams,
   MockTest,
   MockTestDetail,
+  MockTestInput,
+  MockTestUpdate,
   Note,
+  NoteInput,
+  PaymentOrder,
   PlatformStats,
   PremiumPlan,
+  PurchasedNote,
   Question,
   QuestionInput,
   QuestionUpdate,
@@ -39,6 +47,8 @@ import type {
   UserDashboardStats,
   UserProfile,
   UserSyncInput,
+  VerifyPaymentInput,
+  VerifyPaymentResponse,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -468,6 +478,92 @@ export function useGetMockTests<
 }
 
 /**
+ * @summary Create a new mock test (admin only)
+ */
+export const getCreateMockTestUrl = () => {
+  return `/api/exams/mock-tests`;
+};
+
+export const createMockTest = async (
+  mockTestInput: MockTestInput,
+  options?: RequestInit,
+): Promise<MockTest> => {
+  return customFetch<MockTest>(getCreateMockTestUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(mockTestInput),
+  });
+};
+
+export const getCreateMockTestMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createMockTest>>,
+    TError,
+    { data: BodyType<MockTestInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createMockTest>>,
+  TError,
+  { data: BodyType<MockTestInput> },
+  TContext
+> => {
+  const mutationKey = ["createMockTest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createMockTest>>,
+    { data: BodyType<MockTestInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createMockTest(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateMockTestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createMockTest>>
+>;
+export type CreateMockTestMutationBody = BodyType<MockTestInput>;
+export type CreateMockTestMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new mock test (admin only)
+ */
+export const useCreateMockTest = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createMockTest>>,
+    TError,
+    { data: BodyType<MockTestInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createMockTest>>,
+  TError,
+  { data: BodyType<MockTestInput> },
+  TContext
+> => {
+  return useMutation(getCreateMockTestMutationOptions(options));
+};
+
+/**
  * @summary Get a single mock test with questions
  */
 export const getGetMockTestUrl = (id: string) => {
@@ -553,6 +649,177 @@ export function useGetMockTest<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Update a mock test (admin only)
+ */
+export const getUpdateMockTestUrl = (id: string) => {
+  return `/api/exams/mock-tests/${id}`;
+};
+
+export const updateMockTest = async (
+  id: string,
+  mockTestUpdate: MockTestUpdate,
+  options?: RequestInit,
+): Promise<MockTest> => {
+  return customFetch<MockTest>(getUpdateMockTestUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(mockTestUpdate),
+  });
+};
+
+export const getUpdateMockTestMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateMockTest>>,
+    TError,
+    { id: string; data: BodyType<MockTestUpdate> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateMockTest>>,
+  TError,
+  { id: string; data: BodyType<MockTestUpdate> },
+  TContext
+> => {
+  const mutationKey = ["updateMockTest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateMockTest>>,
+    { id: string; data: BodyType<MockTestUpdate> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateMockTest(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateMockTestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateMockTest>>
+>;
+export type UpdateMockTestMutationBody = BodyType<MockTestUpdate>;
+export type UpdateMockTestMutationError = ErrorType<void>;
+
+/**
+ * @summary Update a mock test (admin only)
+ */
+export const useUpdateMockTest = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateMockTest>>,
+    TError,
+    { id: string; data: BodyType<MockTestUpdate> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateMockTest>>,
+  TError,
+  { id: string; data: BodyType<MockTestUpdate> },
+  TContext
+> => {
+  return useMutation(getUpdateMockTestMutationOptions(options));
+};
+
+/**
+ * @summary Delete a mock test (admin only)
+ */
+export const getDeleteMockTestUrl = (id: string) => {
+  return `/api/exams/mock-tests/${id}`;
+};
+
+export const deleteMockTest = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteMockTestUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteMockTestMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteMockTest>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteMockTest>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteMockTest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteMockTest>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteMockTest(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteMockTestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteMockTest>>
+>;
+
+export type DeleteMockTestMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a mock test (admin only)
+ */
+export const useDeleteMockTest = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteMockTest>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteMockTest>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteMockTestMutationOptions(options));
+};
 
 /**
  * @summary List questions with filters
@@ -1351,6 +1618,203 @@ export function useGetUser<
 }
 
 /**
+ * @summary Get subcategories for a parent category
+ */
+export const getGetSubcategoriesUrl = (params: GetSubcategoriesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/exams/subcategories?${stringifiedParams}`
+    : `/api/exams/subcategories`;
+};
+
+export const getSubcategories = async (
+  params: GetSubcategoriesParams,
+  options?: RequestInit,
+): Promise<ExamCategory[]> => {
+  return customFetch<ExamCategory[]>(getGetSubcategoriesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSubcategoriesQueryKey = (
+  params?: GetSubcategoriesParams,
+) => {
+  return [`/api/exams/subcategories`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetSubcategoriesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSubcategories>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetSubcategoriesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSubcategories>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetSubcategoriesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getSubcategories>>
+  > = ({ signal }) => getSubcategories(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSubcategories>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSubcategoriesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSubcategories>>
+>;
+export type GetSubcategoriesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get subcategories for a parent category
+ */
+
+export function useGetSubcategories<
+  TData = Awaited<ReturnType<typeof getSubcategories>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetSubcategoriesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSubcategories>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSubcategoriesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get questions for practice mode (with answers)
+ */
+export const getGetPracticeQuestionsUrl = (
+  params?: GetPracticeQuestionsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/exams/practice?${stringifiedParams}`
+    : `/api/exams/practice`;
+};
+
+export const getPracticeQuestions = async (
+  params?: GetPracticeQuestionsParams,
+  options?: RequestInit,
+): Promise<Question[]> => {
+  return customFetch<Question[]>(getGetPracticeQuestionsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPracticeQuestionsQueryKey = (
+  params?: GetPracticeQuestionsParams,
+) => {
+  return [`/api/exams/practice`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetPracticeQuestionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPracticeQuestions>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetPracticeQuestionsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPracticeQuestions>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPracticeQuestionsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPracticeQuestions>>
+  > = ({ signal }) =>
+    getPracticeQuestions(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPracticeQuestions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPracticeQuestionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPracticeQuestions>>
+>;
+export type GetPracticeQuestionsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get questions for practice mode (with answers)
+ */
+
+export function useGetPracticeQuestions<
+  TData = Awaited<ReturnType<typeof getPracticeQuestions>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetPracticeQuestionsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPracticeQuestions>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPracticeQuestionsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary Get notes and PDFs
  */
 export const getGetNotesUrl = (params?: GetNotesParams) => {
@@ -1436,6 +1900,523 @@ export function useGetNotes<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetNotesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a note/PDF (admin only)
+ */
+export const getCreateNoteUrl = () => {
+  return `/api/notes`;
+};
+
+export const createNote = async (
+  noteInput: NoteInput,
+  options?: RequestInit,
+): Promise<Note> => {
+  return customFetch<Note>(getCreateNoteUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(noteInput),
+  });
+};
+
+export const getCreateNoteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createNote>>,
+    TError,
+    { data: BodyType<NoteInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createNote>>,
+  TError,
+  { data: BodyType<NoteInput> },
+  TContext
+> => {
+  const mutationKey = ["createNote"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createNote>>,
+    { data: BodyType<NoteInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createNote(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateNoteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createNote>>
+>;
+export type CreateNoteMutationBody = BodyType<NoteInput>;
+export type CreateNoteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a note/PDF (admin only)
+ */
+export const useCreateNote = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createNote>>,
+    TError,
+    { data: BodyType<NoteInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createNote>>,
+  TError,
+  { data: BodyType<NoteInput> },
+  TContext
+> => {
+  return useMutation(getCreateNoteMutationOptions(options));
+};
+
+/**
+ * @summary Update a note/PDF (admin only)
+ */
+export const getUpdateNoteUrl = (id: string) => {
+  return `/api/notes/${id}`;
+};
+
+export const updateNote = async (
+  id: string,
+  noteInput: NoteInput,
+  options?: RequestInit,
+): Promise<Note> => {
+  return customFetch<Note>(getUpdateNoteUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(noteInput),
+  });
+};
+
+export const getUpdateNoteMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateNote>>,
+    TError,
+    { id: string; data: BodyType<NoteInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateNote>>,
+  TError,
+  { id: string; data: BodyType<NoteInput> },
+  TContext
+> => {
+  const mutationKey = ["updateNote"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateNote>>,
+    { id: string; data: BodyType<NoteInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateNote(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateNoteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateNote>>
+>;
+export type UpdateNoteMutationBody = BodyType<NoteInput>;
+export type UpdateNoteMutationError = ErrorType<void>;
+
+/**
+ * @summary Update a note/PDF (admin only)
+ */
+export const useUpdateNote = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateNote>>,
+    TError,
+    { id: string; data: BodyType<NoteInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateNote>>,
+  TError,
+  { id: string; data: BodyType<NoteInput> },
+  TContext
+> => {
+  return useMutation(getUpdateNoteMutationOptions(options));
+};
+
+/**
+ * @summary Delete a note/PDF (admin only)
+ */
+export const getDeleteNoteUrl = (id: string) => {
+  return `/api/notes/${id}`;
+};
+
+export const deleteNote = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteNoteUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteNoteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteNote>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteNote>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteNote"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteNote>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteNote(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteNoteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteNote>>
+>;
+
+export type DeleteNoteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a note/PDF (admin only)
+ */
+export const useDeleteNote = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteNote>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteNote>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteNoteMutationOptions(options));
+};
+
+/**
+ * @summary Create Razorpay order for PDF purchase
+ */
+export const getCreatePaymentOrderUrl = () => {
+  return `/api/payments/create-order`;
+};
+
+export const createPaymentOrder = async (
+  createOrderInput: CreateOrderInput,
+  options?: RequestInit,
+): Promise<PaymentOrder> => {
+  return customFetch<PaymentOrder>(getCreatePaymentOrderUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createOrderInput),
+  });
+};
+
+export const getCreatePaymentOrderMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPaymentOrder>>,
+    TError,
+    { data: BodyType<CreateOrderInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPaymentOrder>>,
+  TError,
+  { data: BodyType<CreateOrderInput> },
+  TContext
+> => {
+  const mutationKey = ["createPaymentOrder"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPaymentOrder>>,
+    { data: BodyType<CreateOrderInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createPaymentOrder(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePaymentOrderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPaymentOrder>>
+>;
+export type CreatePaymentOrderMutationBody = BodyType<CreateOrderInput>;
+export type CreatePaymentOrderMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create Razorpay order for PDF purchase
+ */
+export const useCreatePaymentOrder = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPaymentOrder>>,
+    TError,
+    { data: BodyType<CreateOrderInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createPaymentOrder>>,
+  TError,
+  { data: BodyType<CreateOrderInput> },
+  TContext
+> => {
+  return useMutation(getCreatePaymentOrderMutationOptions(options));
+};
+
+/**
+ * @summary Verify Razorpay payment and unlock PDF
+ */
+export const getVerifyPaymentUrl = () => {
+  return `/api/payments/verify`;
+};
+
+export const verifyPayment = async (
+  verifyPaymentInput: VerifyPaymentInput,
+  options?: RequestInit,
+): Promise<VerifyPaymentResponse> => {
+  return customFetch<VerifyPaymentResponse>(getVerifyPaymentUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(verifyPaymentInput),
+  });
+};
+
+export const getVerifyPaymentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof verifyPayment>>,
+    TError,
+    { data: BodyType<VerifyPaymentInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof verifyPayment>>,
+  TError,
+  { data: BodyType<VerifyPaymentInput> },
+  TContext
+> => {
+  const mutationKey = ["verifyPayment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof verifyPayment>>,
+    { data: BodyType<VerifyPaymentInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return verifyPayment(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type VerifyPaymentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof verifyPayment>>
+>;
+export type VerifyPaymentMutationBody = BodyType<VerifyPaymentInput>;
+export type VerifyPaymentMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Verify Razorpay payment and unlock PDF
+ */
+export const useVerifyPayment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof verifyPayment>>,
+    TError,
+    { data: BodyType<VerifyPaymentInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof verifyPayment>>,
+  TError,
+  { data: BodyType<VerifyPaymentInput> },
+  TContext
+> => {
+  return useMutation(getVerifyPaymentMutationOptions(options));
+};
+
+/**
+ * @summary Get a user's purchased PDFs
+ */
+export const getGetUserPurchasesUrl = (userId: string) => {
+  return `/api/payments/purchases/${userId}`;
+};
+
+export const getUserPurchases = async (
+  userId: string,
+  options?: RequestInit,
+): Promise<PurchasedNote[]> => {
+  return customFetch<PurchasedNote[]>(getGetUserPurchasesUrl(userId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetUserPurchasesQueryKey = (userId: string) => {
+  return [`/api/payments/purchases/${userId}`] as const;
+};
+
+export const getGetUserPurchasesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getUserPurchases>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserPurchases>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetUserPurchasesQueryKey(userId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getUserPurchases>>
+  > = ({ signal }) => getUserPurchases(userId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!userId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getUserPurchases>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetUserPurchasesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getUserPurchases>>
+>;
+export type GetUserPurchasesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get a user's purchased PDFs
+ */
+
+export function useGetUserPurchases<
+  TData = Awaited<ReturnType<typeof getUserPurchases>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserPurchases>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetUserPurchasesQueryOptions(userId, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

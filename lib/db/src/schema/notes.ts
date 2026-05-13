@@ -13,6 +13,10 @@ export const notesTable = pgTable("notes", {
   fileURL: text("file_url"),
   thumbnailURL: text("thumbnail_url"),
   downloadCount: integer("download_count").notNull().default(0),
+  fileSizeKb: integer("file_size_kb"),
+  pageCount: integer("page_count"),
+  previewURL: text("preview_url"),
+  price: integer("price").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

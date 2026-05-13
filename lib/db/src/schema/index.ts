@@ -6,3 +6,4 @@ export * from "./notes";
 export * from "./premiumPlans";
 export * from "./leaderboard";
 export * from "./users";
+export * from "./pdfPurchases";

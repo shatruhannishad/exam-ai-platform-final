@@ -11,6 +11,7 @@ export const examCategoriesTable = pgTable("exam_categories", {
   testsCount: integer("tests_count").notNull().default(0),
   icon: text("icon").notNull(),
   color: text("color").notNull().default("#6366f1"),
+  parentSlug: text("parent_slug"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

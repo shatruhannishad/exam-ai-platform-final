@@ -41,6 +41,8 @@ export interface ExamCategory {
   testsCount: number;
   icon: string;
   color?: string;
+  /** @nullable */
+  parentSlug?: string | null;
 }
 
 export interface MockTest {
@@ -159,8 +161,88 @@ export interface Note {
   fileURL?: string | null;
   /** @nullable */
   thumbnailURL?: string | null;
+  /** @nullable */
+  previewURL?: string | null;
   downloadCount?: number;
+  /** @nullable */
+  fileSizeKb?: number | null;
+  /** @nullable */
+  pageCount?: number | null;
+  price?: number;
   createdAt?: string;
+}
+
+export interface NoteInput {
+  title: string;
+  description?: string;
+  category: string;
+  subject?: string;
+  isPremium: boolean;
+  fileType: string;
+  fileURL?: string;
+  thumbnailURL?: string;
+  previewURL?: string;
+  fileSizeKb?: number;
+  pageCount?: number;
+  price?: number;
+}
+
+export interface MockTestInput {
+  title: string;
+  category: string;
+  subject?: string;
+  duration: number;
+  totalQuestions: number;
+  isPremium?: boolean;
+  difficulty: string;
+  negativeMarking?: number;
+  questionIds?: string[];
+  isActive?: boolean;
+}
+
+export interface MockTestUpdate {
+  title?: string;
+  duration?: number;
+  totalQuestions?: number;
+  isPremium?: boolean;
+  difficulty?: string;
+  negativeMarking?: number;
+  questionIds?: string[];
+  isActive?: boolean;
+}
+
+export interface CreateOrderInput {
+  noteId: string;
+  userId: string;
+}
+
+export interface PaymentOrder {
+  orderId: string;
+  amount: number;
+  currency: string;
+  keyId: string;
+  noteId: string;
+  alreadyPurchased?: boolean;
+}
+
+export interface VerifyPaymentInput {
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+  noteId: string;
+  userId: string;
+}
+
+export interface VerifyPaymentResponse {
+  success: boolean;
+  noteId: string;
+  message?: string;
+}
+
+export interface PurchasedNote {
+  noteId: string;
+  purchasedAt: string;
+  amount: number;
 }
 
 export interface PremiumPlan {
@@ -261,6 +343,26 @@ export type ListQuestionsParams = {
 };
 
 export type ListUserResultsParams = {
+  limit?: number;
+};
+
+export type GetSubcategoriesParams = {
+  parentSlug: string;
+};
+
+export type GetPracticeQuestionsParams = {
+  /**
+   * @nullable
+   */
+  category?: string | null;
+  /**
+   * @nullable
+   */
+  subject?: string | null;
+  /**
+   * @nullable
+   */
+  difficulty?: string | null;
   limit?: number;
 };
 

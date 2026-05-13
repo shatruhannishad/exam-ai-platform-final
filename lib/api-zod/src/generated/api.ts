@@ -65,6 +65,7 @@ export const GetExamCategoriesResponseItem = zod.object({
   testsCount: zod.number(),
   icon: zod.string(),
   color: zod.string().optional(),
+  parentSlug: zod.string().nullish(),
 });
 export const GetExamCategoriesResponse = zod.array(
   GetExamCategoriesResponseItem,
@@ -98,6 +99,22 @@ export const GetMockTestsResponseItem = zod.object({
 export const GetMockTestsResponse = zod.array(GetMockTestsResponseItem);
 
 /**
+ * @summary Create a new mock test (admin only)
+ */
+export const CreateMockTestBody = zod.object({
+  title: zod.string(),
+  category: zod.string(),
+  subject: zod.string().optional(),
+  duration: zod.number(),
+  totalQuestions: zod.number(),
+  isPremium: zod.boolean().optional(),
+  difficulty: zod.string(),
+  negativeMarking: zod.number().optional(),
+  questionIds: zod.array(zod.string()).optional(),
+  isActive: zod.boolean().optional(),
+});
+
+/**
  * @summary Get a single mock test with questions
  */
 export const GetMockTestParams = zod.object({
@@ -126,6 +143,46 @@ export const GetMockTestResponse = zod.object({
       tags: zod.array(zod.string()).optional(),
     }),
   ),
+});
+
+/**
+ * @summary Update a mock test (admin only)
+ */
+export const UpdateMockTestParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateMockTestBody = zod.object({
+  title: zod.string().optional(),
+  duration: zod.number().optional(),
+  totalQuestions: zod.number().optional(),
+  isPremium: zod.boolean().optional(),
+  difficulty: zod.string().optional(),
+  negativeMarking: zod.number().optional(),
+  questionIds: zod.array(zod.string()).optional(),
+  isActive: zod.boolean().optional(),
+});
+
+export const UpdateMockTestResponse = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  category: zod.string(),
+  subject: zod.string().nullish(),
+  duration: zod.number(),
+  totalQuestions: zod.number(),
+  isPremium: zod.boolean(),
+  difficulty: zod.string(),
+  attemptCount: zod.number().optional(),
+  averageScore: zod.number().nullish(),
+  scheduledAt: zod.string().nullish(),
+  isActive: zod.boolean().optional(),
+});
+
+/**
+ * @summary Delete a mock test (admin only)
+ */
+export const DeleteMockTestParams = zod.object({
+  id: zod.coerce.string(),
 });
 
 /**
@@ -325,6 +382,53 @@ export const GetUserResponse = zod.object({
 });
 
 /**
+ * @summary Get subcategories for a parent category
+ */
+export const GetSubcategoriesQueryParams = zod.object({
+  parentSlug: zod.coerce.string(),
+});
+
+export const GetSubcategoriesResponseItem = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  slug: zod.string(),
+  description: zod.string(),
+  questionsCount: zod.number(),
+  testsCount: zod.number(),
+  icon: zod.string(),
+  color: zod.string().optional(),
+  parentSlug: zod.string().nullish(),
+});
+export const GetSubcategoriesResponse = zod.array(GetSubcategoriesResponseItem);
+
+/**
+ * @summary Get questions for practice mode (with answers)
+ */
+export const getPracticeQuestionsQueryLimitDefault = 10;
+
+export const GetPracticeQuestionsQueryParams = zod.object({
+  category: zod.coerce.string().nullish(),
+  subject: zod.coerce.string().nullish(),
+  difficulty: zod.coerce.string().nullish(),
+  limit: zod.coerce.number().default(getPracticeQuestionsQueryLimitDefault),
+});
+
+export const GetPracticeQuestionsResponseItem = zod.object({
+  id: zod.string(),
+  text: zod.string(),
+  options: zod.array(zod.string()),
+  correctAnswer: zod.number(),
+  explanation: zod.string().nullish(),
+  subject: zod.string(),
+  category: zod.string(),
+  difficulty: zod.string(),
+  tags: zod.array(zod.string()).optional(),
+});
+export const GetPracticeQuestionsResponse = zod.array(
+  GetPracticeQuestionsResponseItem,
+);
+
+/**
  * @summary Get notes and PDFs
  */
 export const GetNotesQueryParams = zod.object({
@@ -343,10 +447,127 @@ export const GetNotesResponseItem = zod.object({
   fileType: zod.string(),
   fileURL: zod.string().nullish(),
   thumbnailURL: zod.string().nullish(),
+  previewURL: zod.string().nullish(),
   downloadCount: zod.number().optional(),
+  fileSizeKb: zod.number().nullish(),
+  pageCount: zod.number().nullish(),
+  price: zod.number().optional(),
   createdAt: zod.string().optional(),
 });
 export const GetNotesResponse = zod.array(GetNotesResponseItem);
+
+/**
+ * @summary Create a note/PDF (admin only)
+ */
+export const CreateNoteBody = zod.object({
+  title: zod.string(),
+  description: zod.string().optional(),
+  category: zod.string(),
+  subject: zod.string().optional(),
+  isPremium: zod.boolean(),
+  fileType: zod.string(),
+  fileURL: zod.string().optional(),
+  thumbnailURL: zod.string().optional(),
+  previewURL: zod.string().optional(),
+  fileSizeKb: zod.number().optional(),
+  pageCount: zod.number().optional(),
+  price: zod.number().optional(),
+});
+
+/**
+ * @summary Update a note/PDF (admin only)
+ */
+export const UpdateNoteParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateNoteBody = zod.object({
+  title: zod.string(),
+  description: zod.string().optional(),
+  category: zod.string(),
+  subject: zod.string().optional(),
+  isPremium: zod.boolean(),
+  fileType: zod.string(),
+  fileURL: zod.string().optional(),
+  thumbnailURL: zod.string().optional(),
+  previewURL: zod.string().optional(),
+  fileSizeKb: zod.number().optional(),
+  pageCount: zod.number().optional(),
+  price: zod.number().optional(),
+});
+
+export const UpdateNoteResponse = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  category: zod.string(),
+  subject: zod.string().nullish(),
+  isPremium: zod.boolean(),
+  fileType: zod.string(),
+  fileURL: zod.string().nullish(),
+  thumbnailURL: zod.string().nullish(),
+  previewURL: zod.string().nullish(),
+  downloadCount: zod.number().optional(),
+  fileSizeKb: zod.number().nullish(),
+  pageCount: zod.number().nullish(),
+  price: zod.number().optional(),
+  createdAt: zod.string().optional(),
+});
+
+/**
+ * @summary Delete a note/PDF (admin only)
+ */
+export const DeleteNoteParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+/**
+ * @summary Create Razorpay order for PDF purchase
+ */
+export const CreatePaymentOrderBody = zod.object({
+  noteId: zod.string(),
+  userId: zod.string(),
+});
+
+export const CreatePaymentOrderResponse = zod.object({
+  orderId: zod.string(),
+  amount: zod.number(),
+  currency: zod.string(),
+  keyId: zod.string(),
+  noteId: zod.string(),
+  alreadyPurchased: zod.boolean().optional(),
+});
+
+/**
+ * @summary Verify Razorpay payment and unlock PDF
+ */
+export const VerifyPaymentBody = zod.object({
+  razorpayOrderId: zod.string(),
+  razorpayPaymentId: zod.string(),
+  razorpaySignature: zod.string(),
+  noteId: zod.string(),
+  userId: zod.string(),
+});
+
+export const VerifyPaymentResponse = zod.object({
+  success: zod.boolean(),
+  noteId: zod.string(),
+  message: zod.string().optional(),
+});
+
+/**
+ * @summary Get a user's purchased PDFs
+ */
+export const GetUserPurchasesParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetUserPurchasesResponseItem = zod.object({
+  noteId: zod.string(),
+  purchasedAt: zod.string(),
+  amount: zod.number(),
+});
+export const GetUserPurchasesResponse = zod.array(GetUserPurchasesResponseItem);
 
 /**
  * @summary Get available premium plans

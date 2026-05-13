@@ -16,14 +16,65 @@ import {
   UpdateQuestionResponse,
   DeleteQuestionParams,
   GetExamCategoriesResponse,
+  GetSubcategoriesQueryParams,
+  GetSubcategoriesResponse,
+  GetPracticeQuestionsQueryParams,
+  GetPracticeQuestionsResponse,
+  CreateMockTestBody,
+  GetMockTestsResponseItem,
+  UpdateMockTestParams,
+  UpdateMockTestBody,
+  UpdateMockTestResponse,
+  DeleteMockTestParams,
 } from "@workspace/api-zod";
 import { randomUUID } from "crypto";
 
 const router: IRouter = Router();
 
 router.get("/exams/categories", async (_req, res): Promise<void> => {
-  const categories = await db.select().from(examCategoriesTable).orderBy(examCategoriesTable.name);
+  const categories = await db.select().from(examCategoriesTable)
+    .where(sql`${examCategoriesTable.parentSlug} IS NULL`)
+    .orderBy(examCategoriesTable.name);
   res.json(GetExamCategoriesResponse.parse(categories));
+});
+
+router.get("/exams/subcategories", async (req, res): Promise<void> => {
+  const parsed = GetSubcategoriesQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { parentSlug } = parsed.data;
+  const rows = await db
+    .select()
+    .from(examCategoriesTable)
+    .where(eq(examCategoriesTable.parentSlug, parentSlug))
+    .orderBy(examCategoriesTable.name);
+  res.json(GetSubcategoriesResponse.parse(rows));
+});
+
+router.get("/exams/practice", async (req, res): Promise<void> => {
+  const parsed = GetPracticeQuestionsQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { category, subject, difficulty, limit } = parsed.data;
+  const conditions = [];
+  if (category) conditions.push(eq(questionsTable.category, category));
+  if (subject) conditions.push(eq(questionsTable.subject, subject));
+  if (difficulty) conditions.push(eq(questionsTable.difficulty, difficulty));
+
+  const rows = await db
+    .select()
+    .from(questionsTable)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(sql`RANDOM()`)
+    .limit(limit ?? 10);
+
+  res.json(GetPracticeQuestionsResponse.parse(
+    rows.map(q => ({ ...q, options: q.options as string[], tags: q.tags as string[] }))
+  ));
 });
 
 router.get("/exams/mock-tests", async (req, res): Promise<void> => {
@@ -180,6 +231,56 @@ router.delete("/exams/questions/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  res.sendStatus(204);
+});
+
+router.post("/exams/mock-tests", async (req, res): Promise<void> => {
+  const parsed = CreateMockTestBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [test] = await db
+    .insert(mockTestsTable)
+    .values({ id: randomUUID(), ...parsed.data })
+    .returning();
+  res.status(201).json(GetMockTestsResponseItem.parse(test));
+});
+
+router.patch("/exams/mock-tests/:id", async (req, res): Promise<void> => {
+  const params = UpdateMockTestParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const parsed = UpdateMockTestBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [test] = await db
+    .update(mockTestsTable)
+    .set(parsed.data)
+    .where(eq(mockTestsTable.id, params.data.id))
+    .returning();
+  if (!test) {
+    res.status(404).json({ error: "Mock test not found" });
+    return;
+  }
+  res.json(UpdateMockTestResponse.parse(test));
+});
+
+router.delete("/exams/mock-tests/:id", async (req, res): Promise<void> => {
+  const params = DeleteMockTestParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [deleted] = await db.delete(mockTestsTable).where(eq(mockTestsTable.id, params.data.id)).returning();
+  if (!deleted) {
+    res.status(404).json({ error: "Mock test not found" });
+    return;
+  }
   res.sendStatus(204);
 });
 
