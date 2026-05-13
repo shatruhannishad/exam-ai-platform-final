@@ -1,4 +1,5 @@
 import { useListQuestions, useGetExamCategories, useCreateQuestion, useUpdateQuestion, useDeleteQuestion } from "@workspace/api-client-react";
+import AdminShell from "@/components/AdminShell";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,8 @@ export default function AdminQuestions() {
   };
 
   return (
-    <div className="container max-w-screen-2xl py-8 space-y-6">
+    <AdminShell>
+    <div className="container max-w-screen-xl py-8 space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
           <Badge variant="outline" className="mb-3 uppercase tracking-widest font-bold text-[10px] border-primary/30 text-primary bg-primary/5 px-3 py-1">Admin Tool</Badge>
@@ -173,5 +175,6 @@ export default function AdminQuestions() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    </AdminShell>
   );
 }

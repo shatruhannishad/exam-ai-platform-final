@@ -43,6 +43,31 @@ export interface ExamCategory {
   color?: string;
   /** @nullable */
   parentSlug?: string | null;
+  isDraft?: boolean;
+  isFeatured?: boolean;
+  createdAt?: string;
+}
+
+export interface CategoryInput {
+  name: string;
+  slug: string;
+  description: string;
+  icon: string;
+  color?: string;
+  parentSlug?: string;
+  isDraft?: boolean;
+  isFeatured?: boolean;
+}
+
+export interface CategoryUpdate {
+  name?: string;
+  slug?: string;
+  description?: string;
+  icon?: string;
+  color?: string;
+  parentSlug?: string;
+  isDraft?: boolean;
+  isFeatured?: boolean;
 }
 
 export interface MockTest {
@@ -61,6 +86,8 @@ export interface MockTest {
   /** @nullable */
   scheduledAt?: string | null;
   isActive?: boolean;
+  isDraft?: boolean;
+  isFeatured?: boolean;
 }
 
 export interface Question {
@@ -169,6 +196,12 @@ export interface Note {
   /** @nullable */
   pageCount?: number | null;
   price?: number;
+  /** @nullable */
+  originalPrice?: number | null;
+  /** @nullable */
+  salePrice?: number | null;
+  isDraft?: boolean;
+  isFeatured?: boolean;
   createdAt?: string;
 }
 
@@ -185,6 +218,10 @@ export interface NoteInput {
   fileSizeKb?: number;
   pageCount?: number;
   price?: number;
+  originalPrice?: number;
+  salePrice?: number;
+  isDraft?: boolean;
+  isFeatured?: boolean;
 }
 
 export interface MockTestInput {
@@ -198,10 +235,14 @@ export interface MockTestInput {
   negativeMarking?: number;
   questionIds?: string[];
   isActive?: boolean;
+  isDraft?: boolean;
+  isFeatured?: boolean;
 }
 
 export interface MockTestUpdate {
   title?: string;
+  category?: string;
+  subject?: string;
   duration?: number;
   totalQuestions?: number;
   isPremium?: boolean;
@@ -209,6 +250,73 @@ export interface MockTestUpdate {
   negativeMarking?: number;
   questionIds?: string[];
   isActive?: boolean;
+  isDraft?: boolean;
+  isFeatured?: boolean;
+}
+
+export interface BulkQuestionsInput {
+  questions: QuestionInput[];
+}
+
+export interface BulkImportResult {
+  inserted: number;
+  failed: number;
+  total: number;
+  errors?: string[];
+}
+
+export interface DayRevenue {
+  date: string;
+  revenue: number;
+  purchases: number;
+}
+
+export interface CategoryRevenue {
+  category: string;
+  revenue: number;
+  purchases: number;
+}
+
+export interface RevenueStats {
+  totalRevenue: number;
+  totalPurchases: number;
+  averageOrderValue: number;
+  pendingRevenue?: number;
+  dailyRevenue: DayRevenue[];
+  revenueByCategory?: CategoryRevenue[];
+}
+
+export interface ContentStat {
+  id: string;
+  title: string;
+  category: string;
+  count: number;
+  revenue?: number;
+}
+
+export interface TopContentStats {
+  topNotes: ContentStat[];
+  topTests: ContentStat[];
+}
+
+export interface AdminPurchase {
+  id: string;
+  userId: string;
+  noteId: string;
+  /** @nullable */
+  noteTitle?: string | null;
+  amount: number;
+  /** @nullable */
+  razorpayOrderId?: string | null;
+  /** @nullable */
+  razorpayPaymentId?: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminPurchasesPage {
+  purchases: AdminPurchase[];
+  total: number;
 }
 
 export interface CreateOrderInput {
@@ -379,4 +487,17 @@ export type GetNotesParams = {
    * @nullable
    */
   search?: string | null;
+};
+
+export type GetAdminRevenueParams = {
+  days?: number;
+};
+
+export type GetAllPurchasesParams = {
+  limit?: number;
+  offset?: number;
+  /**
+   * @nullable
+   */
+  status?: string | null;
 };

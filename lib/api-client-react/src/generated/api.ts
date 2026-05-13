@@ -17,8 +17,15 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AdminPurchasesPage,
+  BulkImportResult,
+  BulkQuestionsInput,
+  CategoryInput,
+  CategoryUpdate,
   CreateOrderInput,
   ExamCategory,
+  GetAdminRevenueParams,
+  GetAllPurchasesParams,
   GetLeaderboardParams,
   GetMockTestsParams,
   GetNotesParams,
@@ -44,6 +51,8 @@ import type {
   QuestionsPage,
   QuizResult,
   ResultInput,
+  RevenueStats,
+  TopContentStats,
   UserDashboardStats,
   UserProfile,
   UserSyncInput,
@@ -382,6 +391,263 @@ export function useGetExamCategories<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Create a new exam category (admin only)
+ */
+export const getCreateCategoryUrl = () => {
+  return `/api/exams/categories`;
+};
+
+export const createCategory = async (
+  categoryInput: CategoryInput,
+  options?: RequestInit,
+): Promise<ExamCategory> => {
+  return customFetch<ExamCategory>(getCreateCategoryUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(categoryInput),
+  });
+};
+
+export const getCreateCategoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCategory>>,
+    TError,
+    { data: BodyType<CategoryInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createCategory>>,
+  TError,
+  { data: BodyType<CategoryInput> },
+  TContext
+> => {
+  const mutationKey = ["createCategory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createCategory>>,
+    { data: BodyType<CategoryInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createCategory(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createCategory>>
+>;
+export type CreateCategoryMutationBody = BodyType<CategoryInput>;
+export type CreateCategoryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new exam category (admin only)
+ */
+export const useCreateCategory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCategory>>,
+    TError,
+    { data: BodyType<CategoryInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createCategory>>,
+  TError,
+  { data: BodyType<CategoryInput> },
+  TContext
+> => {
+  return useMutation(getCreateCategoryMutationOptions(options));
+};
+
+/**
+ * @summary Update an exam category (admin only)
+ */
+export const getUpdateCategoryUrl = (id: string) => {
+  return `/api/exams/categories/${id}`;
+};
+
+export const updateCategory = async (
+  id: string,
+  categoryUpdate: CategoryUpdate,
+  options?: RequestInit,
+): Promise<ExamCategory> => {
+  return customFetch<ExamCategory>(getUpdateCategoryUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(categoryUpdate),
+  });
+};
+
+export const getUpdateCategoryMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCategory>>,
+    TError,
+    { id: string; data: BodyType<CategoryUpdate> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateCategory>>,
+  TError,
+  { id: string; data: BodyType<CategoryUpdate> },
+  TContext
+> => {
+  const mutationKey = ["updateCategory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateCategory>>,
+    { id: string; data: BodyType<CategoryUpdate> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateCategory(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateCategory>>
+>;
+export type UpdateCategoryMutationBody = BodyType<CategoryUpdate>;
+export type UpdateCategoryMutationError = ErrorType<void>;
+
+/**
+ * @summary Update an exam category (admin only)
+ */
+export const useUpdateCategory = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCategory>>,
+    TError,
+    { id: string; data: BodyType<CategoryUpdate> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateCategory>>,
+  TError,
+  { id: string; data: BodyType<CategoryUpdate> },
+  TContext
+> => {
+  return useMutation(getUpdateCategoryMutationOptions(options));
+};
+
+/**
+ * @summary Delete an exam category (admin only)
+ */
+export const getDeleteCategoryUrl = (id: string) => {
+  return `/api/exams/categories/${id}`;
+};
+
+export const deleteCategory = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteCategoryUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteCategoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCategory>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteCategory>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteCategory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteCategory>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteCategory(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteCategory>>
+>;
+
+export type DeleteCategoryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete an exam category (admin only)
+ */
+export const useDeleteCategory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCategory>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteCategory>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteCategoryMutationOptions(options));
+};
 
 /**
  * @summary Get available mock tests
@@ -2417,6 +2683,355 @@ export function useGetUserPurchases<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetUserPurchasesQueryOptions(userId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Bulk import questions from JSON array (admin only)
+ */
+export const getBulkImportQuestionsUrl = () => {
+  return `/api/exams/questions/bulk`;
+};
+
+export const bulkImportQuestions = async (
+  bulkQuestionsInput: BulkQuestionsInput,
+  options?: RequestInit,
+): Promise<BulkImportResult> => {
+  return customFetch<BulkImportResult>(getBulkImportQuestionsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(bulkQuestionsInput),
+  });
+};
+
+export const getBulkImportQuestionsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkImportQuestions>>,
+    TError,
+    { data: BodyType<BulkQuestionsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkImportQuestions>>,
+  TError,
+  { data: BodyType<BulkQuestionsInput> },
+  TContext
+> => {
+  const mutationKey = ["bulkImportQuestions"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkImportQuestions>>,
+    { data: BodyType<BulkQuestionsInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bulkImportQuestions(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkImportQuestionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkImportQuestions>>
+>;
+export type BulkImportQuestionsMutationBody = BodyType<BulkQuestionsInput>;
+export type BulkImportQuestionsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Bulk import questions from JSON array (admin only)
+ */
+export const useBulkImportQuestions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkImportQuestions>>,
+    TError,
+    { data: BodyType<BulkQuestionsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof bulkImportQuestions>>,
+  TError,
+  { data: BodyType<BulkQuestionsInput> },
+  TContext
+> => {
+  return useMutation(getBulkImportQuestionsMutationOptions(options));
+};
+
+/**
+ * @summary Get revenue and purchase analytics (admin only)
+ */
+export const getGetAdminRevenueUrl = (params?: GetAdminRevenueParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/admin/revenue?${stringifiedParams}`
+    : `/api/admin/revenue`;
+};
+
+export const getAdminRevenue = async (
+  params?: GetAdminRevenueParams,
+  options?: RequestInit,
+): Promise<RevenueStats> => {
+  return customFetch<RevenueStats>(getGetAdminRevenueUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAdminRevenueQueryKey = (params?: GetAdminRevenueParams) => {
+  return [`/api/admin/revenue`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetAdminRevenueQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAdminRevenue>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetAdminRevenueParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAdminRevenue>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAdminRevenueQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminRevenue>>> = ({
+    signal,
+  }) => getAdminRevenue(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminRevenue>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAdminRevenueQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAdminRevenue>>
+>;
+export type GetAdminRevenueQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get revenue and purchase analytics (admin only)
+ */
+
+export function useGetAdminRevenue<
+  TData = Awaited<ReturnType<typeof getAdminRevenue>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetAdminRevenueParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAdminRevenue>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAdminRevenueQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get top performing content (admin only)
+ */
+export const getGetAdminTopContentUrl = () => {
+  return `/api/admin/top-content`;
+};
+
+export const getAdminTopContent = async (
+  options?: RequestInit,
+): Promise<TopContentStats> => {
+  return customFetch<TopContentStats>(getGetAdminTopContentUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAdminTopContentQueryKey = () => {
+  return [`/api/admin/top-content`] as const;
+};
+
+export const getGetAdminTopContentQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAdminTopContent>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminTopContent>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAdminTopContentQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAdminTopContent>>
+  > = ({ signal }) => getAdminTopContent({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminTopContent>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAdminTopContentQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAdminTopContent>>
+>;
+export type GetAdminTopContentQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get top performing content (admin only)
+ */
+
+export function useGetAdminTopContent<
+  TData = Awaited<ReturnType<typeof getAdminTopContent>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminTopContent>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAdminTopContentQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get all platform purchases (admin only)
+ */
+export const getGetAllPurchasesUrl = (params?: GetAllPurchasesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/payments/all-purchases?${stringifiedParams}`
+    : `/api/payments/all-purchases`;
+};
+
+export const getAllPurchases = async (
+  params?: GetAllPurchasesParams,
+  options?: RequestInit,
+): Promise<AdminPurchasesPage> => {
+  return customFetch<AdminPurchasesPage>(getGetAllPurchasesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAllPurchasesQueryKey = (params?: GetAllPurchasesParams) => {
+  return [`/api/payments/all-purchases`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetAllPurchasesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAllPurchases>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetAllPurchasesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAllPurchases>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAllPurchasesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAllPurchases>>> = ({
+    signal,
+  }) => getAllPurchases(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAllPurchases>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAllPurchasesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAllPurchases>>
+>;
+export type GetAllPurchasesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get all platform purchases (admin only)
+ */
+
+export function useGetAllPurchases<
+  TData = Awaited<ReturnType<typeof getAllPurchases>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetAllPurchasesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAllPurchases>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAllPurchasesQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

@@ -22,6 +22,11 @@ import AdminOverview from "@/pages/admin";
 import AdminQuestions from "@/pages/admin-questions";
 import AdminMockTests from "@/pages/admin-mock-tests";
 import AdminNotes from "@/pages/admin-notes";
+import AdminCategories from "@/pages/admin-categories";
+import AdminRevenuePage from "@/pages/admin-revenue";
+import AdminPricing from "@/pages/admin-pricing";
+import AdminBulkImport from "@/pages/admin-bulk-import";
+import AdminPurchasesPage from "@/pages/admin-purchases";
 import CategoryPage from "@/pages/category";
 import Practice from "@/pages/practice";
 import NotFound from "@/pages/not-found";
@@ -64,6 +69,9 @@ function Router() {
       <Route path="/admin">
         <ProtectedRoute requireAdmin><AdminOverview /></ProtectedRoute>
       </Route>
+      <Route path="/admin/categories">
+        <ProtectedRoute requireAdmin><AdminCategories /></ProtectedRoute>
+      </Route>
       <Route path="/admin/questions">
         <ProtectedRoute requireAdmin><AdminQuestions /></ProtectedRoute>
       </Route>
@@ -72,6 +80,18 @@ function Router() {
       </Route>
       <Route path="/admin/notes">
         <ProtectedRoute requireAdmin><AdminNotes /></ProtectedRoute>
+      </Route>
+      <Route path="/admin/pricing">
+        <ProtectedRoute requireAdmin><AdminPricing /></ProtectedRoute>
+      </Route>
+      <Route path="/admin/bulk-import">
+        <ProtectedRoute requireAdmin><AdminBulkImport /></ProtectedRoute>
+      </Route>
+      <Route path="/admin/purchases">
+        <ProtectedRoute requireAdmin><AdminPurchasesPage /></ProtectedRoute>
+      </Route>
+      <Route path="/admin/revenue">
+        <ProtectedRoute requireAdmin><AdminRevenuePage /></ProtectedRoute>
       </Route>
 
       <Route component={NotFound} />

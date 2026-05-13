@@ -17,6 +17,10 @@ export const notesTable = pgTable("notes", {
   pageCount: integer("page_count"),
   previewURL: text("preview_url"),
   price: integer("price").notNull().default(0),
+  originalPrice: integer("original_price"),
+  salePrice: integer("sale_price"),
+  isDraft: boolean("is_draft").notNull().default(false),
+  isFeatured: boolean("is_featured").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

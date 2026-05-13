@@ -20,6 +20,8 @@ tags:
     description: User profile operations
   - name: payments
     description: Payment and PDF purchase operations
+  - name: admin
+    description: Admin management operations
 paths:
   /healthz:
     get:
@@ -87,6 +89,62 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ExamCategory"
+    post:
+      operationId: createCategory
+      tags: [admin]
+      summary: Create a new exam category (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: Created category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExamCategory"
+  /exams/categories/{id}:
+    patch:
+      operationId: updateCategory
+      tags: [admin]
+      summary: Update an exam category (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryUpdate"
+      responses:
+        "200":
+          description: Updated category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExamCategory"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteCategory
+      tags: [admin]
+      summary: Delete an exam category (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
   /exams/mock-tests:
     get:
       operationId: getMockTests
@@ -574,6 +632,85 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/PurchasedNote"
+  /exams/questions/bulk:
+    post:
+      operationId: bulkImportQuestions
+      tags: [admin]
+      summary: Bulk import questions from JSON array (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkQuestionsInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkImportResult"
+
+  /admin/revenue:
+    get:
+      operationId: getAdminRevenue
+      tags: [admin]
+      summary: Get revenue and purchase analytics (admin only)
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Revenue analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueStats"
+
+  /admin/top-content:
+    get:
+      operationId: getAdminTopContent
+      tags: [admin]
+      summary: Get top performing content (admin only)
+      responses:
+        "200":
+          description: Top content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopContentStats"
+
+  /payments/all-purchases:
+    get:
+      operationId: getAllPurchases
+      tags: [admin]
+      summary: Get all platform purchases (admin only)
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: All purchases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPurchasesPage"
+
   /premium/plans:
     get:
       operationId: getPremiumPlans
@@ -678,6 +815,53 @@ components:
           type: string
         parentSlug:
           type: ["string", "null"]
+        isDraft:
+          type: boolean
+        isFeatured:
+          type: boolean
+        createdAt:
+          type: string
+
+    CategoryInput:
+      type: object
+      required: [name, slug, description, icon]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+        parentSlug:
+          type: string
+        isDraft:
+          type: boolean
+        isFeatured:
+          type: boolean
+
+    CategoryUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+        parentSlug:
+          type: string
+        isDraft:
+          type: boolean
+        isFeatured:
+          type: boolean
 
     MockTest:
       type: object
@@ -706,6 +890,10 @@ components:
         scheduledAt:
           type: ["string", "null"]
         isActive:
+          type: boolean
+        isDraft:
+          type: boolean
+        isFeatured:
           type: boolean
 
     MockTestDetail:
@@ -915,6 +1103,14 @@ components:
           type: ["integer", "null"]
         price:
           type: integer
+        originalPrice:
+          type: ["integer", "null"]
+        salePrice:
+          type: ["integer", "null"]
+        isDraft:
+          type: boolean
+        isFeatured:
+          type: boolean
         createdAt:
           type: string
 
@@ -946,6 +1142,14 @@ components:
           type: integer
         price:
           type: integer
+        originalPrice:
+          type: integer
+        salePrice:
+          type: integer
+        isDraft:
+          type: boolean
+        isFeatured:
+          type: boolean
 
     MockTestInput:
       type: object
@@ -973,11 +1177,19 @@ components:
             type: string
         isActive:
           type: boolean
+        isDraft:
+          type: boolean
+        isFeatured:
+          type: boolean
 
     MockTestUpdate:
       type: object
       properties:
         title:
+          type: string
+        category:
+          type: string
+        subject:
           type: string
         duration:
           type: integer
@@ -995,6 +1207,139 @@ components:
             type: string
         isActive:
           type: boolean
+        isDraft:
+          type: boolean
+        isFeatured:
+          type: boolean
+
+    BulkQuestionsInput:
+      type: object
+      required: [questions]
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionInput"
+
+    BulkImportResult:
+      type: object
+      required: [inserted, failed, total]
+      properties:
+        inserted:
+          type: integer
+        failed:
+          type: integer
+        total:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+
+    RevenueStats:
+      type: object
+      required: [totalRevenue, totalPurchases, averageOrderValue, dailyRevenue]
+      properties:
+        totalRevenue:
+          type: integer
+        totalPurchases:
+          type: integer
+        averageOrderValue:
+          type: number
+        pendingRevenue:
+          type: integer
+        dailyRevenue:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayRevenue"
+        revenueByCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryRevenue"
+
+    DayRevenue:
+      type: object
+      required: [date, revenue, purchases]
+      properties:
+        date:
+          type: string
+        revenue:
+          type: integer
+        purchases:
+          type: integer
+
+    CategoryRevenue:
+      type: object
+      required: [category, revenue, purchases]
+      properties:
+        category:
+          type: string
+        revenue:
+          type: integer
+        purchases:
+          type: integer
+
+    TopContentStats:
+      type: object
+      required: [topNotes, topTests]
+      properties:
+        topNotes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentStat"
+        topTests:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentStat"
+
+    ContentStat:
+      type: object
+      required: [id, title, category, count]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        category:
+          type: string
+        count:
+          type: integer
+        revenue:
+          type: integer
+
+    AdminPurchasesPage:
+      type: object
+      required: [purchases, total]
+      properties:
+        purchases:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminPurchase"
+        total:
+          type: integer
+
+    AdminPurchase:
+      type: object
+      required: [id, userId, noteId, amount, status, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        noteId:
+          type: string
+        noteTitle:
+          type: ["string", "null"]
+        amount:
+          type: integer
+        razorpayOrderId:
+          type: ["string", "null"]
+        razorpayPaymentId:
+          type: ["string", "null"]
+        status:
+          type: string
+        createdAt:
+          type: string
 
     CreateOrderInput:
       type: object

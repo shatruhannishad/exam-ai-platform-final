@@ -5,6 +5,7 @@ import {
   useUpdateNote,
   useDeleteNote,
 } from "@workspace/api-client-react";
+import AdminShell from "@/components/AdminShell";
 import { useState } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -159,7 +160,8 @@ export default function AdminNotes() {
   const isSaving = createNote.isPending || updateNote.isPending;
 
   return (
-    <div className="container max-w-screen-2xl py-8 space-y-6">
+    <AdminShell>
+    <div className="container max-w-screen-xl py-8 space-y-6">
       {/* Page Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
@@ -372,5 +374,6 @@ export default function AdminNotes() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    </AdminShell>
   );
 }

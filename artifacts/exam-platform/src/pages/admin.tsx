@@ -1,10 +1,11 @@
 import { useGetPlatformStats, useGetExamCategories } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, FileText, HelpCircle, TrendingUp, ShieldAlert, Activity, Command } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
+import AdminShell from "@/components/AdminShell";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -24,7 +25,8 @@ export default function AdminOverview() {
   const { data: categories } = useGetExamCategories();
 
   return (
-    <div className="container max-w-screen-2xl py-8 space-y-8">
+    <AdminShell>
+    <div className="container max-w-screen-xl py-8 space-y-8">
       <div>
         <Badge variant="outline" className="mb-3 uppercase tracking-widest font-bold text-[10px] border-primary/30 text-primary bg-primary/5 px-3 py-1">Admin Privilege</Badge>
         <h1 className="text-3xl font-extrabold tracking-tight font-mono uppercase">System Oversight</h1>
@@ -102,6 +104,7 @@ export default function AdminOverview() {
         </motion.div>
       </motion.div>
     </div>
+    </AdminShell>
   );
 }
 

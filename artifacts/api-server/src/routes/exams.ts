@@ -16,6 +16,7 @@ import {
   UpdateQuestionResponse,
   DeleteQuestionParams,
   GetExamCategoriesResponse,
+  GetExamCategoriesResponseItem,
   GetSubcategoriesQueryParams,
   GetSubcategoriesResponse,
   GetPracticeQuestionsQueryParams,
@@ -26,6 +27,13 @@ import {
   UpdateMockTestBody,
   UpdateMockTestResponse,
   DeleteMockTestParams,
+  CreateCategoryBody,
+  UpdateCategoryParams,
+  UpdateCategoryBody,
+  UpdateCategoryResponse,
+  DeleteCategoryParams,
+  BulkImportQuestionsBody,
+  BulkImportQuestionsResponse,
 } from "@workspace/api-zod";
 import { randomUUID } from "crypto";
 
@@ -35,7 +43,9 @@ router.get("/exams/categories", async (_req, res): Promise<void> => {
   const categories = await db.select().from(examCategoriesTable)
     .where(sql`${examCategoriesTable.parentSlug} IS NULL`)
     .orderBy(examCategoriesTable.name);
-  res.json(GetExamCategoriesResponse.parse(categories));
+  res.json(GetExamCategoriesResponse.parse(
+    categories.map(c => ({ ...c, createdAt: c.createdAt.toISOString() }))
+  ));
 });
 
 router.get("/exams/subcategories", async (req, res): Promise<void> => {
@@ -50,7 +60,9 @@ router.get("/exams/subcategories", async (req, res): Promise<void> => {
     .from(examCategoriesTable)
     .where(eq(examCategoriesTable.parentSlug, parentSlug))
     .orderBy(examCategoriesTable.name);
-  res.json(GetSubcategoriesResponse.parse(rows));
+  res.json(GetSubcategoriesResponse.parse(
+    rows.map(r => ({ ...r, createdAt: r.createdAt.toISOString() }))
+  ));
 });
 
 router.get("/exams/practice", async (req, res): Promise<void> => {
@@ -232,6 +244,88 @@ router.delete("/exams/questions/:id", async (req, res): Promise<void> => {
   }
 
   res.sendStatus(204);
+});
+
+// Category CRUD
+router.post("/exams/categories", async (req, res): Promise<void> => {
+  const parsed = CreateCategoryBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [cat] = await db
+    .insert(examCategoriesTable)
+    .values({ id: randomUUID(), ...parsed.data })
+    .returning();
+  res.status(201).json(GetExamCategoriesResponseItem.parse({ ...cat, createdAt: cat.createdAt.toISOString() }));
+});
+
+router.patch("/exams/categories/:id", async (req, res): Promise<void> => {
+  const params = UpdateCategoryParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const parsed = UpdateCategoryBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [cat] = await db
+    .update(examCategoriesTable)
+    .set(parsed.data)
+    .where(eq(examCategoriesTable.id, params.data.id))
+    .returning();
+  if (!cat) {
+    res.status(404).json({ error: "Category not found" });
+    return;
+  }
+  res.json(UpdateCategoryResponse.parse({ ...cat, createdAt: cat.createdAt.toISOString() }));
+});
+
+router.delete("/exams/categories/:id", async (req, res): Promise<void> => {
+  const params = DeleteCategoryParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [deleted] = await db
+    .delete(examCategoriesTable)
+    .where(eq(examCategoriesTable.id, params.data.id))
+    .returning();
+  if (!deleted) {
+    res.status(404).json({ error: "Category not found" });
+    return;
+  }
+  res.sendStatus(204);
+});
+
+// Bulk question import
+router.post("/exams/questions/bulk", async (req, res): Promise<void> => {
+  const parsed = BulkImportQuestionsBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  let inserted = 0;
+  let failed = 0;
+  const errors: string[] = [];
+  for (const q of parsed.data.questions) {
+    try {
+      await db.insert(questionsTable).values({
+        id: randomUUID(),
+        ...q,
+        options: q.options,
+        tags: q.tags ?? [],
+        explanation: q.explanation ?? null,
+      });
+      inserted++;
+    } catch (e) {
+      failed++;
+      errors.push(e instanceof Error ? e.message : String(e));
+    }
+  }
+  res.json(BulkImportQuestionsResponse.parse({ inserted, failed, total: parsed.data.questions.length, errors }));
 });
 
 router.post("/exams/mock-tests", async (req, res): Promise<void> => {
