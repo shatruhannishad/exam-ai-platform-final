@@ -41,32 +41,36 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Search, Edit, Trash2, MoreVertical, FileText, ShieldAlert } from "lucide-react";
+import { Plus, Search, Edit, Trash2, MoreVertical, FileText, ShieldAlert, File, HardDrive } from "lucide-react";
+import PdfUploader from "@/components/PdfUploader";
+import type { PdfMetadata } from "@/lib/pdf-storage";
 
 type NoteFormData = {
   title: string;
   description: string;
-  fileUrl: string;
+  fileURL: string;
   fileType: string;
   category: string;
   subject: string;
   isPremium: boolean;
   price: string;
-  fileSizeKb: string;
-  pageCount: string;
+  fileSizeKb: number | null;
+  pageCount: number | null;
+  fileName: string | null;
 };
 
 const emptyForm: NoteFormData = {
   title: "",
   description: "",
-  fileUrl: "",
+  fileURL: "",
   fileType: "pdf",
   category: "",
   subject: "",
   isPremium: false,
   price: "",
-  fileSizeKb: "",
-  pageCount: "",
+  fileSizeKb: null,
+  pageCount: null,
+  fileName: null,
 };
 
 export default function AdminNotes() {
@@ -77,6 +81,8 @@ export default function AdminNotes() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<NoteFormData>(emptyForm);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  // Track the previous file URL so we can delete it from Storage on replace
+  const [prevFileURL, setPrevFileURL] = useState<string | null>(null);
 
   const { data: categories } = useGetExamCategories();
   const { data: notes, isLoading, refetch } = useGetNotes({
@@ -90,53 +96,75 @@ export default function AdminNotes() {
 
   const handleOpenCreate = () => {
     setEditingId(null);
+    setPrevFileURL(null);
     setForm(emptyForm);
     setDialogOpen(true);
   };
 
   const handleOpenEdit = (note: NonNullable<typeof notes>[0]) => {
     setEditingId(note.id);
+    setPrevFileURL(note.fileURL ?? null);
     setForm({
       title: note.title,
       description: note.description ?? "",
-      fileUrl: note.fileURL ?? "",
+      fileURL: note.fileURL ?? "",
       fileType: note.fileType,
       category: note.category,
       subject: note.subject ?? "",
       isPremium: note.isPremium,
       price: note.price != null ? String(note.price) : "",
-      fileSizeKb: "",
-      pageCount: "",
+      fileSizeKb: note.fileSizeKb ?? null,
+      pageCount: note.pageCount ?? null,
+      fileName: null,
     });
     setDialogOpen(true);
   };
 
+  const handleUploaded = (url: string, meta: PdfMetadata) => {
+    setForm(f => ({
+      ...f,
+      fileURL: url,
+      fileSizeKb: meta.fileSizeKb,
+      pageCount: meta.pageCount ?? f.pageCount,
+      fileName: meta.fileName,
+    }));
+    toast({ title: "Upload Complete", description: `${meta.fileName} (${Math.round(meta.fileSizeKb / 1024 * 10) / 10} MB${meta.pageCount ? `, ${meta.pageCount} pages` : ""})` });
+  };
+
+  const handleFileDeleted = () => {
+    setForm(f => ({ ...f, fileURL: "", fileSizeKb: null, pageCount: null, fileName: null }));
+  };
+
   const handleSave = async () => {
-    if (!form.title || !form.fileUrl || !form.category) {
-      toast({ variant: "destructive", title: "Validation Error", description: "Title, File URL, and Category are required." });
+    if (!form.title || !form.category) {
+      toast({ variant: "destructive", title: "Validation Error", description: "Title and Category are required." });
+      return;
+    }
+    if (!form.fileURL) {
+      toast({ variant: "destructive", title: "Validation Error", description: "Please upload a PDF file before saving." });
       return;
     }
 
     const payload = {
       title: form.title,
       description: form.description || undefined,
-      fileUrl: form.fileUrl,
+      fileURL: form.fileURL,
       fileType: form.fileType,
       category: form.category,
       subject: form.subject || undefined,
       isPremium: form.isPremium,
       price: form.price ? Number(form.price) : undefined,
-      fileSizeKb: form.fileSizeKb ? Number(form.fileSizeKb) : undefined,
-      pageCount: form.pageCount ? Number(form.pageCount) : undefined,
+      fileSizeKb: form.fileSizeKb ?? undefined,
+      pageCount: form.pageCount ?? undefined,
     };
 
     try {
       if (editingId) {
         await updateNote.mutateAsync({ id: editingId, data: payload });
-        toast({ title: "Note Updated", description: `"${form.title}" has been updated.` });
+        toast({ title: "Material Updated", description: `"${form.title}" has been updated.` });
       } else {
         await createNote.mutateAsync({ data: payload });
-        toast({ title: "Note Created", description: `"${form.title}" has been added.` });
+        toast({ title: "Material Created", description: `"${form.title}" has been added.` });
       }
       setDialogOpen(false);
       refetch();
@@ -149,7 +177,7 @@ export default function AdminNotes() {
     if (!deleteId) return;
     try {
       await deleteNote.mutateAsync({ id: deleteId });
-      toast({ title: "Note Deleted" });
+      toast({ title: "Material Deleted" });
       setDeleteId(null);
       refetch();
     } catch (err: unknown) {
@@ -159,6 +187,12 @@ export default function AdminNotes() {
 
   const isSaving = createNote.isPending || updateNote.isPending;
 
+  const fmtSize = (kb: number | null | undefined) => {
+    if (kb == null) return "—";
+    if (kb < 1024) return `${kb} KB`;
+    return `${(kb / 1024).toFixed(1)} MB`;
+  };
+
   return (
     <AdminShell>
     <div className="container max-w-screen-xl py-8 space-y-6">
@@ -167,10 +201,10 @@ export default function AdminNotes() {
         <div>
           <Badge variant="outline" className="mb-3 uppercase tracking-widest font-bold text-[10px] border-primary/30 text-primary bg-primary/5 px-3 py-1">Admin Tool</Badge>
           <h1 className="text-3xl font-extrabold tracking-tight font-mono uppercase">Notes & PDFs</h1>
-          <p className="text-muted-foreground font-medium mt-1">Manage study materials, PDFs, and premium content.</p>
+          <p className="text-muted-foreground font-medium mt-1">Upload and manage study materials via Firebase Storage.</p>
         </div>
         <Button className="font-bold tracking-widest uppercase text-xs h-10 shadow-sm" onClick={handleOpenCreate} data-testid="btn-add-note">
-          <Plus className="h-4 w-4 mr-2" /> Add Material
+          <Plus className="h-4 w-4 mr-2" /> Upload Material
         </Button>
       </div>
 
@@ -207,7 +241,7 @@ export default function AdminNotes() {
                 <TableRow className="bg-muted/30 hover:bg-muted/30 border-b border-border/50">
                   <TableHead className="w-[30%] text-xs font-bold uppercase tracking-widest py-4">Title</TableHead>
                   <TableHead className="text-xs font-bold uppercase tracking-widest py-4">Category</TableHead>
-                  <TableHead className="text-xs font-bold uppercase tracking-widest py-4">Type</TableHead>
+                  <TableHead className="text-xs font-bold uppercase tracking-widest py-4">File</TableHead>
                   <TableHead className="text-xs font-bold uppercase tracking-widest py-4">Access</TableHead>
                   <TableHead className="text-xs font-bold uppercase tracking-widest py-4">Price</TableHead>
                   <TableHead className="text-right text-xs font-bold uppercase tracking-widest py-4">Controls</TableHead>
@@ -219,7 +253,7 @@ export default function AdminNotes() {
                     <TableRow key={i} className="border-border/30">
                       <TableCell><Skeleton className="h-5 w-full" /></TableCell>
                       <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                      <TableCell><Skeleton className="h-5 w-12" /></TableCell>
+                      <TableCell><Skeleton className="h-5 w-20" /></TableCell>
                       <TableCell><Skeleton className="h-5 w-16" /></TableCell>
                       <TableCell><Skeleton className="h-5 w-12" /></TableCell>
                       <TableCell><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
@@ -228,12 +262,37 @@ export default function AdminNotes() {
                 ) : notes && notes.length > 0 ? (
                   notes.map(note => (
                     <TableRow key={note.id} className="border-border/30 hover:bg-muted/10 transition-colors" data-testid={`row-note-${note.id}`}>
-                      <TableCell className="font-semibold text-sm">{note.title}</TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="font-semibold text-sm">{note.title}</p>
+                          {note.fileSizeKb != null && (
+                            <span className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                              <HardDrive className="h-3 w-3" />
+                              {fmtSize(note.fileSizeKb)}
+                              {note.pageCount != null && <span>· {note.pageCount} pages</span>}
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell><Badge variant="outline" className="bg-card font-mono text-[10px]">{note.category}</Badge></TableCell>
                       <TableCell>
-                        <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                          <FileText className="h-3 w-3" /> {note.fileType}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {note.fileURL ? (
+                            <a
+                              href={note.fileURL}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-primary hover:underline"
+                            >
+                              <File className="h-3 w-3" />
+                              {note.fileType.toUpperCase()}
+                            </a>
+                          ) : (
+                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              <FileText className="h-3 w-3" /> {note.fileType.toUpperCase()}
+                            </span>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>
                         {note.isPremium ? (
@@ -254,6 +313,13 @@ export default function AdminNotes() {
                             <DropdownMenuItem className="cursor-pointer text-xs font-bold uppercase tracking-wider py-2" onClick={() => handleOpenEdit(note)}>
                               <Edit className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
+                            {note.fileURL && (
+                              <DropdownMenuItem className="cursor-pointer text-xs font-bold uppercase tracking-wider py-2" asChild>
+                                <a href={note.fileURL} target="_blank" rel="noreferrer">
+                                  <FileText className="mr-2 h-4 w-4" /> Preview PDF
+                                </a>
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem className="cursor-pointer text-xs font-bold uppercase tracking-wider py-2 text-destructive focus:text-destructive focus:bg-destructive/10" onClick={() => setDeleteId(note.id)}>
                               <Trash2 className="mr-2 h-4 w-4" /> Delete
                             </DropdownMenuItem>
@@ -283,18 +349,42 @@ export default function AdminNotes() {
         <DialogContent className="glass-card border-border/50 max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-extrabold tracking-tight uppercase font-mono">
-              {editingId ? "Edit Material" : "Add New Material"}
+              {editingId ? "Edit Material" : "Upload New Material"}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-2">
+          <div className="space-y-5 py-2">
+            {/* PDF Upload */}
+            <div className="space-y-2">
+              <Label className="text-xs font-bold uppercase tracking-widest">PDF File *</Label>
+              <PdfUploader
+                noteId={editingId ?? undefined}
+                currentUrl={form.fileURL || null}
+                onUploaded={handleUploaded}
+                onDeleted={handleFileDeleted}
+              />
+              {/* Auto-filled metadata display */}
+              {(form.fileSizeKb != null || form.pageCount != null) && (
+                <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-muted/20 border border-border/30">
+                  <HardDrive className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span className="text-xs text-muted-foreground">
+                    Auto-detected:
+                    {form.fileSizeKb != null && <> <span className="text-foreground font-semibold">{fmtSize(form.fileSizeKb)}</span></>}
+                    {form.pageCount != null && <> · <span className="text-foreground font-semibold">{form.pageCount} pages</span></>}
+                  </span>
+                </div>
+              )}
+            </div>
+
             <div className="space-y-1.5">
               <Label className="text-xs font-bold uppercase tracking-widest">Title *</Label>
               <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Child Development Notes" className="bg-card/50" />
             </div>
+
             <div className="space-y-1.5">
               <Label className="text-xs font-bold uppercase tracking-widest">Description</Label>
               <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Brief description..." className="bg-card/50 resize-none" rows={2} />
             </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold uppercase tracking-widest">Category *</Label>
@@ -310,10 +400,7 @@ export default function AdminNotes() {
                 <Input value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} placeholder="e.g. Mathematics" className="bg-card/50" />
               </div>
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-widest">File URL *</Label>
-              <Input value={form.fileUrl} onChange={e => setForm(f => ({ ...f, fileUrl: e.target.value }))} placeholder="https://..." className="bg-card/50" />
-            </div>
+
             <div className="grid grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold uppercase tracking-widest">File Type</Label>
@@ -328,13 +415,26 @@ export default function AdminNotes() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold uppercase tracking-widest">Size (KB)</Label>
-                <Input type="number" value={form.fileSizeKb} onChange={e => setForm(f => ({ ...f, fileSizeKb: e.target.value }))} placeholder="e.g. 1024" className="bg-card/50" />
+                <Input
+                  type="number"
+                  value={form.fileSizeKb ?? ""}
+                  onChange={e => setForm(f => ({ ...f, fileSizeKb: e.target.value ? Number(e.target.value) : null }))}
+                  placeholder="Auto"
+                  className="bg-card/50"
+                />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold uppercase tracking-widest">Pages</Label>
-                <Input type="number" value={form.pageCount} onChange={e => setForm(f => ({ ...f, pageCount: e.target.value }))} placeholder="e.g. 48" className="bg-card/50" />
+                <Input
+                  type="number"
+                  value={form.pageCount ?? ""}
+                  onChange={e => setForm(f => ({ ...f, pageCount: e.target.value ? Number(e.target.value) : null }))}
+                  placeholder="Auto"
+                  className="bg-card/50"
+                />
               </div>
             </div>
+
             <div className="flex items-center justify-between p-4 rounded-xl border border-border/40 bg-muted/10">
               <div>
                 <p className="text-sm font-bold">Premium Content</p>
@@ -342,6 +442,7 @@ export default function AdminNotes() {
               </div>
               <Switch checked={form.isPremium} onCheckedChange={v => setForm(f => ({ ...f, isPremium: v, price: v ? f.price : "" }))} />
             </div>
+
             {form.isPremium && (
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold uppercase tracking-widest">Price (INR)</Label>
@@ -349,6 +450,7 @@ export default function AdminNotes() {
               </div>
             )}
           </div>
+
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setDialogOpen(false)} className="font-bold uppercase tracking-wider text-xs">Cancel</Button>
             <Button onClick={handleSave} disabled={isSaving} className="font-bold uppercase tracking-wider text-xs">
@@ -363,7 +465,9 @@ export default function AdminNotes() {
         <AlertDialogContent className="glass-card border-border/50">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-extrabold tracking-tight">Delete Material?</AlertDialogTitle>
-            <AlertDialogDescription>This will permanently remove the note and cannot be undone.</AlertDialogDescription>
+            <AlertDialogDescription>
+              This will permanently remove the note record. The PDF file in Firebase Storage must be deleted separately if needed.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="font-bold uppercase tracking-wider text-xs">Cancel</AlertDialogCancel>
