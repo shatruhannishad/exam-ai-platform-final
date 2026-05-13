@@ -75,6 +75,7 @@ async function getUploadSignature(publicId: string) {
     apiKey: string;
     cloudName: string;
     folder: string;
+    resource_type: string;
   }>;
 }
 
@@ -127,17 +128,31 @@ export function uploadToCloudinary(
       return;
     }
 
+    // These params must exactly match what the backend signed (same keys, same values)
+    const uploadParams = {
+      api_key: sig.apiKey,
+      folder: sig.folder,
+      public_id: publicId,
+      resource_type: sig.resource_type,
+      signature: sig.signature,
+      timestamp: String(sig.timestamp),
+    };
+
+    // Debug: log upload params (no secret exposed)
+    console.debug('[Cloudinary] upload params', {
+      folder: uploadParams.folder,
+      public_id: uploadParams.public_id,
+      resource_type: uploadParams.resource_type,
+      timestamp: uploadParams.timestamp,
+      signature: uploadParams.signature,
+    });
+
     const form = new FormData();
     form.append('file', file);
-    form.append('api_key', sig.apiKey);
-    form.append('timestamp', String(sig.timestamp));
-    form.append('signature', sig.signature);
-    form.append('folder', sig.folder);
-    form.append('public_id', publicId);
-    // resource_type=raw → stores PDF as-is, served directly
-    // (resource_type is set via the URL, not the form)
+    Object.entries(uploadParams).forEach(([k, v]) => form.append(k, v));
 
     const xhr = new XMLHttpRequest();
+    // resource_type is also in the URL for clarity; the form field is what Cloudinary validates
     xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/raw/upload`);
 
     xhr.upload.addEventListener('progress', e => {

@@ -38,8 +38,23 @@ router.get("/admin/cloudinary-signature", (req, res): void => {
   }
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = "examai-pdfs";
-  const signature = cloudinarySign({ folder, public_id, timestamp });
-  res.json({ signature, timestamp, apiKey: CLOUDINARY_API_KEY, cloudName: CLOUDINARY_CLOUD_NAME, folder });
+  const resource_type = "raw";
+
+  // resource_type MUST be included — Cloudinary validates it even when set via URL path
+  const signParams: Record<string, string | number> = { folder, public_id, resource_type, timestamp };
+
+  // Build the exact string being signed (alphabetical key order)
+  const sorted = Object.keys(signParams)
+    .sort()
+    .map(k => `${k}=${signParams[k]}`)
+    .join("&");
+  const stringToSign = sorted + CLOUDINARY_API_SECRET;
+  const signature = createHash("sha1").update(stringToSign).digest("hex");
+
+  // Debug: log the string being signed (without the secret)
+  req.log.info({ stringToSignNoSecret: sorted, signature, timestamp, public_id, folder }, "cloudinary-signature generated");
+
+  res.json({ signature, timestamp, apiKey: CLOUDINARY_API_KEY, cloudName: CLOUDINARY_CLOUD_NAME, folder, resource_type });
 });
 
 router.delete("/admin/cloudinary-delete", async (req, res): Promise<void> => {
