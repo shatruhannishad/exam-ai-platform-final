@@ -1,17 +1,72 @@
 import { Request, Response, NextFunction } from "express";
 import { eq } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
-export function extractUserId(req: Request): string | null {
-  const xUserId = req.headers["x-user-id"];
-  if (typeof xUserId === "string" && xUserId.trim()) return xUserId.trim();
-  const auth = req.headers["authorization"];
-  if (auth?.startsWith("Bearer ") && auth.length > 7) return auth.slice(7).trim();
+const FIREBASE_PROJECT_ID =
+  process.env["FIREBASE_PROJECT_ID"] ?? process.env["VITE_FIREBASE_PROJECT_ID"];
+
+// Firebase public key set — jose caches the response and revalidates per Cache-Control
+const FIREBASE_JWKS = FIREBASE_PROJECT_ID
+  ? createRemoteJWKSet(
+      new URL(
+        "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
+      )
+    )
+  : null;
+
+/**
+ * Verify a Firebase ID token and return the UID.
+ * Returns null if verification fails (invalid signature, expired, wrong audience, etc.).
+ */
+async function verifyFirebaseIdToken(token: string): Promise<string | null> {
+  if (!FIREBASE_JWKS || !FIREBASE_PROJECT_ID) return null;
+  try {
+    const { payload } = await jwtVerify(token, FIREBASE_JWKS, {
+      issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
+      audience: FIREBASE_PROJECT_ID,
+    });
+    return typeof payload["sub"] === "string" ? payload["sub"] : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve the caller's user ID from the request.
+ *
+ * Priority:
+ * 1. `Authorization: Bearer <firebase-id-token>` — verified against Firebase public keys.
+ * 2. `Authorization: Bearer <uid>` — accepted as raw UID in non-production environments
+ *    (Firebase-agnostic dev / test mode — see replit.md architecture decisions).
+ * 3. `x-user-id` header — accepted as raw UID in non-production environments only.
+ *
+ * In production, only verified Firebase ID tokens are accepted.
+ */
+async function resolveUserId(req: Request): Promise<string | null> {
+  const isProduction = process.env["NODE_ENV"] === "production";
+
+  const authHeader = req.headers["authorization"];
+  if (authHeader?.startsWith("Bearer ") && authHeader.length > 7) {
+    const token = authHeader.slice(7).trim();
+    const verified = await verifyFirebaseIdToken(token);
+    if (verified) return verified;
+    // In development: accept raw UID as a convenience fallback
+    if (!isProduction) return token;
+    return null;
+  }
+
+  // x-user-id is a development-only convenience header
+  if (!isProduction) {
+    const xUserId = req.headers["x-user-id"];
+    if (typeof xUserId === "string" && xUserId.trim()) return xUserId.trim();
+  }
+
   return null;
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
-  const userId = extractUserId(req);
+export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const userId = await resolveUserId(req);
   if (!userId) {
     res.status(401).json({ error: "Authentication required" });
     return;
@@ -21,7 +76,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 }
 
 export async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const userId = extractUserId(req);
+  const userId = await resolveUserId(req);
   if (!userId) {
     res.status(401).json({ error: "Authentication required" });
     return;

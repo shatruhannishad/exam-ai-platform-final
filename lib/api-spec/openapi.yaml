@@ -1635,6 +1635,166 @@ components:
         timeSpent:
           type: integer
 
+    SubscribeInput:
+      type: object
+      required: [userId, planId]
+      properties:
+        userId:
+          type: string
+        planId:
+          type: string
+        couponCode:
+          type: ["string", "null"]
+
+    SubscriptionOrder:
+      type: object
+      required: [subscriptionId, razorpayOrderId, amount, currency]
+      properties:
+        subscriptionId:
+          type: string
+        razorpayOrderId:
+          type: string
+        amount:
+          type: integer
+        currency:
+          type: string
+        keyId:
+          type: string
+
+    VerifySubscriptionInput:
+      type: object
+      required: [userId, subscriptionId, razorpayOrderId, razorpayPaymentId, razorpaySignature]
+      properties:
+        userId:
+          type: string
+        subscriptionId:
+          type: string
+        razorpayOrderId:
+          type: string
+        razorpayPaymentId:
+          type: string
+        razorpaySignature:
+          type: string
+
+    SubscriptionVerifyResponse:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+
+    ValidateCouponInput:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+
+    CouponValidation:
+      type: object
+      required: [valid, discountPercent, code]
+      properties:
+        valid:
+          type: boolean
+        discountPercent:
+          type: number
+        code:
+          type: string
+        message:
+          type: ["string", "null"]
+
+    ActivateTrialInput:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+
+    ActivateTrialResponse:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+
+    SubscriptionRecord:
+      type: object
+      required: [id, type, planName, amount, discountPercent, status, startsAt, createdAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [subscription, pdf]
+        planId:
+          type: ["string", "null"]
+        planName:
+          type: string
+        amount:
+          type: integer
+        discountPercent:
+          type: number
+        couponCode:
+          type: ["string", "null"]
+        razorpayPaymentId:
+          type: ["string", "null"]
+        status:
+          type: string
+        startsAt:
+          type: string
+        expiresAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        noteId:
+          type: ["string", "null"]
+
+    Coupon:
+      type: object
+      required: [id, code, discountPercent, maxUses, usedCount, isActive, createdAt]
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        discountPercent:
+          type: number
+        maxUses:
+          type: integer
+        usedCount:
+          type: integer
+        expiresAt:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    CouponInput:
+      type: object
+      required: [code, discountPercent, maxUses]
+      properties:
+        code:
+          type: string
+        discountPercent:
+          type: number
+        maxUses:
+          type: integer
+        expiresAt:
+          type: ["string", "null"]
+
+    CouponUpdate:
+      type: object
+      properties:
+        isActive:
+          type: boolean
+        maxUses:
+          type: integer
+
     UserSyncInput:
       type: object
       required: [uid, email]

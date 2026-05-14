@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, leaderboardTable, questionsTable, mockTestsTable, quizResultsTable } from "@workspace/db";
+import { db, leaderboardTable, questionsTable, mockTestsTable, quizResultsTable, usersTable } from "@workspace/db";
 import { sql, eq } from "drizzle-orm";
 import {
   GetPlatformStatsResponse,
@@ -67,6 +67,14 @@ router.get("/stats/dashboard/:userId", async (req, res): Promise<void> => {
     timeSpent: Math.floor(Math.random() * 120),
   }));
 
+  // Check if caller has an active premium subscription to gate AI features
+  const [userRecord] = await db
+    .select({ isPremium: usersTable.isPremium, premiumExpiry: usersTable.premiumExpiry })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId));
+  const isActivePremium =
+    !!(userRecord?.isPremium && userRecord.premiumExpiry && userRecord.premiumExpiry > new Date());
+
   const dashboardStats = {
     userId,
     xp: leaderboardEntry?.xp ?? 0,
@@ -81,13 +89,18 @@ router.get("/stats/dashboard/:userId", async (req, res): Promise<void> => {
       createdAt: r.createdAt.toISOString(),
     })),
     weeklyActivity,
-    weakAreas: ["Quantitative Aptitude", "English Grammar", "Current Affairs"],
+    // Premium-only: weak areas and AI recommendations are omitted for non-premium users
+    weakAreas: isActivePremium
+      ? ["Quantitative Aptitude", "English Grammar", "Current Affairs"]
+      : [],
     examReadiness: Math.min(95, (leaderboardEntry?.accuracy ?? 0) * 1.2),
-    aiRecommendations: [
-      "Focus on Reasoning - your weakest area this week",
-      "Attempt 2 full mock tests before the exam",
-      "Review previous year papers for pattern analysis",
-    ],
+    aiRecommendations: isActivePremium
+      ? [
+          "Focus on Reasoning - your weakest area this week",
+          "Attempt 2 full mock tests before the exam",
+          "Review previous year papers for pattern analysis",
+        ]
+      : [],
   };
 
   res.json(GetUserDashboardStatsResponse.parse(dashboardStats));

@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { eq, and, sql } from "drizzle-orm";
 import { db, notesTable, pdfPurchasesTable, premiumPlansTable, couponsTable, subscriptionsTable, usersTable } from "@workspace/db";
 import { randomUUID, createHmac } from "crypto";
-import { requireAuth, extractUserId } from "../middlewares/requireAuth";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
