@@ -871,6 +871,8 @@ export const VerifySubscriptionInput = zod.object({
 export const SubscriptionVerifyResponse = zod.object({
   success: zod.boolean(),
   message: zod.string(),
+  premiumExpiry: zod.string().optional(),
+  premiumPlan: zod.string().optional(),
 });
 
 export const ValidateCouponInput = zod.object({

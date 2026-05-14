@@ -512,7 +512,7 @@ export default function SubscriptionPage() {
                     )}
                   </div>
                   <div className="flex items-center gap-3 text-xs text-muted-foreground font-medium">
-                    <span>₹{item.amount / 100}</span>
+                    <span>₹{item.amount}</span>
                     <span>·</span>
                     <span>{new Date(item.startsAt).toLocaleDateString("en-IN")}</span>
                     {item.expiresAt && (

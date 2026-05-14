@@ -457,7 +457,8 @@ router.get("/payments/subscriptions/:userId", requireAuth, async (req, res): Pro
     type: "pdf" as const,
     planId: null,
     planName: "PDF Purchase",
-    amount: p.amount,
+    // pdfPurchases.amount is stored in paise; normalize to rupees for consistent UI rendering
+    amount: Math.round(p.amount / 100),
     discountPercent: 0,
     couponCode: null,
     razorpayPaymentId: p.razorpayPaymentId ?? null,
