@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useAuth } from "@/lib/auth-context";
+import { useAuth, type AppUser } from "@/lib/auth-context";
 import { useGetPremiumPlans } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -43,8 +43,9 @@ interface HistoryRecord {
   noteId: string | null;
 }
 
-function authHeaders(uid: string): HeadersInit {
-  return { "Content-Type": "application/json", "x-user-id": uid };
+async function bearerHeaders(user: AppUser): Promise<HeadersInit> {
+  const token = await user.getIdToken();
+  return { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
 }
 
 export default function SubscriptionPage() {
@@ -72,8 +73,9 @@ export default function SubscriptionPage() {
     if (!user) return;
     setHistoryLoading(true);
     try {
+      const token = await user.getIdToken();
       const res = await fetch(`/api/payments/subscriptions/${user.uid}`, {
-        headers: { "x-user-id": user.uid },
+        headers: { "Authorization": `Bearer ${token}` },
       });
       if (res.ok) {
         const data = await res.json() as HistoryRecord[];
@@ -131,7 +133,7 @@ export default function SubscriptionPage() {
 
       const orderRes = await fetch("/api/payments/subscribe", {
         method: "POST",
-        headers: authHeaders(user.uid),
+        headers: await bearerHeaders(user),
         body: JSON.stringify({ planId, userId: user.uid, couponCode: appliedCoupon?.code }),
       });
 
@@ -163,7 +165,7 @@ export default function SubscriptionPage() {
           try {
             const verifyRes = await fetch("/api/payments/verify-subscription", {
               method: "POST",
-              headers: authHeaders(user.uid),
+              headers: await bearerHeaders(user),
               body: JSON.stringify({
                 razorpayOrderId: response.razorpay_order_id,
                 razorpayPaymentId: response.razorpay_payment_id,
@@ -202,7 +204,7 @@ export default function SubscriptionPage() {
     try {
       const res = await fetch("/api/payments/activate-trial", {
         method: "POST",
-        headers: authHeaders(user.uid),
+        headers: await bearerHeaders(user),
         body: JSON.stringify({ userId: user.uid }),
       });
       const data = await res.json() as { success?: boolean; message?: string; error?: string };
@@ -226,7 +228,7 @@ export default function SubscriptionPage() {
     try {
       const res = await fetch("/api/payments/cancel-subscription", {
         method: "POST",
-        headers: authHeaders(user.uid),
+        headers: await bearerHeaders(user),
         body: JSON.stringify({ userId: user.uid }),
       });
       const data = await res.json() as { success?: boolean; message?: string; error?: string };

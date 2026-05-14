@@ -6,6 +6,7 @@ import {
   GetUserDashboardStatsParams,
   GetUserDashboardStatsResponse,
 } from "@workspace/api-zod";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
@@ -29,7 +30,7 @@ router.get("/stats/platform", async (_req, res): Promise<void> => {
   res.json(GetPlatformStatsResponse.parse(stats));
 });
 
-router.get("/stats/dashboard/:userId", async (req, res): Promise<void> => {
+router.get("/stats/dashboard/:userId", requireAuth, async (req, res): Promise<void> => {
   const params = GetUserDashboardStatsParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -37,6 +38,19 @@ router.get("/stats/dashboard/:userId", async (req, res): Promise<void> => {
   }
 
   const { userId } = params.data;
+  const authenticatedUserId = res.locals["userId"] as string;
+
+  // Enforce self-access or admin
+  if (userId !== authenticatedUserId) {
+    const [authUser] = await db
+      .select({ role: usersTable.role })
+      .from(usersTable)
+      .where(eq(usersTable.id, authenticatedUserId));
+    if (!authUser || authUser.role !== "admin") {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+  }
 
   const [leaderboardEntry] = await db
     .select()

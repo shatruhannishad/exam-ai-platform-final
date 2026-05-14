@@ -24,31 +24,32 @@ interface Coupon {
   createdAt: string;
 }
 
-function authHeaders(uid: string): Record<string, string> {
-  return { "Content-Type": "application/json", "x-user-id": uid };
-}
-
 export default function AdminCoupons() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { user } = useAuth();
-  const uid = user?.uid ?? "";
 
   const { data: coupons, isLoading } = useQuery({
     queryKey: ["admin-coupons"],
     queryFn: async (): Promise<Coupon[]> => {
-      const res = await fetch("/api/admin/coupons", { headers: { "x-user-id": uid } });
+      const token = await user?.getIdToken();
+      if (!token) throw new Error("Not authenticated");
+      const res = await fetch("/api/admin/coupons", {
+        headers: { "Authorization": `Bearer ${token}` },
+      });
       if (!res.ok) throw new Error("Failed to fetch coupons");
       return res.json() as Promise<Coupon[]>;
     },
-    enabled: !!uid,
+    enabled: !!user,
   });
 
   const createMutation = useMutation({
     mutationFn: async (data: { code: string; discountPercent: number; maxUses: number; expiresAt: string | null }): Promise<Coupon> => {
+      const token = await user?.getIdToken();
+      if (!token) throw new Error("Not authenticated");
       const res = await fetch("/api/admin/coupons", {
         method: "POST",
-        headers: authHeaders(uid),
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify(data),
       });
       if (!res.ok) {
@@ -68,9 +69,11 @@ export default function AdminCoupons() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: { isActive?: boolean } }): Promise<Coupon> => {
+      const token = await user?.getIdToken();
+      if (!token) throw new Error("Not authenticated");
       const res = await fetch(`/api/admin/coupons/${id}`, {
         method: "PATCH",
-        headers: authHeaders(uid),
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify(data),
       });
       if (!res.ok) throw new Error("Failed to update coupon");

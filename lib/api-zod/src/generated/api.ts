@@ -842,3 +842,96 @@ export const GetUserDashboardStatsResponse = zod.object({
   examReadiness: zod.number(),
   aiRecommendations: zod.array(zod.string()).optional(),
 });
+
+/**
+ * @summary Subscription and coupon schemas (manually maintained — codegen OOMs)
+ */
+export const SubscribeInput = zod.object({
+  userId: zod.string(),
+  planId: zod.string(),
+  couponCode: zod.string().nullish(),
+});
+
+export const SubscriptionOrder = zod.object({
+  subscriptionId: zod.string(),
+  orderId: zod.string(),
+  amount: zod.number(),
+  currency: zod.string(),
+  keyId: zod.string().optional(),
+});
+
+export const VerifySubscriptionInput = zod.object({
+  userId: zod.string(),
+  subscriptionId: zod.string(),
+  razorpayOrderId: zod.string(),
+  razorpayPaymentId: zod.string(),
+  razorpaySignature: zod.string(),
+});
+
+export const SubscriptionVerifyResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string(),
+});
+
+export const ValidateCouponInput = zod.object({
+  code: zod.string(),
+});
+
+export const CouponValidation = zod.object({
+  valid: zod.boolean(),
+  discountPercent: zod.number(),
+  code: zod.string(),
+  message: zod.string().nullish(),
+});
+
+export const ActivateTrialInput = zod.object({
+  userId: zod.string(),
+});
+
+export const ActivateTrialResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string(),
+});
+
+export const SubscriptionRecord = zod.object({
+  id: zod.string(),
+  type: zod.enum(["subscription", "pdf"]),
+  planId: zod.string().nullish(),
+  planName: zod.string(),
+  amount: zod.number(),
+  discountPercent: zod.number(),
+  couponCode: zod.string().nullish(),
+  razorpayPaymentId: zod.string().nullish(),
+  status: zod.string(),
+  startsAt: zod.string(),
+  expiresAt: zod.string().nullish(),
+  createdAt: zod.string(),
+  noteId: zod.string().nullish(),
+});
+
+export const GetUserSubscriptionsResponse = zod.array(SubscriptionRecord);
+
+export const Coupon = zod.object({
+  id: zod.string(),
+  code: zod.string(),
+  discountPercent: zod.number(),
+  maxUses: zod.number(),
+  usedCount: zod.number(),
+  expiresAt: zod.string().nullish(),
+  isActive: zod.boolean(),
+  createdAt: zod.string(),
+});
+
+export const ListCouponsResponse = zod.array(Coupon);
+
+export const CouponInput = zod.object({
+  code: zod.string(),
+  discountPercent: zod.number(),
+  maxUses: zod.number(),
+  expiresAt: zod.string().nullish(),
+});
+
+export const CouponUpdate = zod.object({
+  isActive: zod.boolean().optional(),
+  maxUses: zod.number().optional(),
+});
