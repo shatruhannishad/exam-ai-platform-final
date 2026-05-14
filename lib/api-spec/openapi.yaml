@@ -744,6 +744,162 @@ paths:
               schema:
                 $ref: "#/components/schemas/UserDashboardStats"
 
+  /payments/subscribe:
+    post:
+      operationId: createSubscriptionOrder
+      tags: [payments]
+      summary: Create Razorpay order for a subscription plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscribeInput"
+      responses:
+        "200":
+          description: Subscription order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionOrder"
+
+  /payments/verify-subscription:
+    post:
+      operationId: verifySubscriptionPayment
+      tags: [payments]
+      summary: Verify Razorpay subscription payment and activate plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifySubscriptionInput"
+      responses:
+        "200":
+          description: Subscription activated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionVerifyResponse"
+
+  /payments/validate-coupon:
+    post:
+      operationId: validateCoupon
+      tags: [payments]
+      summary: Validate a coupon code and return the discount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValidateCouponInput"
+      responses:
+        "200":
+          description: Coupon validation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CouponValidation"
+
+  /payments/activate-trial:
+    post:
+      operationId: activateTrial
+      tags: [payments]
+      summary: Activate a 7-day free trial for the user (once per account)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivateTrialInput"
+      responses:
+        "200":
+          description: Trial activated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivateTrialResponse"
+
+  /payments/subscriptions/{userId}:
+    get:
+      operationId: getUserSubscriptions
+      tags: [payments]
+      summary: Get subscription history for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Subscription history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubscriptionRecord"
+
+  /admin/coupons:
+    get:
+      operationId: listCoupons
+      tags: [admin]
+      summary: List all coupon codes (admin only)
+      responses:
+        "200":
+          description: Coupon list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Coupon"
+    post:
+      operationId: createCoupon
+      tags: [admin]
+      summary: Create a new coupon code (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CouponInput"
+      responses:
+        "201":
+          description: Created coupon
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Coupon"
+
+  /admin/coupons/{id}:
+    patch:
+      operationId: updateCoupon
+      tags: [admin]
+      summary: Update a coupon (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CouponUpdate"
+      responses:
+        "200":
+          description: Updated coupon
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Coupon"
+        "404":
+          description: Not found
+
 components:
   schemas:
     HealthStatus:
@@ -1510,6 +1666,10 @@ components:
           type: boolean
         premiumPlan:
           type: ["string", "null"]
+        premiumExpiry:
+          type: ["string", "null"]
+        trialUsed:
+          type: boolean
         xp:
           type: integer
         streak:

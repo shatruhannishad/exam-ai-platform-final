@@ -21,14 +21,20 @@ async function buildUserProfile(userId: string) {
   const rankIndex = allUsers.findIndex((u) => u.userId === userId);
   const rank = rankIndex >= 0 ? rankIndex + 1 : allUsers.length + 1;
 
+  const now = new Date();
+  const isExpired = user.premiumExpiry ? user.premiumExpiry < now : false;
+  const effectiveIsPremium = user.isPremium && !isExpired;
+
   return {
     uid: user.id,
     email: user.email,
     displayName: user.displayName,
     photoURL: user.photoURL ?? null,
     role: user.role,
-    isPremium: user.isPremium,
+    isPremium: effectiveIsPremium,
     premiumPlan: user.premiumPlan ?? null,
+    premiumExpiry: user.premiumExpiry ? user.premiumExpiry.toISOString() : null,
+    trialUsed: user.trialUsed,
     xp: lb?.xp ?? 0,
     streak: lb?.streak ?? 0,
     rank,

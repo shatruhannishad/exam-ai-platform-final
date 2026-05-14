@@ -27,6 +27,8 @@ import AdminRevenuePage from "@/pages/admin-revenue";
 import AdminPricing from "@/pages/admin-pricing";
 import AdminBulkImport from "@/pages/admin-bulk-import";
 import AdminPurchasesPage from "@/pages/admin-purchases";
+import AdminCoupons from "@/pages/admin-coupons";
+import SubscriptionPage from "@/pages/subscription";
 import CategoryPage from "@/pages/category";
 import Practice from "@/pages/practice";
 import NotFound from "@/pages/not-found";
@@ -42,6 +44,9 @@ function Router() {
       <Route path="/notes" component={Notes} />
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/pricing" component={Pricing} />
+      <Route path="/subscription">
+        <ProtectedRoute><SubscriptionPage /></ProtectedRoute>
+      </Route>
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       
@@ -92,6 +97,9 @@ function Router() {
       </Route>
       <Route path="/admin/revenue">
         <ProtectedRoute requireAdmin><AdminRevenuePage /></ProtectedRoute>
+      </Route>
+      <Route path="/admin/coupons">
+        <ProtectedRoute requireAdmin><AdminCoupons /></ProtectedRoute>
       </Route>
 
       <Route component={NotFound} />

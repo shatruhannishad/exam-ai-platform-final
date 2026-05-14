@@ -9,6 +9,7 @@ import premiumRouter from "./premium";
 import usersRouter from "./users";
 import paymentsRouter from "./payments";
 import adminRouter from "./admin";
+import adminCouponsRouter from "./admin-coupons";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(premiumRouter);
 router.use(usersRouter);
 router.use(paymentsRouter);
 router.use(adminRouter);
+router.use(adminCouponsRouter);
 
 export default router;

@@ -17,11 +17,17 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  ActivateTrialInput,
+  ActivateTrialResponse,
   AdminPurchasesPage,
   BulkImportResult,
   BulkQuestionsInput,
   CategoryInput,
   CategoryUpdate,
+  Coupon,
+  CouponInput,
+  CouponUpdate,
+  CouponValidation,
   CreateOrderInput,
   ExamCategory,
   GetAdminRevenueParams,
@@ -52,12 +58,18 @@ import type {
   QuizResult,
   ResultInput,
   RevenueStats,
+  SubscribeInput,
+  SubscriptionOrder,
+  SubscriptionRecord,
+  SubscriptionVerifyResponse,
   TopContentStats,
   UserDashboardStats,
   UserProfile,
   UserSyncInput,
+  ValidateCouponInput,
   VerifyPaymentInput,
   VerifyPaymentResponse,
+  VerifySubscriptionInput,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -3203,3 +3215,686 @@ export function useGetUserDashboardStats<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Create Razorpay order for a subscription plan
+ */
+export const getCreateSubscriptionOrderUrl = () => {
+  return `/api/payments/subscribe`;
+};
+
+export const createSubscriptionOrder = async (
+  subscribeInput: SubscribeInput,
+  options?: RequestInit,
+): Promise<SubscriptionOrder> => {
+  return customFetch<SubscriptionOrder>(getCreateSubscriptionOrderUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(subscribeInput),
+  });
+};
+
+export const getCreateSubscriptionOrderMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSubscriptionOrder>>,
+    TError,
+    { data: BodyType<SubscribeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createSubscriptionOrder>>,
+  TError,
+  { data: BodyType<SubscribeInput> },
+  TContext
+> => {
+  const mutationKey = ["createSubscriptionOrder"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createSubscriptionOrder>>,
+    { data: BodyType<SubscribeInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createSubscriptionOrder(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateSubscriptionOrderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createSubscriptionOrder>>
+>;
+export type CreateSubscriptionOrderMutationBody = BodyType<SubscribeInput>;
+export type CreateSubscriptionOrderMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create Razorpay order for a subscription plan
+ */
+export const useCreateSubscriptionOrder = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSubscriptionOrder>>,
+    TError,
+    { data: BodyType<SubscribeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createSubscriptionOrder>>,
+  TError,
+  { data: BodyType<SubscribeInput> },
+  TContext
+> => {
+  return useMutation(getCreateSubscriptionOrderMutationOptions(options));
+};
+
+/**
+ * @summary Verify Razorpay subscription payment and activate plan
+ */
+export const getVerifySubscriptionPaymentUrl = () => {
+  return `/api/payments/verify-subscription`;
+};
+
+export const verifySubscriptionPayment = async (
+  verifySubscriptionInput: VerifySubscriptionInput,
+  options?: RequestInit,
+): Promise<SubscriptionVerifyResponse> => {
+  return customFetch<SubscriptionVerifyResponse>(
+    getVerifySubscriptionPaymentUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(verifySubscriptionInput),
+    },
+  );
+};
+
+export const getVerifySubscriptionPaymentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof verifySubscriptionPayment>>,
+    TError,
+    { data: BodyType<VerifySubscriptionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof verifySubscriptionPayment>>,
+  TError,
+  { data: BodyType<VerifySubscriptionInput> },
+  TContext
+> => {
+  const mutationKey = ["verifySubscriptionPayment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof verifySubscriptionPayment>>,
+    { data: BodyType<VerifySubscriptionInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return verifySubscriptionPayment(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type VerifySubscriptionPaymentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof verifySubscriptionPayment>>
+>;
+export type VerifySubscriptionPaymentMutationBody =
+  BodyType<VerifySubscriptionInput>;
+export type VerifySubscriptionPaymentMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Verify Razorpay subscription payment and activate plan
+ */
+export const useVerifySubscriptionPayment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof verifySubscriptionPayment>>,
+    TError,
+    { data: BodyType<VerifySubscriptionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof verifySubscriptionPayment>>,
+  TError,
+  { data: BodyType<VerifySubscriptionInput> },
+  TContext
+> => {
+  return useMutation(getVerifySubscriptionPaymentMutationOptions(options));
+};
+
+/**
+ * @summary Validate a coupon code and return the discount
+ */
+export const getValidateCouponUrl = () => {
+  return `/api/payments/validate-coupon`;
+};
+
+export const validateCoupon = async (
+  validateCouponInput: ValidateCouponInput,
+  options?: RequestInit,
+): Promise<CouponValidation> => {
+  return customFetch<CouponValidation>(getValidateCouponUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(validateCouponInput),
+  });
+};
+
+export const getValidateCouponMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateCoupon>>,
+    TError,
+    { data: BodyType<ValidateCouponInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof validateCoupon>>,
+  TError,
+  { data: BodyType<ValidateCouponInput> },
+  TContext
+> => {
+  const mutationKey = ["validateCoupon"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof validateCoupon>>,
+    { data: BodyType<ValidateCouponInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return validateCoupon(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ValidateCouponMutationResult = NonNullable<
+  Awaited<ReturnType<typeof validateCoupon>>
+>;
+export type ValidateCouponMutationBody = BodyType<ValidateCouponInput>;
+export type ValidateCouponMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Validate a coupon code and return the discount
+ */
+export const useValidateCoupon = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof validateCoupon>>,
+    TError,
+    { data: BodyType<ValidateCouponInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof validateCoupon>>,
+  TError,
+  { data: BodyType<ValidateCouponInput> },
+  TContext
+> => {
+  return useMutation(getValidateCouponMutationOptions(options));
+};
+
+/**
+ * @summary Activate a 7-day free trial for the user (once per account)
+ */
+export const getActivateTrialUrl = () => {
+  return `/api/payments/activate-trial`;
+};
+
+export const activateTrial = async (
+  activateTrialInput: ActivateTrialInput,
+  options?: RequestInit,
+): Promise<ActivateTrialResponse> => {
+  return customFetch<ActivateTrialResponse>(getActivateTrialUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(activateTrialInput),
+  });
+};
+
+export const getActivateTrialMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof activateTrial>>,
+    TError,
+    { data: BodyType<ActivateTrialInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof activateTrial>>,
+  TError,
+  { data: BodyType<ActivateTrialInput> },
+  TContext
+> => {
+  const mutationKey = ["activateTrial"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof activateTrial>>,
+    { data: BodyType<ActivateTrialInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return activateTrial(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ActivateTrialMutationResult = NonNullable<
+  Awaited<ReturnType<typeof activateTrial>>
+>;
+export type ActivateTrialMutationBody = BodyType<ActivateTrialInput>;
+export type ActivateTrialMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Activate a 7-day free trial for the user (once per account)
+ */
+export const useActivateTrial = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof activateTrial>>,
+    TError,
+    { data: BodyType<ActivateTrialInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof activateTrial>>,
+  TError,
+  { data: BodyType<ActivateTrialInput> },
+  TContext
+> => {
+  return useMutation(getActivateTrialMutationOptions(options));
+};
+
+/**
+ * @summary Get subscription history for a user
+ */
+export const getGetUserSubscriptionsUrl = (userId: string) => {
+  return `/api/payments/subscriptions/${userId}`;
+};
+
+export const getUserSubscriptions = async (
+  userId: string,
+  options?: RequestInit,
+): Promise<SubscriptionRecord[]> => {
+  return customFetch<SubscriptionRecord[]>(getGetUserSubscriptionsUrl(userId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetUserSubscriptionsQueryKey = (userId: string) => {
+  return [`/api/payments/subscriptions/${userId}`] as const;
+};
+
+export const getGetUserSubscriptionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getUserSubscriptions>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserSubscriptions>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetUserSubscriptionsQueryKey(userId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getUserSubscriptions>>
+  > = ({ signal }) =>
+    getUserSubscriptions(userId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!userId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getUserSubscriptions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetUserSubscriptionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getUserSubscriptions>>
+>;
+export type GetUserSubscriptionsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get subscription history for a user
+ */
+
+export function useGetUserSubscriptions<
+  TData = Awaited<ReturnType<typeof getUserSubscriptions>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserSubscriptions>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetUserSubscriptionsQueryOptions(userId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List all coupon codes (admin only)
+ */
+export const getListCouponsUrl = () => {
+  return `/api/admin/coupons`;
+};
+
+export const listCoupons = async (options?: RequestInit): Promise<Coupon[]> => {
+  return customFetch<Coupon[]>(getListCouponsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCouponsQueryKey = () => {
+  return [`/api/admin/coupons`] as const;
+};
+
+export const getListCouponsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCoupons>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listCoupons>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCouponsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCoupons>>> = ({
+    signal,
+  }) => listCoupons({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listCoupons>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListCouponsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCoupons>>
+>;
+export type ListCouponsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all coupon codes (admin only)
+ */
+
+export function useListCoupons<
+  TData = Awaited<ReturnType<typeof listCoupons>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listCoupons>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListCouponsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new coupon code (admin only)
+ */
+export const getCreateCouponUrl = () => {
+  return `/api/admin/coupons`;
+};
+
+export const createCoupon = async (
+  couponInput: CouponInput,
+  options?: RequestInit,
+): Promise<Coupon> => {
+  return customFetch<Coupon>(getCreateCouponUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(couponInput),
+  });
+};
+
+export const getCreateCouponMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCoupon>>,
+    TError,
+    { data: BodyType<CouponInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createCoupon>>,
+  TError,
+  { data: BodyType<CouponInput> },
+  TContext
+> => {
+  const mutationKey = ["createCoupon"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createCoupon>>,
+    { data: BodyType<CouponInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createCoupon(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateCouponMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createCoupon>>
+>;
+export type CreateCouponMutationBody = BodyType<CouponInput>;
+export type CreateCouponMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new coupon code (admin only)
+ */
+export const useCreateCoupon = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCoupon>>,
+    TError,
+    { data: BodyType<CouponInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createCoupon>>,
+  TError,
+  { data: BodyType<CouponInput> },
+  TContext
+> => {
+  return useMutation(getCreateCouponMutationOptions(options));
+};
+
+/**
+ * @summary Update a coupon (admin only)
+ */
+export const getUpdateCouponUrl = (id: string) => {
+  return `/api/admin/coupons/${id}`;
+};
+
+export const updateCoupon = async (
+  id: string,
+  couponUpdate: CouponUpdate,
+  options?: RequestInit,
+): Promise<Coupon> => {
+  return customFetch<Coupon>(getUpdateCouponUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(couponUpdate),
+  });
+};
+
+export const getUpdateCouponMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCoupon>>,
+    TError,
+    { id: string; data: BodyType<CouponUpdate> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateCoupon>>,
+  TError,
+  { id: string; data: BodyType<CouponUpdate> },
+  TContext
+> => {
+  const mutationKey = ["updateCoupon"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateCoupon>>,
+    { id: string; data: BodyType<CouponUpdate> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateCoupon(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateCouponMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateCoupon>>
+>;
+export type UpdateCouponMutationBody = BodyType<CouponUpdate>;
+export type UpdateCouponMutationError = ErrorType<void>;
+
+/**
+ * @summary Update a coupon (admin only)
+ */
+export const useUpdateCoupon = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCoupon>>,
+    TError,
+    { id: string; data: BodyType<CouponUpdate> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateCoupon>>,
+  TError,
+  { id: string; data: BodyType<CouponUpdate> },
+  TContext
+> => {
+  return useMutation(getUpdateCouponMutationOptions(options));
+};

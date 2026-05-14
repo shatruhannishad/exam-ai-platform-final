@@ -407,6 +407,9 @@ export interface UserProfile {
   isPremium: boolean;
   /** @nullable */
   premiumPlan?: string | null;
+  /** @nullable */
+  premiumExpiry?: string | null;
+  trialUsed?: boolean;
   xp: number;
   streak: number;
   rank: number;
@@ -501,3 +504,100 @@ export type GetAllPurchasesParams = {
    */
   status?: string | null;
 };
+
+export interface SubscribeInput {
+  planId: string;
+  userId: string;
+  couponCode?: string;
+}
+
+export interface SubscriptionOrder {
+  orderId: string;
+  amount: number;
+  currency: string;
+  keyId: string;
+  planId: string;
+  subscriptionId: string;
+  discountPercent?: number;
+  originalAmount?: number;
+}
+
+export interface VerifySubscriptionInput {
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+  subscriptionId: string;
+  userId: string;
+}
+
+export interface SubscriptionVerifyResponse {
+  success: boolean;
+  premiumExpiry: string;
+  premiumPlan: string;
+  message?: string;
+}
+
+export interface ValidateCouponInput {
+  code: string;
+}
+
+export interface CouponValidation {
+  valid: boolean;
+  discountPercent: number;
+  code?: string;
+  message?: string;
+}
+
+export interface ActivateTrialInput {
+  userId: string;
+}
+
+export interface ActivateTrialResponse {
+  success: boolean;
+  premiumExpiry: string;
+  message?: string;
+}
+
+export interface SubscriptionRecord {
+  id: string;
+  planId: string;
+  planName: string;
+  amount: number;
+  discountPercent?: number;
+  /** @nullable */
+  couponCode?: string | null;
+  /** @nullable */
+  razorpayPaymentId?: string | null;
+  status: string;
+  startsAt: string;
+  /** @nullable */
+  expiresAt?: string | null;
+  createdAt: string;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  discountPercent: number;
+  maxUses: number;
+  usedCount: number;
+  /** @nullable */
+  expiresAt?: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface CouponInput {
+  code: string;
+  discountPercent: number;
+  maxUses?: number;
+  /** @nullable */
+  expiresAt?: string | null;
+}
+
+export interface CouponUpdate {
+  isActive?: boolean;
+  maxUses?: number;
+  /** @nullable */
+  expiresAt?: string | null;
+}

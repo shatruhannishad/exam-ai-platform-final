@@ -7,3 +7,5 @@ export * from "./premiumPlans";
 export * from "./leaderboard";
 export * from "./users";
 export * from "./pdfPurchases";
+export * from "./coupons";
+export * from "./subscriptions";

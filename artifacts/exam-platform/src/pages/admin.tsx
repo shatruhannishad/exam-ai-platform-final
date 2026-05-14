@@ -1,6 +1,6 @@
 import { useGetPlatformStats, useGetExamCategories } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, FileText, HelpCircle, TrendingUp, ShieldAlert, Activity, Command } from "lucide-react";
+import { Users, FileText, HelpCircle, TrendingUp, ShieldAlert, Activity, Command, Tag } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
@@ -53,6 +53,17 @@ export default function AdminOverview() {
               <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2"><Command className="h-4 w-4" /> Control Modules</CardTitle>
             </CardHeader>
             <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Link href="/admin/coupons">
+                <div className="p-6 rounded-xl border border-border/50 bg-card hover:bg-amber-500/5 cursor-pointer transition-all duration-200 hover:border-amber-500/50 hover:shadow-md flex items-center justify-between group" data-testid="link-admin-coupons">
+                  <div>
+                    <div className="h-10 w-10 rounded-lg bg-amber-500/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                      <Tag className="h-5 w-5 text-amber-500" />
+                    </div>
+                    <h3 className="font-bold text-lg tracking-tight">Coupons</h3>
+                    <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mt-1">Discount Codes</p>
+                  </div>
+                </div>
+              </Link>
               <Link href="/admin/questions">
                 <div className="p-6 rounded-xl border border-border/50 bg-card hover:bg-primary/5 cursor-pointer transition-all duration-200 hover:border-primary/50 hover:shadow-md flex items-center justify-between group" data-testid="link-admin-questions">
                   <div>

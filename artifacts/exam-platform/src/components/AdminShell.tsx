@@ -23,6 +23,7 @@ const links = [
   { href: "/admin/bulk-import", label: "Bulk Import", icon: Upload },
   { href: "/admin/purchases", label: "Purchases", icon: ShoppingBag },
   { href: "/admin/revenue", label: "Revenue", icon: BarChart2 },
+  { href: "/admin/coupons", label: "Coupons", icon: Tag },
 ];
 
 function NavItem({ href, label, icon: Icon, exact }: (typeof links)[number]) {

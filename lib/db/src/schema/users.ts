@@ -10,6 +10,8 @@ export const usersTable = pgTable("users", {
   role: text("role").notNull().default("student"),
   isPremium: boolean("is_premium").notNull().default(false),
   premiumPlan: text("premium_plan"),
+  premiumExpiry: timestamp("premium_expiry", { withTimezone: true }),
+  trialUsed: boolean("trial_used").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }).notNull().defaultNow(),
 });

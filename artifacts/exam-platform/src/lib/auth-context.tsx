@@ -14,6 +14,8 @@ export interface AppUser extends FirebaseUser {
   role: 'student' | 'admin';
   isPremium: boolean;
   premiumPlan: string | null;
+  premiumExpiry: string | null;
+  trialUsed: boolean;
   xp: number;
   streak: number;
   rank: number;
@@ -50,6 +52,8 @@ async function syncUserWithBackend(firebaseUser: FirebaseUser): Promise<AppUser>
         role: profile.role === 'admin' ? 'admin' as const : 'student' as const,
         isPremium: profile.isPremium,
         premiumPlan: profile.premiumPlan ?? null,
+        premiumExpiry: profile.premiumExpiry ?? null,
+        trialUsed: profile.trialUsed ?? false,
         xp: profile.xp,
         streak: profile.streak,
         rank: profile.rank,
@@ -63,6 +67,8 @@ async function syncUserWithBackend(firebaseUser: FirebaseUser): Promise<AppUser>
     role: 'student' as const,
     isPremium: false,
     premiumPlan: null,
+    premiumExpiry: null,
+    trialUsed: false,
     xp: 0,
     streak: 0,
     rank: 0,
