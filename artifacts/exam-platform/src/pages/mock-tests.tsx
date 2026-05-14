@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
+import { useFeatureAccess } from "@/lib/use-feature-access";
+import { useAuth } from "@/lib/auth-context";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -22,6 +24,39 @@ const itemVariants = {
   hidden: { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0 }
 };
+
+function PremiumTestFooter({ testId }: { testId: string }) {
+  const { canAccess } = useFeatureAccess("premium-mock-tests");
+  const { user } = useAuth();
+
+  if (!user) {
+    return (
+      <Link href="/auth" className="w-full">
+        <Button className="w-full font-bold" variant="secondary">
+          <Lock className="h-4 w-4 mr-2" /> Sign in to Access
+        </Button>
+      </Link>
+    );
+  }
+
+  if (!canAccess) {
+    return (
+      <Link href="/subscription" className="w-full">
+        <Button className="w-full font-bold" variant="secondary" data-testid={`btn-start-test-${testId}`}>
+          <Lock className="h-4 w-4 mr-2" /> Unlock Premium Test
+        </Button>
+      </Link>
+    );
+  }
+
+  return (
+    <Link href={`/exam/${testId}`} className="w-full">
+      <Button className="w-full font-bold" data-testid={`btn-start-test-${testId}`}>
+        Execute Test
+      </Button>
+    </Link>
+  );
+}
 
 export default function MockTests() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -106,11 +141,15 @@ export default function MockTests() {
                   </div>
                 </CardContent>
                 <CardFooter className="pt-0">
-                  <Link href={`/exam/${test.id}`} className="w-full">
-                    <Button className="w-full font-bold" variant={test.isPremium ? "secondary" : "default"} data-testid={`btn-start-test-${test.id}`}>
-                      {test.isPremium ? "Unlock Premium Test" : "Execute Test"}
-                    </Button>
-                  </Link>
+                  {test.isPremium ? (
+                    <PremiumTestFooter testId={test.id} />
+                  ) : (
+                    <Link href={`/exam/${test.id}`} className="w-full">
+                      <Button className="w-full font-bold" data-testid={`btn-start-test-${test.id}`}>
+                        Execute Test
+                      </Button>
+                    </Link>
+                  )}
                 </CardFooter>
               </Card>
             </motion.div>

@@ -8,6 +8,8 @@ import { Trophy, Target, Flame, BrainCircuit, Activity, Clock, Crosshair } from 
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar } from 'recharts';
 import { Link } from "wouter";
 import { motion } from "framer-motion";
+import { useFeatureAccess } from "@/lib/use-feature-access";
+import { UpgradePrompt } from "@/components/UpgradePrompt";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -157,50 +159,7 @@ export default function Dashboard() {
 
         {/* Right Column: AI Insights & Readiness */}
         <motion.div variants={itemVariants} className="space-y-6">
-          <Card className="border-primary/30 bg-primary/5 glass-card shadow-lg shadow-primary/5 relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-4 opacity-10">
-              <BrainCircuit className="h-24 w-24 text-primary" />
-            </div>
-            <CardHeader className="relative z-10">
-              <CardTitle className="flex items-center gap-2 text-primary text-lg uppercase tracking-wider font-bold">
-                <BrainCircuit className="h-5 w-5" /> AI Telemetry
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-8 relative z-10">
-              <div>
-                <div className="flex justify-between text-xs font-bold uppercase tracking-widest mb-3">
-                  <span className="text-muted-foreground">Combat Readiness</span>
-                  <span className="text-foreground">{stats.examReadiness}%</span>
-                </div>
-                <Progress value={stats.examReadiness} className="h-3 bg-primary/20" />
-              </div>
-
-              {stats.weakAreas && stats.weakAreas.length > 0 && (
-                <div>
-                  <h4 className="text-[10px] font-bold mb-3 text-muted-foreground uppercase tracking-widest">Critical Vulnerabilities</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {stats.weakAreas.map((area, i) => (
-                      <Badge key={i} variant="destructive" className="bg-destructive/10 text-destructive border-destructive/20 font-semibold px-2 py-1 text-xs">{area}</Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {stats.aiRecommendations && stats.aiRecommendations.length > 0 && (
-                <div>
-                  <h4 className="text-[10px] font-bold mb-3 text-muted-foreground uppercase tracking-widest">Tactical Directives</h4>
-                  <ul className="space-y-3">
-                    {stats.aiRecommendations.map((rec, i) => (
-                      <li key={i} className="text-sm font-medium flex items-start gap-3 bg-card/50 p-3 rounded-lg border border-border/50">
-                        <div className="h-2 w-2 rounded-sm bg-primary mt-1.5 shrink-0" />
-                        <span className="leading-snug text-muted-foreground">{rec}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <AiTelemetryCard stats={stats} />
 
           <Card className="glass-card border-border/50 shadow-md">
             <CardHeader>
@@ -237,6 +196,69 @@ export default function Dashboard() {
         </motion.div>
       </motion.div>
     </div>
+  );
+}
+
+interface AiTelemetryStats {
+  examReadiness: number;
+  weakAreas?: string[];
+  aiRecommendations?: string[];
+}
+
+function AiTelemetryCard({ stats }: { stats: AiTelemetryStats }) {
+  const { canAccess } = useFeatureAccess("ai-recommendations");
+
+  return (
+    <Card className="border-primary/30 bg-primary/5 glass-card shadow-lg shadow-primary/5 relative overflow-hidden">
+      <div className="absolute top-0 right-0 p-4 opacity-10">
+        <BrainCircuit className="h-24 w-24 text-primary" />
+      </div>
+      <CardHeader className="relative z-10">
+        <CardTitle className="flex items-center gap-2 text-primary text-lg uppercase tracking-wider font-bold">
+          <BrainCircuit className="h-5 w-5" /> AI Telemetry
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-8 relative z-10">
+        {canAccess ? (
+          <>
+            <div>
+              <div className="flex justify-between text-xs font-bold uppercase tracking-widest mb-3">
+                <span className="text-muted-foreground">Combat Readiness</span>
+                <span className="text-foreground">{stats.examReadiness}%</span>
+              </div>
+              <Progress value={stats.examReadiness} className="h-3 bg-primary/20" />
+            </div>
+
+            {stats.weakAreas && stats.weakAreas.length > 0 && (
+              <div>
+                <h4 className="text-[10px] font-bold mb-3 text-muted-foreground uppercase tracking-widest">Critical Vulnerabilities</h4>
+                <div className="flex flex-wrap gap-2">
+                  {stats.weakAreas.map((area, i) => (
+                    <Badge key={i} variant="destructive" className="bg-destructive/10 text-destructive border-destructive/20 font-semibold px-2 py-1 text-xs">{area}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {stats.aiRecommendations && stats.aiRecommendations.length > 0 && (
+              <div>
+                <h4 className="text-[10px] font-bold mb-3 text-muted-foreground uppercase tracking-widest">Tactical Directives</h4>
+                <ul className="space-y-3">
+                  {stats.aiRecommendations.map((rec, i) => (
+                    <li key={i} className="text-sm font-medium flex items-start gap-3 bg-card/50 p-3 rounded-lg border border-border/50">
+                      <div className="h-2 w-2 rounded-sm bg-primary mt-1.5 shrink-0" />
+                      <span className="leading-snug text-muted-foreground">{rec}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        ) : (
+          <UpgradePrompt feature="ai-recommendations" />
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

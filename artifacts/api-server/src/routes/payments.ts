@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { eq, and, sql } from "drizzle-orm";
 import { db, notesTable, pdfPurchasesTable, premiumPlansTable, couponsTable, subscriptionsTable, usersTable } from "@workspace/db";
 import { randomUUID, createHmac } from "crypto";
+import { requireAuth, extractUserId } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
@@ -133,7 +134,8 @@ router.get("/payments/purchases/:userId", async (req, res): Promise<void> => {
   })));
 });
 
-router.post("/payments/subscribe", async (req, res): Promise<void> => {
+router.post("/payments/subscribe", requireAuth, async (req, res): Promise<void> => {
+  const authenticatedUserId = res.locals["userId"] as string;
   const { planId, userId, couponCode } = req.body as {
     planId?: string;
     userId?: string;
@@ -142,6 +144,11 @@ router.post("/payments/subscribe", async (req, res): Promise<void> => {
 
   if (!planId || !userId) {
     res.status(400).json({ error: "planId and userId are required" });
+    return;
+  }
+
+  if (userId !== authenticatedUserId) {
+    res.status(403).json({ error: "Forbidden" });
     return;
   }
 
@@ -226,7 +233,8 @@ router.post("/payments/subscribe", async (req, res): Promise<void> => {
   }
 });
 
-router.post("/payments/verify-subscription", async (req, res): Promise<void> => {
+router.post("/payments/verify-subscription", requireAuth, async (req, res): Promise<void> => {
+  const authenticatedUserId = res.locals["userId"] as string;
   const { razorpayOrderId, razorpayPaymentId, razorpaySignature, subscriptionId, userId } = req.body as {
     razorpayOrderId?: string;
     razorpayPaymentId?: string;
@@ -237,6 +245,11 @@ router.post("/payments/verify-subscription", async (req, res): Promise<void> => 
 
   if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature || !subscriptionId || !userId) {
     res.status(400).json({ error: "Missing required subscription verification fields" });
+    return;
+  }
+
+  if (userId !== authenticatedUserId) {
+    res.status(403).json({ error: "Forbidden" });
     return;
   }
 
@@ -338,11 +351,17 @@ router.post("/payments/validate-coupon", async (req, res): Promise<void> => {
   });
 });
 
-router.post("/payments/activate-trial", async (req, res): Promise<void> => {
+router.post("/payments/activate-trial", requireAuth, async (req, res): Promise<void> => {
+  const authenticatedUserId = res.locals["userId"] as string;
   const { userId } = req.body as { userId?: string };
 
   if (!userId) {
     res.status(400).json({ error: "userId is required" });
+    return;
+  }
+
+  if (userId !== authenticatedUserId) {
+    res.status(403).json({ error: "Forbidden" });
     return;
   }
 
@@ -385,8 +404,20 @@ router.post("/payments/activate-trial", async (req, res): Promise<void> => {
   });
 });
 
-router.get("/payments/subscriptions/:userId", async (req, res): Promise<void> => {
-  const { userId } = req.params;
+router.get("/payments/subscriptions/:userId", requireAuth, async (req, res): Promise<void> => {
+  const authenticatedUserId = res.locals["userId"] as string;
+  const userId = req.params["userId"] as string;
+
+  if (userId !== authenticatedUserId) {
+    const [authUser] = await db
+      .select({ role: usersTable.role })
+      .from(usersTable)
+      .where(eq(usersTable.id, authenticatedUserId));
+    if (!authUser || authUser.role !== "admin") {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+  }
 
   const subs = await db
     .select()
@@ -408,6 +439,44 @@ router.get("/payments/subscriptions/:userId", async (req, res): Promise<void> =>
       createdAt: s.createdAt.toISOString(),
     })),
   );
+});
+
+// Cancel subscription: expire the user's premium immediately
+router.post("/payments/cancel-subscription", requireAuth, async (req, res): Promise<void> => {
+  const authenticatedUserId = res.locals["userId"] as string;
+  const { userId } = req.body as { userId?: string };
+
+  if (!userId) {
+    res.status(400).json({ error: "userId is required" });
+    return;
+  }
+
+  if (userId !== authenticatedUserId) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
+  const [user] = await db.select({ isPremium: usersTable.isPremium, premiumExpiry: usersTable.premiumExpiry })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId));
+
+  if (!user || !user.isPremium) {
+    res.status(400).json({ error: "No active subscription to cancel" });
+    return;
+  }
+
+  await db
+    .update(usersTable)
+    .set({ isPremium: false, premiumExpiry: new Date() })
+    .where(eq(usersTable.id, userId));
+
+  await db
+    .update(subscriptionsTable)
+    .set({ status: "cancelled" })
+    .where(and(eq(subscriptionsTable.userId, userId), eq(subscriptionsTable.status, "active")));
+
+  req.log.info({ userId }, "Subscription cancelled");
+  res.json({ success: true, message: "Subscription cancelled." });
 });
 
 export default router;

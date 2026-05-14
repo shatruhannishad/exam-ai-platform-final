@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useGetPremiumPlans } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle2, Crown, CalendarDays, Zap, Tag, Clock } from "lucide-react";
+import { CheckCircle2, Crown, CalendarDays, Zap, Tag, Clock, History, AlertTriangle } from "lucide-react";
 import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
@@ -28,6 +28,23 @@ function loadRazorpay(): Promise<boolean> {
   });
 }
 
+interface SubscriptionRecord {
+  id: string;
+  planName: string;
+  amount: number;
+  discountPercent: number;
+  couponCode: string | null;
+  razorpayPaymentId: string | null;
+  status: string;
+  startsAt: string;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+function authHeaders(uid: string): HeadersInit {
+  return { "Content-Type": "application/json", "x-user-id": uid };
+}
+
 export default function SubscriptionPage() {
   const { user, refreshUser } = useAuth();
   const { data: plans, isLoading } = useGetPremiumPlans();
@@ -38,6 +55,9 @@ export default function SubscriptionPage() {
   const [couponLoading, setCouponLoading] = useState(false);
   const [payingPlanId, setPayingPlanId] = useState<string | null>(null);
   const [trialLoading, setTrialLoading] = useState(false);
+  const [cancelLoading, setCancelLoading] = useState(false);
+  const [history, setHistory] = useState<SubscriptionRecord[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   const now = new Date();
   const expiry = user?.premiumExpiry ? new Date(user.premiumExpiry) : null;
@@ -45,6 +65,28 @@ export default function SubscriptionPage() {
   const daysLeft = expiry && expiry > now
     ? Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
     : null;
+
+  const fetchHistory = useCallback(async () => {
+    if (!user) return;
+    setHistoryLoading(true);
+    try {
+      const res = await fetch(`/api/payments/subscriptions/${user.uid}`, {
+        headers: { "x-user-id": user.uid },
+      });
+      if (res.ok) {
+        const data = await res.json() as SubscriptionRecord[];
+        setHistory(data);
+      }
+    } catch {
+      // silently ignore
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    void fetchHistory();
+  }, [fetchHistory]);
 
   async function handleValidateCoupon() {
     if (!couponCode.trim()) return;
@@ -87,7 +129,7 @@ export default function SubscriptionPage() {
 
       const orderRes = await fetch("/api/payments/subscribe", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(user.uid),
         body: JSON.stringify({ planId, userId: user.uid, couponCode: appliedCoupon?.code }),
       });
 
@@ -119,7 +161,7 @@ export default function SubscriptionPage() {
           try {
             const verifyRes = await fetch("/api/payments/verify-subscription", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: authHeaders(user.uid),
               body: JSON.stringify({
                 razorpayOrderId: response.razorpay_order_id,
                 razorpayPaymentId: response.razorpay_payment_id,
@@ -133,6 +175,7 @@ export default function SubscriptionPage() {
 
             if (result.success) {
               await refreshUser();
+              await fetchHistory();
               toast({ title: "Subscription activated", description: result.message ?? "You now have Premium access!" });
             } else {
               toast({ title: "Verification failed", description: "Please contact support.", variant: "destructive" });
@@ -157,12 +200,13 @@ export default function SubscriptionPage() {
     try {
       const res = await fetch("/api/payments/activate-trial", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(user.uid),
         body: JSON.stringify({ userId: user.uid }),
       });
       const data = await res.json() as { success?: boolean; message?: string; error?: string };
       if (res.ok && data.success) {
         await refreshUser();
+        await fetchHistory();
         toast({ title: "Trial activated", description: data.message });
       } else {
         toast({ title: "Trial unavailable", description: data.error ?? data.message, variant: "destructive" });
@@ -171,6 +215,30 @@ export default function SubscriptionPage() {
       toast({ title: "Error", description: "Failed to activate trial.", variant: "destructive" });
     } finally {
       setTrialLoading(false);
+    }
+  }
+
+  async function handleCancel() {
+    if (!user) return;
+    setCancelLoading(true);
+    try {
+      const res = await fetch("/api/payments/cancel-subscription", {
+        method: "POST",
+        headers: authHeaders(user.uid),
+        body: JSON.stringify({ userId: user.uid }),
+      });
+      const data = await res.json() as { success?: boolean; message?: string; error?: string };
+      if (res.ok && data.success) {
+        await refreshUser();
+        await fetchHistory();
+        toast({ title: "Subscription cancelled", description: "Your premium access has ended." });
+      } else {
+        toast({ title: "Error", description: data.error ?? "Failed to cancel subscription.", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Error", description: "Failed to cancel subscription.", variant: "destructive" });
+    } finally {
+      setCancelLoading(false);
     }
   }
 
@@ -206,11 +274,25 @@ export default function SubscriptionPage() {
                   </div>
                 )}
               </div>
-              {!isActive && (
-                <Link href="#plans">
-                  <Button size="sm" className="font-bold">Renew Plan</Button>
-                </Link>
-              )}
+              <div className="flex gap-2">
+                {!isActive && (
+                  <Link href="#plans">
+                    <Button size="sm" className="font-bold">Renew Plan</Button>
+                  </Link>
+                )}
+                {isActive && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="font-bold border-destructive/40 text-destructive hover:bg-destructive/10"
+                    onClick={handleCancel}
+                    disabled={cancelLoading}
+                  >
+                    <AlertTriangle className="h-3.5 w-3.5 mr-1.5" />
+                    {cancelLoading ? "Cancelling..." : "Cancel"}
+                  </Button>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -372,6 +454,75 @@ export default function SubscriptionPage() {
             </div>
           ))}
         </div>
+      </div>
+
+      <Separator className="border-border/40" />
+
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <History className="h-5 w-5 text-muted-foreground" />
+          <h2 className="text-xl font-bold tracking-tight">Subscription History</h2>
+        </div>
+        {historyLoading ? (
+          <div className="space-y-3">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <Skeleton key={i} className="h-16 rounded-lg" />
+            ))}
+          </div>
+        ) : history.length === 0 ? (
+          <div className="py-10 text-center border border-dashed border-border/50 rounded-xl bg-muted/5">
+            <History className="h-8 w-8 text-muted-foreground/30 mx-auto mb-3" />
+            <p className="text-sm text-muted-foreground font-medium">No subscription history yet.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {history.map((sub) => (
+              <div
+                key={sub.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border/40 bg-card/30 px-5 py-4"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-foreground text-sm">{sub.planName}</span>
+                    <Badge
+                      variant="outline"
+                      className={`text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 ${
+                        sub.status === "active"
+                          ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/10"
+                          : sub.status === "cancelled"
+                          ? "border-destructive/30 text-destructive bg-destructive/10"
+                          : "border-border/50 text-muted-foreground bg-muted/30"
+                      }`}
+                    >
+                      {sub.status}
+                    </Badge>
+                    {sub.couponCode && (
+                      <Badge variant="outline" className="text-[10px] font-mono border-amber-500/30 text-amber-500 bg-amber-500/10">
+                        {sub.couponCode} -{sub.discountPercent}%
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground font-medium">
+                    <span>₹{sub.amount}</span>
+                    <span>·</span>
+                    <span>Started {new Date(sub.startsAt).toLocaleDateString("en-IN")}</span>
+                    {sub.expiresAt && (
+                      <>
+                        <span>·</span>
+                        <span>Expires {new Date(sub.expiresAt).toLocaleDateString("en-IN")}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                {sub.razorpayPaymentId && (
+                  <span className="text-[10px] font-mono text-muted-foreground/60 truncate max-w-[180px]">
+                    {sub.razorpayPaymentId}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

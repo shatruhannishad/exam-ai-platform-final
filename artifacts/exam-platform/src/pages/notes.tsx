@@ -9,6 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
+import { Link } from "wouter";
+import { useFeatureAccess } from "@/lib/use-feature-access";
+import { useAuth } from "@/lib/auth-context";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -23,24 +26,77 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 }
 };
 
+function NoteDownloadButton({ noteId, fileURL, isPremium }: { noteId: string; fileURL?: string | null; isPremium: boolean }) {
+  const { canAccess } = useFeatureAccess("premium-notes");
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  if (!isPremium) {
+    return (
+      <Button
+        className="w-full font-bold"
+        variant="default"
+        onClick={() => {
+          if (fileURL) {
+            window.open(fileURL, "_blank", "noopener,noreferrer");
+          } else {
+            toast({ title: "Download Started", description: "Your file is being downloaded." });
+          }
+        }}
+        data-testid={`btn-download-${noteId}`}
+      >
+        <Download className="h-4 w-4 mr-2" /> Download Resource
+      </Button>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Link href="/auth" className="w-full">
+        <Button className="w-full font-bold" variant="secondary" data-testid={`btn-download-${noteId}`}>
+          <Lock className="h-4 w-4 mr-2" /> Sign in to Unlock
+        </Button>
+      </Link>
+    );
+  }
+
+  if (!canAccess) {
+    return (
+      <Link href="/subscription" className="w-full">
+        <Button className="w-full font-bold" variant="secondary" data-testid={`btn-download-${noteId}`}>
+          <Lock className="h-4 w-4 mr-2" /> Unlock to Download
+        </Button>
+      </Link>
+    );
+  }
+
+  return (
+    <Button
+      className="w-full font-bold"
+      variant="default"
+      onClick={() => {
+        if (fileURL) {
+          window.open(fileURL, "_blank", "noopener,noreferrer");
+        } else {
+          toast({ title: "Download Started", description: "Your file is being downloaded." });
+        }
+      }}
+      data-testid={`btn-download-${noteId}`}
+    >
+      <Download className="h-4 w-4 mr-2" /> Download Resource
+    </Button>
+  );
+}
+
 export default function Notes() {
   const [category, setCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
-  const { toast } = useToast();
 
   const { data: categories } = useGetExamCategories();
   const { data: notes, isLoading } = useGetNotes({ 
     category: category !== "all" ? category : undefined,
     search: search || undefined
   });
-
-  const handleDownload = (isPremium: boolean) => {
-    if (isPremium) {
-      toast({ variant: "destructive", title: "Premium Content", description: "You need a premium plan to download this." });
-    } else {
-      toast({ title: "Download Started", description: "Your file is being downloaded." });
-    }
-  };
 
   const getFileIcon = (type: string) => {
     switch (type.toLowerCase()) {
@@ -116,14 +172,11 @@ export default function Notes() {
                   </div>
                 </CardContent>
                 <CardFooter className="pt-0">
-                  <Button 
-                    className="w-full font-bold" 
-                    variant={note.isPremium ? "secondary" : "default"}
-                    onClick={() => handleDownload(note.isPremium)}
-                    data-testid={`btn-download-${note.id}`}
-                  >
-                    {note.isPremium ? <><Lock className="h-4 w-4 mr-2" /> Unlock to Download</> : <><Download className="h-4 w-4 mr-2"/> Download Resource</>}
-                  </Button>
+                  <NoteDownloadButton
+                    noteId={note.id}
+                    fileURL={note.fileURL}
+                    isPremium={note.isPremium}
+                  />
                 </CardFooter>
               </Card>
             </motion.div>

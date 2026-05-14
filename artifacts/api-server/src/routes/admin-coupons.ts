@@ -2,10 +2,11 @@ import { Router, type IRouter } from "express";
 import { eq, desc } from "drizzle-orm";
 import { db, couponsTable } from "@workspace/db";
 import { randomUUID } from "crypto";
+import { requireAdmin } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
-router.get("/admin/coupons", async (_req, res): Promise<void> => {
+router.get("/admin/coupons", requireAdmin, async (_req, res): Promise<void> => {
   const coupons = await db
     .select()
     .from(couponsTable)
@@ -25,7 +26,7 @@ router.get("/admin/coupons", async (_req, res): Promise<void> => {
   );
 });
 
-router.post("/admin/coupons", async (req, res): Promise<void> => {
+router.post("/admin/coupons", requireAdmin, async (req, res): Promise<void> => {
   const { code, discountPercent, maxUses, expiresAt } = req.body as {
     code?: string;
     discountPercent?: number;
@@ -67,8 +68,8 @@ router.post("/admin/coupons", async (req, res): Promise<void> => {
   });
 });
 
-router.patch("/admin/coupons/:id", async (req, res): Promise<void> => {
-  const { id } = req.params;
+router.patch("/admin/coupons/:id", requireAdmin, async (req, res): Promise<void> => {
+  const id = req.params["id"] as string;
   const { isActive, maxUses, expiresAt } = req.body as {
     isActive?: boolean;
     maxUses?: number;

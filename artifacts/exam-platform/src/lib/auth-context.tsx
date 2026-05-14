@@ -9,6 +9,7 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
+import { setAuthTokenGetter } from '@workspace/api-client-react';
 
 export interface AppUser extends FirebaseUser {
   role: 'student' | 'admin';
@@ -80,6 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const syncAndSet = async (firebaseUser: FirebaseUser) => {
+    // Register the user's Firebase UID as the auth token so generated API
+    // hooks attach it as `Authorization: Bearer <uid>` on every request.
+    setAuthTokenGetter(() => firebaseUser.uid);
     const appUser = await syncUserWithBackend(firebaseUser);
     setUser(appUser);
   };
@@ -89,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (firebaseUser) {
         await syncAndSet(firebaseUser);
       } else {
+        setAuthTokenGetter(null);
         setUser(null);
       }
       setLoading(false);
@@ -116,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    setAuthTokenGetter(null);
     await firebaseSignOut(auth);
     setUser(null);
   };
