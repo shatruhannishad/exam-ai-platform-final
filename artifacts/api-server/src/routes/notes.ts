@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq, ilike, and } from "drizzle-orm";
 import { db, notesTable, usersTable } from "@workspace/db";
+import { optionalAuth } from "../middlewares/requireAuth";
 import {
   GetNotesQueryParams,
   GetNotesResponse,
@@ -19,7 +20,7 @@ function serializeNote(n: typeof notesTable.$inferSelect) {
   return { ...n, createdAt: n.createdAt.toISOString() };
 }
 
-router.get("/notes", async (req, res): Promise<void> => {
+router.get("/notes", optionalAuth, async (req, res): Promise<void> => {
   const parsed = GetNotesQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -39,13 +40,13 @@ router.get("/notes", async (req, res): Promise<void> => {
     .orderBy(notesTable.createdAt);
 
   // Determine caller's premium status to gate fileURL on premium notes
-  const userId = req.headers["x-user-id"] ?? req.headers["authorization"]?.toString().replace(/^Bearer /, "");
+  const callerId = res.locals["userId"] as string | undefined;
   let callerIsPremium = false;
-  if (userId && typeof userId === "string") {
+  if (callerId) {
     const [user] = await db
       .select({ isPremium: usersTable.isPremium, premiumExpiry: usersTable.premiumExpiry })
       .from(usersTable)
-      .where(eq(usersTable.id, userId));
+      .where(eq(usersTable.id, callerId));
     callerIsPremium = !!(user?.isPremium && user.premiumExpiry && user.premiumExpiry > new Date());
   }
 

@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq, sql, and, ilike } from "drizzle-orm";
 import { db, examCategoriesTable, mockTestsTable, questionsTable, usersTable } from "@workspace/db";
+import { requireAuth } from "../middlewares/requireAuth";
 import {
   GetMockTestsQueryParams,
   GetMockTestsResponse,
@@ -112,7 +113,7 @@ router.get("/exams/mock-tests", async (req, res): Promise<void> => {
   res.json(GetMockTestsResponse.parse(rows));
 });
 
-router.get("/exams/mock-tests/:id", async (req, res): Promise<void> => {
+router.get("/exams/mock-tests/:id", requireAuth, async (req, res): Promise<void> => {
   const params = GetMockTestParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -126,11 +127,7 @@ router.get("/exams/mock-tests/:id", async (req, res): Promise<void> => {
   }
 
   if (test.isPremium) {
-    const userId = req.headers["x-user-id"] ?? req.headers["authorization"]?.toString().replace(/^Bearer /, "");
-    if (!userId || typeof userId !== "string") {
-      res.status(401).json({ error: "Authentication required to access premium tests" });
-      return;
-    }
+    const userId = res.locals["userId"] as string;
     const [user] = await db
       .select({ isPremium: usersTable.isPremium, premiumExpiry: usersTable.premiumExpiry })
       .from(usersTable)

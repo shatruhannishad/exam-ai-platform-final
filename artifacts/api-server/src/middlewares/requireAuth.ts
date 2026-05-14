@@ -75,6 +75,17 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   next();
 }
 
+/**
+ * Optional auth: if a valid credential is present, sets res.locals.userId.
+ * Does NOT reject unauthenticated requests — callers must check res.locals.userId themselves.
+ * Use for endpoints that have public and premium code paths (e.g. GET /notes).
+ */
+export async function optionalAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const userId = await resolveUserId(req);
+  if (userId) res.locals["userId"] = userId;
+  next();
+}
+
 export async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
   const userId = await resolveUserId(req);
   if (!userId) {

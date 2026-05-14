@@ -82,8 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const syncAndSet = async (firebaseUser: FirebaseUser) => {
     // Register the user's Firebase UID as the auth token so generated API
-    // hooks attach it as `Authorization: Bearer <uid>` on every request.
-    setAuthTokenGetter(() => firebaseUser.uid);
+    // hooks attach it as `Authorization: Bearer <firebase-id-token>` on every request.
+    setAuthTokenGetter(() => firebaseUser.getIdToken());
     const appUser = await syncUserWithBackend(firebaseUser);
     setUser(appUser);
   };

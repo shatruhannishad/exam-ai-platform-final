@@ -1648,11 +1648,11 @@ components:
 
     SubscriptionOrder:
       type: object
-      required: [subscriptionId, razorpayOrderId, amount, currency]
+      required: [subscriptionId, orderId, amount, currency]
       properties:
         subscriptionId:
           type: string
-        razorpayOrderId:
+        orderId:
           type: string
         amount:
           type: integer
