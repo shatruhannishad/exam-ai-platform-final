@@ -28,8 +28,9 @@ function loadRazorpay(): Promise<boolean> {
   });
 }
 
-interface SubscriptionRecord {
+interface HistoryRecord {
   id: string;
+  type: "subscription" | "pdf";
   planName: string;
   amount: number;
   discountPercent: number;
@@ -39,6 +40,7 @@ interface SubscriptionRecord {
   startsAt: string;
   expiresAt: string | null;
   createdAt: string;
+  noteId: string | null;
 }
 
 function authHeaders(uid: string): HeadersInit {
@@ -56,7 +58,7 @@ export default function SubscriptionPage() {
   const [payingPlanId, setPayingPlanId] = useState<string | null>(null);
   const [trialLoading, setTrialLoading] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
-  const [history, setHistory] = useState<SubscriptionRecord[]>([]);
+  const [history, setHistory] = useState<HistoryRecord[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
   const now = new Date();
@@ -74,7 +76,7 @@ export default function SubscriptionPage() {
         headers: { "x-user-id": user.uid },
       });
       if (res.ok) {
-        const data = await res.json() as SubscriptionRecord[];
+        const data = await res.json() as HistoryRecord[];
         setHistory(data);
       }
     } catch {
@@ -461,7 +463,7 @@ export default function SubscriptionPage() {
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <History className="h-5 w-5 text-muted-foreground" />
-          <h2 className="text-xl font-bold tracking-tight">Subscription History</h2>
+          <h2 className="text-xl font-bold tracking-tight">Purchase History</h2>
         </div>
         {historyLoading ? (
           <div className="space-y-3">
@@ -472,51 +474,56 @@ export default function SubscriptionPage() {
         ) : history.length === 0 ? (
           <div className="py-10 text-center border border-dashed border-border/50 rounded-xl bg-muted/5">
             <History className="h-8 w-8 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="text-sm text-muted-foreground font-medium">No subscription history yet.</p>
+            <p className="text-sm text-muted-foreground font-medium">No purchase history yet.</p>
           </div>
         ) : (
           <div className="space-y-3">
-            {history.map((sub) => (
+            {history.map((item) => (
               <div
-                key={sub.id}
+                key={item.id}
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border/40 bg-card/30 px-5 py-4"
               >
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-foreground text-sm">{sub.planName}</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-foreground text-sm">{item.planName}</span>
+                    {item.type === "pdf" && (
+                      <Badge variant="outline" className="text-[10px] font-bold border-violet-500/30 text-violet-400 bg-violet-500/10">
+                        PDF
+                      </Badge>
+                    )}
                     <Badge
                       variant="outline"
                       className={`text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 ${
-                        sub.status === "active"
+                        item.status === "active" || item.status === "paid"
                           ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/10"
-                          : sub.status === "cancelled"
+                          : item.status === "cancelled"
                           ? "border-destructive/30 text-destructive bg-destructive/10"
                           : "border-border/50 text-muted-foreground bg-muted/30"
                       }`}
                     >
-                      {sub.status}
+                      {item.status}
                     </Badge>
-                    {sub.couponCode && (
+                    {item.couponCode && (
                       <Badge variant="outline" className="text-[10px] font-mono border-amber-500/30 text-amber-500 bg-amber-500/10">
-                        {sub.couponCode} -{sub.discountPercent}%
+                        {item.couponCode} -{item.discountPercent}%
                       </Badge>
                     )}
                   </div>
                   <div className="flex items-center gap-3 text-xs text-muted-foreground font-medium">
-                    <span>₹{sub.amount}</span>
+                    <span>₹{item.amount / 100}</span>
                     <span>·</span>
-                    <span>Started {new Date(sub.startsAt).toLocaleDateString("en-IN")}</span>
-                    {sub.expiresAt && (
+                    <span>{new Date(item.startsAt).toLocaleDateString("en-IN")}</span>
+                    {item.expiresAt && (
                       <>
                         <span>·</span>
-                        <span>Expires {new Date(sub.expiresAt).toLocaleDateString("en-IN")}</span>
+                        <span>Expires {new Date(item.expiresAt).toLocaleDateString("en-IN")}</span>
                       </>
                     )}
                   </div>
                 </div>
-                {sub.razorpayPaymentId && (
+                {item.razorpayPaymentId && (
                   <span className="text-[10px] font-mono text-muted-foreground/60 truncate max-w-[180px]">
-                    {sub.razorpayPaymentId}
+                    {item.razorpayPaymentId}
                   </span>
                 )}
               </div>

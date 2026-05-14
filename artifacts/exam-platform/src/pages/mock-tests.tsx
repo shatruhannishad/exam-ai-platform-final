@@ -31,7 +31,7 @@ function PremiumTestFooter({ testId }: { testId: string }) {
 
   if (!user) {
     return (
-      <Link href="/auth" className="w-full">
+      <Link href="/login" className="w-full">
         <Button className="w-full font-bold" variant="secondary">
           <Lock className="h-4 w-4 mr-2" /> Sign in to Access
         </Button>

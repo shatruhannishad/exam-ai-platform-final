@@ -8,9 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { Tag, Plus, ToggleLeft, ToggleRight } from "lucide-react";
+import { Tag, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
+import { useAuth } from "@/lib/auth-context";
 
 interface Coupon {
   id: string;
@@ -23,42 +24,39 @@ interface Coupon {
   createdAt: string;
 }
 
-async function fetchCoupons(): Promise<Coupon[]> {
-  const res = await fetch("/api/admin/coupons");
-  if (!res.ok) throw new Error("Failed to fetch coupons");
-  return res.json() as Promise<Coupon[]>;
-}
-
-async function createCoupon(data: { code: string; discountPercent: number; maxUses: number; expiresAt: string | null }): Promise<Coupon> {
-  const res = await fetch("/api/admin/coupons", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    const err = await res.json() as { error?: string };
-    throw new Error(err.error ?? "Failed to create coupon");
-  }
-  return res.json() as Promise<Coupon>;
-}
-
-async function updateCoupon(id: string, data: { isActive?: boolean; maxUses?: number }): Promise<Coupon> {
-  const res = await fetch(`/api/admin/coupons/${id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw new Error("Failed to update coupon");
-  return res.json() as Promise<Coupon>;
+function authHeaders(uid: string): Record<string, string> {
+  return { "Content-Type": "application/json", "x-user-id": uid };
 }
 
 export default function AdminCoupons() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user } = useAuth();
+  const uid = user?.uid ?? "";
 
-  const { data: coupons, isLoading } = useQuery({ queryKey: ["admin-coupons"], queryFn: fetchCoupons });
+  const { data: coupons, isLoading } = useQuery({
+    queryKey: ["admin-coupons"],
+    queryFn: async (): Promise<Coupon[]> => {
+      const res = await fetch("/api/admin/coupons", { headers: { "x-user-id": uid } });
+      if (!res.ok) throw new Error("Failed to fetch coupons");
+      return res.json() as Promise<Coupon[]>;
+    },
+    enabled: !!uid,
+  });
+
   const createMutation = useMutation({
-    mutationFn: createCoupon,
+    mutationFn: async (data: { code: string; discountPercent: number; maxUses: number; expiresAt: string | null }): Promise<Coupon> => {
+      const res = await fetch("/api/admin/coupons", {
+        method: "POST",
+        headers: authHeaders(uid),
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const err = await res.json() as { error?: string };
+        throw new Error(err.error ?? "Failed to create coupon");
+      }
+      return res.json() as Promise<Coupon>;
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin-coupons"] });
       toast({ title: "Coupon created" });
@@ -67,8 +65,17 @@ export default function AdminCoupons() {
     },
     onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
+
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: { isActive?: boolean } }) => updateCoupon(id, data),
+    mutationFn: async ({ id, data }: { id: string; data: { isActive?: boolean } }): Promise<Coupon> => {
+      const res = await fetch(`/api/admin/coupons/${id}`, {
+        method: "PATCH",
+        headers: authHeaders(uid),
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error("Failed to update coupon");
+      return res.json() as Promise<Coupon>;
+    },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["admin-coupons"] }),
     onError: () => toast({ title: "Error", description: "Failed to update coupon", variant: "destructive" }),
   });

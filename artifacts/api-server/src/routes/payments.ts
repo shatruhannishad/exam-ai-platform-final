@@ -277,6 +277,18 @@ router.post("/payments/verify-subscription", requireAuth, async (req, res): Prom
     return;
   }
 
+  // Verify the Razorpay order ID from the payment matches the one we stored
+  if (sub.razorpayOrderId && sub.razorpayOrderId !== razorpayOrderId) {
+    res.status(400).json({ error: "Payment order mismatch — subscription cannot be activated" });
+    return;
+  }
+
+  // Only activate pending subscriptions to prevent double-activation
+  if (sub.status !== "pending") {
+    res.status(400).json({ error: "Subscription is already processed" });
+    return;
+  }
+
   await db
     .update(subscriptionsTable)
     .set({ razorpayPaymentId, status: "active" })
@@ -419,26 +431,48 @@ router.get("/payments/subscriptions/:userId", requireAuth, async (req, res): Pro
     }
   }
 
-  const subs = await db
-    .select()
-    .from(subscriptionsTable)
-    .where(eq(subscriptionsTable.userId, userId));
+  const [subs, pdfPurchases] = await Promise.all([
+    db.select().from(subscriptionsTable).where(eq(subscriptionsTable.userId, userId)),
+    db.select().from(pdfPurchasesTable).where(eq(pdfPurchasesTable.userId, userId)),
+  ]);
 
-  res.json(
-    subs.map((s) => ({
-      id: s.id,
-      planId: s.planId,
-      planName: s.planName,
-      amount: s.amount,
-      discountPercent: s.discountPercent,
-      couponCode: s.couponCode ?? null,
-      razorpayPaymentId: s.razorpayPaymentId ?? null,
-      status: s.status,
-      startsAt: s.startsAt.toISOString(),
-      expiresAt: s.expiresAt ? s.expiresAt.toISOString() : null,
-      createdAt: s.createdAt.toISOString(),
-    })),
+  const subItems = subs.map((s) => ({
+    id: s.id,
+    type: "subscription" as const,
+    planId: s.planId,
+    planName: s.planName,
+    amount: s.amount,
+    discountPercent: s.discountPercent,
+    couponCode: s.couponCode ?? null,
+    razorpayPaymentId: s.razorpayPaymentId ?? null,
+    status: s.status,
+    startsAt: s.startsAt.toISOString(),
+    expiresAt: s.expiresAt ? s.expiresAt.toISOString() : null,
+    createdAt: s.createdAt.toISOString(),
+    noteId: null,
+  }));
+
+  const pdfItems = pdfPurchases.map((p) => ({
+    id: p.id,
+    type: "pdf" as const,
+    planId: null,
+    planName: "PDF Purchase",
+    amount: p.amount,
+    discountPercent: 0,
+    couponCode: null,
+    razorpayPaymentId: p.razorpayPaymentId ?? null,
+    status: p.status,
+    startsAt: p.createdAt.toISOString(),
+    expiresAt: null,
+    createdAt: p.createdAt.toISOString(),
+    noteId: p.noteId,
+  }));
+
+  const combined = [...subItems, ...pdfItems].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
+
+  res.json(combined);
 });
 
 // Cancel subscription: expire the user's premium immediately

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, ilike, and } from "drizzle-orm";
-import { db, notesTable } from "@workspace/db";
+import { db, notesTable, usersTable } from "@workspace/db";
 import {
   GetNotesQueryParams,
   GetNotesResponse,
@@ -38,7 +38,27 @@ router.get("/notes", async (req, res): Promise<void> => {
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(notesTable.createdAt);
 
-  res.json(GetNotesResponse.parse(notes.map(serializeNote)));
+  // Determine caller's premium status to gate fileURL on premium notes
+  const userId = req.headers["x-user-id"] ?? req.headers["authorization"]?.toString().replace(/^Bearer /, "");
+  let callerIsPremium = false;
+  if (userId && typeof userId === "string") {
+    const [user] = await db
+      .select({ isPremium: usersTable.isPremium, premiumExpiry: usersTable.premiumExpiry })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId));
+    callerIsPremium = !!(user?.isPremium && user.premiumExpiry && user.premiumExpiry > new Date());
+  }
+
+  const serialized = notes.map((n) => {
+    const s = serializeNote(n);
+    // Strip download URL for premium notes if caller has no active subscription
+    if (n.isPremium && !callerIsPremium) {
+      return { ...s, fileURL: null };
+    }
+    return s;
+  });
+
+  res.json(GetNotesResponse.parse(serialized));
 });
 
 router.post("/notes", async (req, res): Promise<void> => {

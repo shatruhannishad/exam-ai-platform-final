@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, sql, and, ilike } from "drizzle-orm";
-import { db, examCategoriesTable, mockTestsTable, questionsTable } from "@workspace/db";
+import { db, examCategoriesTable, mockTestsTable, questionsTable, usersTable } from "@workspace/db";
 import {
   GetMockTestsQueryParams,
   GetMockTestsResponse,
@@ -123,6 +123,23 @@ router.get("/exams/mock-tests/:id", async (req, res): Promise<void> => {
   if (!test) {
     res.status(404).json({ error: "Mock test not found" });
     return;
+  }
+
+  if (test.isPremium) {
+    const userId = req.headers["x-user-id"] ?? req.headers["authorization"]?.toString().replace(/^Bearer /, "");
+    if (!userId || typeof userId !== "string") {
+      res.status(401).json({ error: "Authentication required to access premium tests" });
+      return;
+    }
+    const [user] = await db
+      .select({ isPremium: usersTable.isPremium, premiumExpiry: usersTable.premiumExpiry })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId));
+    const isActivePremium = user?.isPremium && user.premiumExpiry && user.premiumExpiry > new Date();
+    if (!isActivePremium) {
+      res.status(403).json({ error: "Premium subscription required to access this test" });
+      return;
+    }
   }
 
   const questionIds = test.questionIds as string[];
