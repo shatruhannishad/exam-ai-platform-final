@@ -18,13 +18,21 @@ router.get("/stats/platform", async (_req, res): Promise<void> => {
     .select({ count: sql<number>`count(*)` })
     .from(leaderboardTable)
     .where(eq(leaderboardTable.isPremium, true));
+  const [attemptsResult] = await db.select({ count: sql<number>`count(*)` }).from(quizResultsTable);
+
+  const totalUsers = Number(usersResult?.count ?? 0);
+  const totalPremiumUsers = Number(premiumResult?.count ?? 0);
+  const testsAttempted = Number(attemptsResult?.count ?? 0);
 
   const stats = {
-    totalUsers: Number(usersResult?.count ?? 0),
+    totalUsers,
     totalTests: Number(testsResult?.count ?? 0),
     totalQuestions: Number(questionsResult?.count ?? 0),
-    totalPremiumUsers: Number(premiumResult?.count ?? 0),
+    totalPremiumUsers,
     successRate: 78.5,
+    activeStudents: totalUsers,
+    testsAttempted,
+    premiumSubscribers: totalPremiumUsers,
   };
 
   res.json(GetPlatformStatsResponse.parse(stats));

@@ -30,6 +30,12 @@ export interface PlatformStats {
   totalQuestions: number;
   totalPremiumUsers: number;
   successRate?: number;
+  /** Total number of registered students on the platform */
+  activeStudents: number;
+  /** Total number of mock test attempts across all students */
+  testsAttempted: number;
+  /** Total number of students with an active premium plan */
+  premiumSubscribers: number;
 }
 
 export interface ExamCategory {

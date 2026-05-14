@@ -936,7 +936,7 @@ components:
 
     PlatformStats:
       type: object
-      required: [totalUsers, totalTests, totalQuestions, totalPremiumUsers]
+      required: [totalUsers, totalTests, totalQuestions, totalPremiumUsers, activeStudents, testsAttempted, premiumSubscribers]
       properties:
         totalUsers:
           type: integer
@@ -948,6 +948,15 @@ components:
           type: integer
         successRate:
           type: number
+        activeStudents:
+          type: integer
+          description: Total number of registered students on the platform
+        testsAttempted:
+          type: integer
+          description: Total number of mock test attempts across all students
+        premiumSubscribers:
+          type: integer
+          description: Total number of students with an active premium plan
 
     ExamCategory:
       type: object

@@ -1,25 +1,266 @@
 import { useGetPlatformStats, useGetExamCategories, useGetLeaderboard, useGetPremiumPlans } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { motion } from "framer-motion";
-import { ArrowRight, Trophy, BookOpen, Target, CheckCircle2, Shield, Activity, Crown } from "lucide-react";
+import { motion, useMotionValue, useSpring, useTransform, AnimatePresence } from "framer-motion";
+import { ArrowRight, Trophy, BookOpen, Target, CheckCircle2, Shield, Activity, Crown, Download, Users, Lock, Star, ChevronLeft, ChevronRight, Smartphone } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useEffect, useRef, useState, useCallback } from "react";
 
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.05 }
+    transition: { staggerChildren: 0.07 }
   }
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0 }
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
 };
+
+function useCountUp(target: number, duration = 1800, start = false) {
+  const [count, setCount] = useState(0);
+  const raf = useRef<number | null>(null);
+  const startTime = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!start || target === 0) return;
+    startTime.current = null;
+
+    const animate = (timestamp: number) => {
+      if (!startTime.current) startTime.current = timestamp;
+      const elapsed = timestamp - startTime.current;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setCount(Math.floor(eased * target));
+      if (progress < 1) {
+        raf.current = requestAnimationFrame(animate);
+      } else {
+        setCount(target);
+      }
+    };
+    raf.current = requestAnimationFrame(animate);
+    return () => { if (raf.current) cancelAnimationFrame(raf.current); };
+  }, [target, duration, start]);
+
+  return count;
+}
+
+const TESTIMONIALS = [
+  {
+    name: "Priya Sharma",
+    exam: "SSC CGL 2024",
+    result: "All India Rank 47",
+    text: "ExamAI's mock tests are incredibly accurate to the actual exam pattern. The AI recommendations helped me plug my weak areas in Quantitative Aptitude.",
+    avatar: "P",
+  },
+  {
+    name: "Rahul Verma",
+    exam: "UPSC CSE 2024",
+    result: "Cleared Prelims",
+    text: "The timed mock test engine and the subject-wise analysis are game changers. I improved my accuracy by 22% in just 6 weeks.",
+    avatar: "R",
+  },
+  {
+    name: "Ananya Singh",
+    exam: "IBPS PO 2024",
+    result: "Selected",
+    text: "Finally a platform that takes data seriously. The leaderboard kept me motivated and the PDF notes are the best I've found anywhere.",
+    avatar: "A",
+  },
+  {
+    name: "Kiran Patel",
+    exam: "Railway RRB NTPC",
+    result: "AIR 112",
+    text: "Used ExamAI for 3 months and went from failing mock tests to clearing the actual exam. The streak system kept me consistent every single day.",
+    avatar: "K",
+  },
+  {
+    name: "Deepak Nair",
+    exam: "CTET 2024",
+    result: "Passed with 94%",
+    text: "The practice mode with instant explanations is brilliant. I could identify exactly which concepts I was missing and target them precisely.",
+    avatar: "D",
+  },
+];
+
+const SCREENSHOT_PLACEHOLDERS = [
+  { label: "Dashboard", gradient: "from-violet-900 via-indigo-900 to-blue-900", icon: <Activity className="h-12 w-12 text-blue-300/60" /> },
+  { label: "Mock Test Engine", gradient: "from-indigo-900 via-purple-900 to-violet-900", icon: <Target className="h-12 w-12 text-purple-300/60" /> },
+  { label: "Results Analysis", gradient: "from-blue-900 via-indigo-900 to-slate-900", icon: <Trophy className="h-12 w-12 text-amber-300/60" /> },
+  { label: "Study Notes", gradient: "from-slate-900 via-blue-900 to-indigo-900", icon: <BookOpen className="h-12 w-12 text-emerald-300/60" /> },
+];
+
+const TRUST_BADGES = [
+  { label: "10K+ Students", icon: <Users className="h-4 w-4" />, color: "text-blue-400 border-blue-500/30 bg-blue-500/10" },
+  { label: "UPSC Certified", icon: <CheckCircle2 className="h-4 w-4" />, color: "text-emerald-400 border-emerald-500/30 bg-emerald-500/10" },
+  { label: "SSL Secured", icon: <Shield className="h-4 w-4" />, color: "text-violet-400 border-violet-500/30 bg-violet-500/10" },
+  { label: "50K+ Questions", icon: <BookOpen className="h-4 w-4" />, color: "text-amber-400 border-amber-500/30 bg-amber-500/10" },
+  { label: "4.9 Star Rated", icon: <Star className="h-4 w-4" />, color: "text-pink-400 border-pink-500/30 bg-pink-500/10" },
+];
+
+const FLOATING_CATEGORIES = [
+  { name: "UPSC CSE", icon: "U", color: "from-violet-600 to-violet-800" },
+  { name: "SSC CGL", icon: "S", color: "from-blue-600 to-blue-800" },
+  { name: "IBPS PO", icon: "I", color: "from-emerald-600 to-emerald-800" },
+  { name: "Railway", icon: "R", color: "from-amber-600 to-amber-800" },
+];
+
+function TestimonialsCarousel() {
+  const [active, setActive] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const next = useCallback(() => setActive((p) => (p + 1) % TESTIMONIALS.length), []);
+  const prev = useCallback(() => setActive((p) => (p - 1 + TESTIMONIALS.length) % TESTIMONIALS.length), []);
+
+  useEffect(() => {
+    timerRef.current = setInterval(next, 5000);
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [next]);
+
+  const t = TESTIMONIALS[active];
+
+  return (
+    <div className="relative max-w-2xl mx-auto">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={active}
+          initial={{ opacity: 0, x: 40 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -40 }}
+          transition={{ duration: 0.35, ease: "easeOut" }}
+          className="glass-card rounded-2xl p-8 border border-border/50 bg-card/60 backdrop-blur-md shadow-xl"
+        >
+          <div className="flex items-start gap-4 mb-6">
+            <Avatar className="h-14 w-14 border-2 border-primary/40 shrink-0">
+              <AvatarFallback className="text-lg font-bold bg-primary/20 text-primary">{t.avatar}</AvatarFallback>
+            </Avatar>
+            <div>
+              <div className="font-bold text-lg">{t.name}</div>
+              <div className="text-sm text-muted-foreground font-medium">{t.exam}</div>
+              <Badge className="mt-1 bg-emerald-500/15 text-emerald-400 border-emerald-500/30 text-[10px] uppercase tracking-wider font-bold">{t.result}</Badge>
+            </div>
+          </div>
+          <blockquote className="text-muted-foreground leading-relaxed text-base italic">
+            "{t.text}"
+          </blockquote>
+          <div className="flex mt-4 gap-0.5">
+            {[...Array(5)].map((_, i) => (
+              <Star key={i} className="h-4 w-4 text-amber-400 fill-amber-400" />
+            ))}
+          </div>
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="flex items-center justify-center gap-4 mt-6">
+        <button onClick={prev} className="h-9 w-9 rounded-full border border-border/60 bg-card/60 flex items-center justify-center hover:bg-muted/50 transition-colors">
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <div className="flex gap-2">
+          {TESTIMONIALS.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => setActive(i)}
+              className={`h-2 rounded-full transition-all duration-300 ${i === active ? 'w-6 bg-primary' : 'w-2 bg-border'}`}
+            />
+          ))}
+        </div>
+        <button onClick={next} className="h-9 w-9 rounded-full border border-border/60 bg-card/60 flex items-center justify-center hover:bg-muted/50 transition-colors">
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ScreenshotsCarousel() {
+  const [active, setActive] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const next = useCallback(() => setActive((p) => (p + 1) % SCREENSHOT_PLACEHOLDERS.length), []);
+  const prev = useCallback(() => setActive((p) => (p - 1 + SCREENSHOT_PLACEHOLDERS.length) % SCREENSHOT_PLACEHOLDERS.length), []);
+
+  useEffect(() => {
+    timerRef.current = setInterval(next, 4000);
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [next]);
+
+  const s = SCREENSHOT_PLACEHOLDERS[active];
+
+  return (
+    <div className="relative max-w-lg mx-auto">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={active}
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.96 }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+          className={`h-64 md:h-80 rounded-2xl bg-gradient-to-br ${s.gradient} border border-white/10 flex flex-col items-center justify-center gap-4 shadow-2xl`}
+        >
+          {s.icon}
+          <span className="text-white/50 text-sm font-semibold uppercase tracking-widest">{s.label}</span>
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="flex items-center justify-center gap-4 mt-6">
+        <button onClick={prev} className="h-9 w-9 rounded-full border border-border/60 bg-card/60 flex items-center justify-center hover:bg-muted/50 transition-colors">
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <div className="flex gap-2">
+          {SCREENSHOT_PLACEHOLDERS.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => setActive(i)}
+              className={`h-2 rounded-full transition-all duration-300 ${i === active ? 'w-6 bg-primary' : 'w-2 bg-border'}`}
+            />
+          ))}
+        </div>
+        <button onClick={next} className="h-9 w-9 rounded-full border border-border/60 bg-card/60 flex items-center justify-center hover:bg-muted/50 transition-colors">
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AnimatedStatCard({ icon, value, label, delay = 0 }: { icon: React.ReactNode, value: number, label: string, suffix?: string, delay?: number }) {
+  const [inView, setInView] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setInView(true); observer.disconnect(); }
+    }, { threshold: 0.3 });
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const count = useCountUp(value, 1600, inView);
+
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, y: 20 }}
+      animate={inView ? { opacity: 1, y: 0 } : {}}
+      transition={{ duration: 0.5, delay }}
+    >
+      <Card className="border-white/10 bg-white/5 backdrop-blur-sm text-center shadow-sm hover:bg-white/10 transition-colors">
+        <CardContent className="pt-6 pb-6">
+          <div className="mx-auto w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center mb-4">
+            {icon}
+          </div>
+          <div className="text-2xl font-bold tracking-tight mb-1 text-white">{count.toLocaleString()}</div>
+          <div className="text-[10px] text-white/50 uppercase tracking-wider font-semibold">{label}</div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
 
 export default function Home() {
   const { data: stats, isLoading: statsLoading } = useGetPlatformStats();
@@ -29,64 +270,193 @@ export default function Home() {
 
   return (
     <div className="flex flex-col w-full">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden pt-24 pb-32">
-        <div className="absolute inset-0 bg-grid-white/5 bg-[size:32px_32px] [mask-image:linear-gradient(to_bottom,white,transparent)] pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-tr from-primary/10 via-transparent to-transparent pointer-events-none opacity-50" />
-        <div className="container relative max-w-screen-2xl text-center">
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+      {/* ── Hero Section ── */}
+      <section className="relative overflow-hidden pt-24 pb-16 md:pb-24 hero-gradient-animated min-h-[90vh] flex flex-col justify-center">
+        {/* Grid overlay */}
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
+        {/* Radial glow */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_20%,hsl(260_85%_50%/0.2),transparent)] pointer-events-none" />
+
+        <div className="container relative max-w-screen-2xl">
+          {/* Trust Badges */}
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="mx-auto max-w-[800px] space-y-8"
+            className="flex flex-wrap justify-center gap-3 mb-10"
           >
-            <Badge variant="outline" className="px-3 py-1 text-sm border-primary/20 bg-primary/10 text-primary uppercase tracking-widest font-semibold" data-testid="badge-hero">
-              Precision Exam Cockpit
-            </Badge>
-            <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight">
-              Execute with <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-blue-400">precision.</span>
+            {TRUST_BADGES.map((badge, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.4, delay: i * 0.08 }}
+              >
+                <Badge
+                  variant="outline"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold badge-glow ${badge.color}`}
+                  style={{ animationDelay: `${i * 0.6}s` }}
+                >
+                  {badge.icon} {badge.label}
+                </Badge>
+              </motion.div>
+            ))}
+          </motion.div>
+
+          {/* Headline */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1 }}
+            className="text-center mx-auto max-w-[820px] space-y-7"
+          >
+            <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-white leading-[1.08]">
+              Execute with{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 via-blue-400 to-indigo-300">
+                precision.
+              </span>
             </h1>
-            <p className="text-xl text-muted-foreground leading-relaxed">
-              The high-stakes study companion for serious Indian exam aspirants. Stop guessing. Start executing.
+            <p className="text-lg md:text-xl text-white/60 leading-relaxed max-w-2xl mx-auto">
+              The high-stakes study companion for serious Indian exam aspirants. Mock tests, AI-driven insights, and real-time rankings — all in one cockpit.
             </p>
-            <div className="flex items-center justify-center gap-4 pt-4">
-              <Link href="/register">
-                <Button size="lg" className="h-12 px-8 text-base font-semibold shadow-lg shadow-primary/25" data-testid="btn-start-learning">
-                  Start Learning Now <ArrowRight className="ml-2 h-5 w-5" />
+
+            {/* CTAs */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+              <Link href="/mock-tests">
+                <Button
+                  size="lg"
+                  className="h-13 px-8 text-base font-bold shadow-2xl shadow-violet-900/50 bg-primary hover:bg-primary/90"
+                  data-testid="btn-start-mock-test"
+                >
+                  Start Free Mock Test <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
               </Link>
-              <Link href="/exams">
-                <Button size="lg" variant="outline" className="h-12 px-8 text-base font-semibold" data-testid="btn-browse-exams">
-                  Browse Exams
+              <a href="#" onClick={(e) => e.preventDefault()}>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="h-13 px-8 text-base font-bold border-white/20 text-white bg-white/5 hover:bg-white/10"
+                  data-testid="btn-download-app"
+                >
+                  <Smartphone className="mr-2 h-5 w-5" /> Download App
                 </Button>
-              </Link>
+              </a>
             </div>
           </motion.div>
 
-          {/* Stats Preview */}
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto"
+          {/* Floating category cards */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.8, delay: 0.4 }}
+            className="mt-14 flex flex-wrap justify-center gap-4"
           >
+            {FLOATING_CATEGORIES.map((cat, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.4 + i * 0.1 }}
+                className={`float-card float-card-delay-${i}`}
+              >
+                <div className={`flex items-center gap-3 px-5 py-3 rounded-xl bg-gradient-to-r ${cat.color} bg-opacity-80 border border-white/10 shadow-lg shadow-black/30 backdrop-blur-sm`}>
+                  <div className="h-8 w-8 rounded-lg bg-white/20 flex items-center justify-center text-white font-bold text-sm">
+                    {cat.icon}
+                  </div>
+                  <span className="font-semibold text-white text-sm">{cat.name}</span>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+
+          {/* Animated Stats */}
+          <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
             {statsLoading ? (
-              Array.from({length: 4}).map((_, i) => (
-                <Skeleton key={i} className="h-24 w-full rounded-xl" data-testid={`skeleton-stat-${i}`} />
+              Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-28 w-full rounded-xl bg-white/10" data-testid={`skeleton-stat-${i}`} />
               ))
             ) : stats ? (
               <>
-                <StatCard icon={<Activity className="h-5 w-5 text-blue-500" />} value={stats.totalUsers.toLocaleString()} label="Active Aspirants" />
-                <StatCard icon={<Target className="h-5 w-5 text-red-500" />} value={stats.totalTests.toLocaleString()} label="Mock Tests" />
-                <StatCard icon={<BookOpen className="h-5 w-5 text-emerald-500" />} value={stats.totalQuestions.toLocaleString()} label="Questions" />
-                <StatCard icon={<Shield className="h-5 w-5 text-purple-500" />} value={`${stats.successRate || 94}%`} label="Success Rate" />
+                <AnimatedStatCard icon={<Users className="h-5 w-5 text-blue-300" />} value={stats.activeStudents} label="Active Students" delay={0} />
+                <AnimatedStatCard icon={<Target className="h-5 w-5 text-red-300" />} value={stats.testsAttempted} label="Tests Attempted" delay={0.1} />
+                <AnimatedStatCard icon={<BookOpen className="h-5 w-5 text-emerald-300" />} value={stats.totalQuestions} label="Questions" delay={0.2} />
+                <AnimatedStatCard icon={<Shield className="h-5 w-5 text-purple-300" />} value={stats.premiumSubscribers} label="Premium Subscribers" delay={0.3} />
               </>
             ) : null}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Testimonials ── */}
+      <section className="py-24 bg-muted/20 border-y border-border/40">
+        <div className="container max-w-screen-xl">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-80px" }}
+            transition={{ duration: 0.5 }}
+            className="text-center mb-12"
+          >
+            <h2 className="text-3xl font-bold tracking-tight mb-2">What our aspirants say</h2>
+            <p className="text-muted-foreground text-lg">Real results from real students who executed their dream.</p>
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+          >
+            <TestimonialsCarousel />
           </motion.div>
         </div>
       </section>
 
-      {/* Categories Section */}
+      {/* ── App Screenshots ── */}
+      <section className="py-24">
+        <div className="container max-w-screen-xl">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <motion.div
+              initial={{ opacity: 0, x: -24 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, margin: "-80px" }}
+              transition={{ duration: 0.5 }}
+              className="space-y-6"
+            >
+              <h2 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">
+                Built for the exam hall,<br />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-blue-400">polished for every screen.</span>
+              </h2>
+              <p className="text-muted-foreground text-lg leading-relaxed">
+                Timed mock tests that mirror real exam conditions. A live dashboard tracking your every metric. AI telemetry surfacing your weak zones before the exam does.
+              </p>
+              <ul className="space-y-4">
+                {["Timed MCQ interface with mark-for-review", "Subject-wise accuracy charts and weak area detection", "AI recommendations updated after every test", "Leaderboard rankings updated in real time"].map((item, i) => (
+                  <li key={i} className="flex items-center gap-3 text-sm font-medium">
+                    <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <Link href="/register">
+                <Button size="lg" className="font-bold" data-testid="btn-get-started-screenshots">
+                  Get Started Free <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </Link>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, x: 24 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, margin: "-80px" }}
+              transition={{ duration: 0.5 }}
+            >
+              <ScreenshotsCarousel />
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Categories Section ── */}
       <section className="py-24 bg-muted/30 border-y border-border/40">
         <div className="container max-w-screen-2xl">
           <div className="flex justify-between items-end mb-12">
@@ -95,11 +465,13 @@ export default function Home() {
               <p className="text-muted-foreground text-lg">Targeted preparation material for India's toughest competitive exams.</p>
             </div>
             <Link href="/exams">
-              <Button variant="ghost" className="hidden sm:flex" data-testid="btn-view-all-categories">View All <ArrowRight className="ml-2 h-4 w-4" /></Button>
+              <Button variant="ghost" className="hidden sm:flex" data-testid="btn-view-all-categories">
+                View All <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
             </Link>
           </div>
-          
-          <motion.div 
+
+          <motion.div
             variants={containerVariants}
             initial="hidden"
             whileInView="visible"
@@ -107,13 +479,13 @@ export default function Home() {
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
           >
             {categoriesLoading ? (
-              Array.from({length: 8}).map((_, i) => (
+              Array.from({ length: 8 }).map((_, i) => (
                 <Skeleton key={i} className="h-40 w-full rounded-xl" data-testid={`skeleton-category-${i}`} />
               ))
-            ) : categories?.slice(0, 8).map((cat, i) => (
+            ) : categories && categories.length > 0 ? categories.slice(0, 8).map((cat) => (
               <motion.div key={cat.id} variants={itemVariants}>
                 <Link href={`/mock-tests?category=${cat.slug}`}>
-                  <Card className="group hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer border-border/50 bg-card/50 backdrop-blur-md hover:border-primary/50" data-testid={`card-category-${cat.slug}`}>
+                  <Card className="group hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer glass-card border-border/50 hover:border-primary/50" data-testid={`card-category-${cat.slug}`}>
                     <CardHeader className="p-6">
                       <div className="flex items-center gap-4">
                         <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary text-xl font-bold shrink-0">
@@ -132,8 +504,15 @@ export default function Home() {
                   </Card>
                 </Link>
               </motion.div>
-            ))}
+            )) : (
+              <div className="col-span-4 py-16 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
+                <BookOpen className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
+                <p className="font-semibold text-foreground">No categories yet</p>
+                <p className="text-sm text-muted-foreground mt-1">Check back soon — we're adding new exam categories.</p>
+              </div>
+            )}
           </motion.div>
+
           <div className="mt-8 text-center sm:hidden">
             <Link href="/exams">
               <Button variant="outline" className="w-full" data-testid="btn-view-all-categories-mobile">View All Categories</Button>
@@ -142,73 +521,96 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Leaderboard Preview */}
+      {/* ── Leaderboard Preview ── */}
       <section className="py-24">
         <div className="container max-w-4xl">
-          <div className="text-center mb-12">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-80px" }}
+            transition={{ duration: 0.5 }}
+            className="text-center mb-12"
+          >
             <h2 className="text-3xl font-bold tracking-tight mb-2 flex items-center justify-center gap-2">
               <Trophy className="h-8 w-8 text-amber-500" /> Global Leaderboard
             </h2>
             <p className="text-muted-foreground text-lg">Top performers executing with maximum precision.</p>
-          </div>
+          </motion.div>
 
-          <Card className="border-border/50 bg-card/50 backdrop-blur shadow-xl overflow-hidden">
-            <div className="divide-y divide-border/30">
-              {leaderboardLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="p-4"><Skeleton className="h-12 w-full" data-testid={`skeleton-leaderboard-${i}`} /></div>
-                ))
-              ) : leaderboard?.length ? (
-                leaderboard.map((entry, idx) => (
-                  <div 
-                    key={entry.userId} 
-                    className={`flex items-center justify-between p-4 transition-colors hover:bg-muted/10 ${idx === 0 ? 'bg-amber-500/5' : ''}`}
-                    data-testid={`row-leaderboard-${entry.userId}`}
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-8 text-center font-bold text-lg">
-                        {idx === 0 ? <span className="text-amber-500">1</span> : 
-                         idx === 1 ? <span className="text-slate-400">2</span> : 
-                         idx === 2 ? <span className="text-amber-700">3</span> : 
-                         <span className="text-muted-foreground">{entry.rank}</span>}
-                      </div>
-                      <Avatar className={`h-10 w-10 border-2 ${idx === 0 ? 'border-amber-500' : 'border-transparent'}`}>
-                        <AvatarFallback>{entry.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="font-semibold flex items-center gap-2">
-                          {entry.displayName}
-                          {entry.isPremium && <Crown className="h-3 w-3 text-amber-500" />}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+          >
+            <Card className="glass-card border-border/50 shadow-xl overflow-hidden">
+              <div className="divide-y divide-border/30">
+                {leaderboardLoading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="p-4"><Skeleton className="h-12 w-full" data-testid={`skeleton-leaderboard-${i}`} /></div>
+                  ))
+                ) : leaderboard?.length ? (
+                  leaderboard.map((entry, idx) => (
+                    <div
+                      key={entry.userId}
+                      className={`flex items-center justify-between p-4 transition-colors hover:bg-muted/10 ${idx === 0 ? 'bg-amber-500/5' : ''}`}
+                      data-testid={`row-leaderboard-${entry.userId}`}
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-8 text-center font-bold text-lg">
+                          {idx === 0 ? <span className="text-amber-500">1</span> :
+                           idx === 1 ? <span className="text-slate-400">2</span> :
+                           idx === 2 ? <span className="text-amber-700">3</span> :
+                           <span className="text-muted-foreground">{entry.rank}</span>}
+                        </div>
+                        <Avatar className={`h-10 w-10 border-2 ${idx === 0 ? 'border-amber-500' : 'border-transparent'}`}>
+                          <AvatarFallback>{entry.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <div className="font-semibold flex items-center gap-2">
+                            {entry.displayName}
+                            {entry.isPremium && <Crown className="h-3 w-3 text-amber-500" />}
+                          </div>
+                          <div className="text-xs text-muted-foreground">{entry.testsAttempted} tests</div>
                         </div>
                       </div>
+                      <div className="text-right">
+                        <div className="font-bold text-primary">{entry.xp.toLocaleString()} XP</div>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <div className="font-bold text-primary">{entry.xp.toLocaleString()} XP</div>
-                    </div>
+                  ))
+                ) : (
+                  <div className="p-12 text-center">
+                    <Trophy className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
+                    <p className="font-semibold text-foreground">No rankings yet</p>
+                    <p className="text-sm text-muted-foreground mt-1">Be the first to complete a mock test and claim the top spot.</p>
+                    <Link href="/mock-tests" className="mt-4 inline-block">
+                      <Button size="sm" variant="outline">Take a Mock Test</Button>
+                    </Link>
                   </div>
-                ))
-              ) : (
-                <div className="p-12 text-center text-muted-foreground">No data available.</div>
-              )}
-            </div>
-            <div className="p-4 bg-muted/20 border-t border-border/30 text-center">
-              <Link href="/leaderboard">
-                <Button variant="ghost" className="w-full text-sm font-semibold" data-testid="btn-view-full-leaderboard">View Full Rankings <ArrowRight className="ml-2 h-4 w-4" /></Button>
-              </Link>
-            </div>
-          </Card>
+                )}
+              </div>
+              <div className="p-4 bg-muted/20 border-t border-border/30 text-center">
+                <Link href="/leaderboard">
+                  <Button variant="ghost" className="w-full text-sm font-semibold" data-testid="btn-view-full-leaderboard">
+                    View Full Rankings <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </Link>
+              </div>
+            </Card>
+          </motion.div>
         </div>
       </section>
 
-      {/* Pricing Preview */}
+      {/* ── Pricing Preview ── */}
       <section className="py-24 bg-muted/30 border-t border-border/40">
         <div className="container max-w-screen-2xl">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-bold tracking-tight mb-4">Unlock Premium Arsenal</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto text-lg">Get access to comprehensive mock tests, detailed analytics, and AI-driven insights.</p>
           </div>
-          
-          <motion.div 
+
+          <motion.div
             variants={containerVariants}
             initial="hidden"
             whileInView="visible"
@@ -216,10 +618,10 @@ export default function Home() {
             className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto"
           >
             {plansLoading ? (
-              Array.from({length: 3}).map((_, i) => (
+              Array.from({ length: 3 }).map((_, i) => (
                 <Skeleton key={i} className="h-[400px] w-full rounded-xl" data-testid={`skeleton-plan-${i}`} />
               ))
-            ) : plans?.slice(0, 3).map((plan) => (
+            ) : plans && plans.length > 0 ? plans.slice(0, 3).map((plan) => (
               <motion.div key={plan.id} variants={itemVariants}>
                 <Card className={`group hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 relative h-full flex flex-col glass-card ${plan.isPopular ? 'border-primary shadow-lg shadow-primary/10' : 'border-border/50'}`} data-testid={`card-plan-${plan.id}`}>
                   {plan.isPopular && (
@@ -257,38 +659,38 @@ export default function Home() {
                   </CardFooter>
                 </Card>
               </motion.div>
-            ))}
+            )) : (
+              <div className="col-span-3 py-16 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
+                <Lock className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
+                <p className="font-semibold text-foreground">Plans coming soon</p>
+                <p className="text-sm text-muted-foreground mt-1">Premium plans will be available shortly.</p>
+              </div>
+            )}
           </motion.div>
         </div>
       </section>
 
-      {/* Final CTA */}
+      {/* ── Final CTA ── */}
       <section className="py-32 relative overflow-hidden">
         <div className="absolute inset-0 bg-primary/5 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,hsl(260_85%_50%/0.08),transparent)] pointer-events-none" />
         <div className="container max-w-3xl text-center relative">
-          <h2 className="text-4xl font-bold tracking-tight mb-6">Ready to execute?</h2>
-          <p className="text-xl text-muted-foreground mb-10">Join thousands of serious aspirants achieving their goals with ExamAI.</p>
-          <Link href="/register">
-            <Button size="lg" className="h-14 px-10 text-lg font-bold shadow-xl shadow-primary/20" data-testid="btn-final-cta">
-              Create Free Account <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-          </Link>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+          >
+            <h2 className="text-4xl font-bold tracking-tight mb-6">Ready to execute?</h2>
+            <p className="text-xl text-muted-foreground mb-10">Join thousands of serious aspirants achieving their goals with ExamAI.</p>
+            <Link href="/register">
+              <Button size="lg" className="h-14 px-10 text-lg font-bold shadow-xl shadow-primary/20" data-testid="btn-final-cta">
+                Create Free Account <ArrowRight className="ml-2 h-5 w-5" />
+              </Button>
+            </Link>
+          </motion.div>
         </div>
       </section>
     </div>
-  );
-}
-
-function StatCard({ icon, value, label }: { icon: React.ReactNode, value: string, label: string }) {
-  return (
-    <Card className="border-border/50 bg-card/50 backdrop-blur-sm text-center shadow-sm">
-      <CardContent className="pt-6 pb-6">
-        <div className="mx-auto w-10 h-10 rounded-lg bg-muted flex items-center justify-center mb-4">
-          {icon}
-        </div>
-        <div className="text-2xl font-bold tracking-tight mb-1">{value}</div>
-        <div className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">{label}</div>
-      </CardContent>
-    </Card>
   );
 }

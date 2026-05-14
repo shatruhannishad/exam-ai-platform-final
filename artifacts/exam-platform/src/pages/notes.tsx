@@ -88,15 +88,70 @@ function NoteDownloadButton({ noteId, fileURL, isPremium }: { noteId: string; fi
   );
 }
 
+function NoteCardSkeleton() {
+  return (
+    <Card className="flex flex-col h-full glass-card border-border/50">
+      <CardHeader>
+        <div className="flex justify-between items-start mb-3 gap-2">
+          <Skeleton className="h-5 w-12 rounded-full" />
+          <Skeleton className="h-5 w-14 rounded-full" />
+        </div>
+        <Skeleton className="h-6 w-5/6 mb-1" />
+        <Skeleton className="h-6 w-3/5 mb-2" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-4/5" />
+      </CardHeader>
+      <CardContent className="flex-1 pb-4">
+        <div className="flex gap-2 border-t border-border/30 pt-4">
+          <Skeleton className="h-6 w-16 rounded-md" />
+          <Skeleton className="h-6 w-20 rounded-md" />
+        </div>
+      </CardContent>
+      <CardFooter className="pt-0">
+        <Skeleton className="h-10 w-full rounded-md" />
+      </CardFooter>
+    </Card>
+  );
+}
+
+function EmptyNotes({ hasSearch }: { hasSearch: boolean }) {
+  return (
+    <div className="col-span-full py-24 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
+      <div className="mx-auto h-16 w-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-5">
+        <FileText className="h-8 w-8 text-muted-foreground/40" />
+      </div>
+      <h3 className="text-lg font-semibold text-foreground mb-1">
+        {hasSearch ? "No materials match your search" : "No study material yet"}
+      </h3>
+      <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+        {hasSearch
+          ? "Try different keywords or clear your filters to see all available materials."
+          : "Study materials, PDFs, and notes will appear here once they are uploaded."}
+      </p>
+      {hasSearch ? (
+        <Button variant="outline" className="mt-6" onClick={() => window.location.replace('/notes')}>
+          Clear Filters
+        </Button>
+      ) : (
+        <Link href="/mock-tests">
+          <Button variant="outline" className="mt-6">Browse Mock Tests Instead</Button>
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export default function Notes() {
   const [category, setCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
 
   const { data: categories } = useGetExamCategories();
-  const { data: notes, isLoading } = useGetNotes({ 
+  const { data: notes, isLoading } = useGetNotes({
     category: category !== "all" ? category : undefined,
     search: search || undefined
   });
+
+  const hasFilters = search.trim().length > 0 || category !== "all";
 
   const getFileIcon = (type: string) => {
     switch (type.toLowerCase()) {
@@ -116,8 +171,8 @@ export default function Notes() {
         <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search materials..." 
+            <Input
+              placeholder="Search materials..."
               className="pl-9 bg-card/50 backdrop-blur-sm"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -140,12 +195,12 @@ export default function Notes() {
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {Array.from({length: 8}).map((_, i) => (
-            <Skeleton key={i} className="h-[240px] w-full rounded-xl glass-card" data-testid={`skeleton-note-${i}`} />
+          {Array.from({ length: 8 }).map((_, i) => (
+            <NoteCardSkeleton key={i} data-testid={`skeleton-note-${i}`} />
           ))}
         </div>
       ) : notes && notes.length > 0 ? (
-        <motion.div 
+        <motion.div
           variants={containerVariants}
           initial="hidden"
           animate="visible"
@@ -183,11 +238,7 @@ export default function Notes() {
           ))}
         </motion.div>
       ) : (
-        <div className="col-span-full py-24 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
-          <FileText className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-foreground">No study material found</h3>
-          <p className="text-sm text-muted-foreground mt-1">Try adjusting your search or category filters.</p>
-        </div>
+        <EmptyNotes hasSearch={hasFilters} />
       )}
     </div>
   );

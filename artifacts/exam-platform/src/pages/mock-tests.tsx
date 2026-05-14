@@ -58,10 +58,61 @@ function PremiumTestFooter({ testId }: { testId: string }) {
   );
 }
 
+function MockTestSkeleton() {
+  return (
+    <Card className="flex flex-col h-full glass-card border-border/50">
+      <CardHeader>
+        <div className="flex justify-between items-start mb-3 gap-2">
+          <Skeleton className="h-5 w-16 rounded-full" />
+          <Skeleton className="h-5 w-20 rounded-full" />
+        </div>
+        <Skeleton className="h-6 w-4/5 mb-2" />
+        <Skeleton className="h-4 w-2/5" />
+      </CardHeader>
+      <CardContent className="flex-1 pb-4">
+        <div className="flex items-center gap-6 border-t border-border/30 pt-4">
+          <Skeleton className="h-4 w-16" />
+          <Skeleton className="h-4 w-16" />
+        </div>
+      </CardContent>
+      <CardFooter className="pt-0">
+        <Skeleton className="h-10 w-full rounded-md" />
+      </CardFooter>
+    </Card>
+  );
+}
+
+function EmptyTests({ hasSearch }: { hasSearch: boolean }) {
+  return (
+    <div className="col-span-full py-24 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
+      <div className="mx-auto h-16 w-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-5">
+        <Activity className="h-8 w-8 text-muted-foreground/40" />
+      </div>
+      <h3 className="text-lg font-semibold text-foreground mb-1">
+        {hasSearch ? "No tests match your search" : "No mock tests available yet"}
+      </h3>
+      <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+        {hasSearch
+          ? "Try clearing your search or selecting a different category."
+          : "Mock tests will appear here once they are published by an admin."}
+      </p>
+      {hasSearch ? (
+        <Button variant="outline" className="mt-6" onClick={() => window.location.replace('/mock-tests')}>
+          Clear Filters
+        </Button>
+      ) : (
+        <Link href="/dashboard">
+          <Button variant="outline" className="mt-6">Go to Dashboard</Button>
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export default function MockTests() {
   const urlParams = new URLSearchParams(window.location.search);
   const initialCategory = urlParams.get('category') || "all";
-  
+
   const [category, setCategory] = useState<string>(initialCategory);
   const [search, setSearch] = useState("");
 
@@ -69,6 +120,7 @@ export default function MockTests() {
   const { data: tests, isLoading } = useGetMockTests({ category: category !== "all" ? category : undefined });
 
   const filteredTests = tests?.filter(t => t.title.toLowerCase().includes(search.toLowerCase())) || [];
+  const hasFilters = search.trim().length > 0 || category !== "all";
 
   return (
     <div className="container max-w-screen-2xl py-12 space-y-8">
@@ -80,8 +132,8 @@ export default function MockTests() {
         <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search tests..." 
+            <Input
+              placeholder="Search tests..."
               className="pl-9 bg-card/50 backdrop-blur-sm"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -104,12 +156,12 @@ export default function MockTests() {
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {Array.from({length: 8}).map((_, i) => (
-            <Skeleton key={i} className="h-[280px] w-full rounded-xl glass-card" data-testid={`skeleton-test-${i}`} />
+          {Array.from({ length: 8 }).map((_, i) => (
+            <MockTestSkeleton key={i} data-testid={`skeleton-test-${i}`} />
           ))}
         </div>
       ) : filteredTests.length > 0 ? (
-        <motion.div 
+        <motion.div
           variants={containerVariants}
           initial="hidden"
           animate="visible"
@@ -156,11 +208,7 @@ export default function MockTests() {
           ))}
         </motion.div>
       ) : (
-        <div className="col-span-full py-24 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
-          <Activity className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-foreground">No mock tests found</h3>
-          <p className="text-sm text-muted-foreground mt-1">Try adjusting your search or category filters.</p>
-        </div>
+        <EmptyTests hasSearch={hasFilters} />
       )}
     </div>
   );

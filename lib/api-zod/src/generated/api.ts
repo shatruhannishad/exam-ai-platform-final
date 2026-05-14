@@ -50,6 +50,15 @@ export const GetPlatformStatsResponse = zod.object({
   totalQuestions: zod.number(),
   totalPremiumUsers: zod.number(),
   successRate: zod.number().optional(),
+  activeStudents: zod
+    .number()
+    .describe("Total number of registered students on the platform"),
+  testsAttempted: zod
+    .number()
+    .describe("Total number of mock test attempts across all students"),
+  premiumSubscribers: zod
+    .number()
+    .describe("Total number of students with an active premium plan"),
 });
 
 /**
