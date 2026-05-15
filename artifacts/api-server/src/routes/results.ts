@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, inArray } from "drizzle-orm";
 import { db, quizResultsTable, mockTestsTable, leaderboardTable, questionsTable } from "@workspace/db";
 import {
   SubmitResultBody,
@@ -18,7 +18,7 @@ router.post("/exams/results", async (req, res): Promise<void> => {
     return;
   }
 
-  const { userId, mockTestId, answers, timeTaken } = parsed.data;
+  const { userId, mockTestId, answers, timeTaken, timeSpentPerQuestion } = parsed.data;
 
   const [test] = await db.select().from(mockTestsTable).where(eq(mockTestsTable.id, mockTestId));
   if (!test) {
@@ -28,19 +28,24 @@ router.post("/exams/results", async (req, res): Promise<void> => {
 
   const questionIds = test.questionIds as string[];
   const questions = questionIds.length > 0
-    ? await db.select().from(questionsTable).where(eq(questionsTable.id, questionIds[0])).limit(test.totalQuestions)
+    ? await db.select().from(questionsTable).where(inArray(questionsTable.id, questionIds))
     : await db.select().from(questionsTable).where(eq(questionsTable.category, test.category)).limit(test.totalQuestions);
 
   let correct = 0;
   let wrong = 0;
   let skipped = 0;
   const subjectMap: Record<string, { correct: number; total: number }> = {};
+  const subjectTimeMap: Record<string, number> = {};
 
   for (let i = 0; i < questions.length; i++) {
     const q = questions[i];
     const ans = answers[i];
     if (!subjectMap[q.subject]) subjectMap[q.subject] = { correct: 0, total: 0 };
     subjectMap[q.subject].total++;
+
+    if (timeSpentPerQuestion && timeSpentPerQuestion[q.id] !== undefined) {
+      subjectTimeMap[q.subject] = (subjectTimeMap[q.subject] || 0) + (timeSpentPerQuestion[q.id] as number);
+    }
 
     if (ans === null || ans === undefined) {
       skipped++;
@@ -61,6 +66,11 @@ router.post("/exams/results", async (req, res): Promise<void> => {
     correct: data.correct,
     total: data.total,
     accuracy: data.total > 0 ? (data.correct / data.total) * 100 : 0,
+  }));
+
+  const timeSpentPerSubject = Object.entries(subjectTimeMap).map(([subject, timeSpent]) => ({
+    subject,
+    timeSpent,
   }));
 
   const weakTopics = subjectWise
@@ -84,6 +94,8 @@ router.post("/exams/results", async (req, res): Promise<void> => {
       subjectWise,
       weakTopics,
       answers,
+      timeSpentPerQuestion: timeSpentPerQuestion ?? {},
+      timeSpentPerSubject,
     })
     .returning();
 
@@ -104,6 +116,7 @@ router.post("/exams/results", async (req, res): Promise<void> => {
   res.status(201).json({
     ...result,
     subjectWise: result.subjectWise,
+    timeSpentPerSubject: result.timeSpentPerSubject as Array<{ subject: string; timeSpent: number }>,
     createdAt: result.createdAt.toISOString(),
   });
 });
@@ -129,6 +142,8 @@ router.get("/exams/results/:userId", async (req, res): Promise<void> => {
     results.map((r) => ({
       ...r,
       subjectWise: r.subjectWise as Array<{ subject: string; correct: number; total: number; accuracy: number }>,
+      timeSpentPerQuestion: (r.timeSpentPerQuestion as Record<string, number> | null) ?? null,
+      timeSpentPerSubject: (r.timeSpentPerSubject as Array<{ subject: string; timeSpent: number }>) ?? [],
       createdAt: r.createdAt.toISOString(),
     }))
   ));

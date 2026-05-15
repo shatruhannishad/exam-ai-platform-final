@@ -18,6 +18,8 @@ export const quizResultsTable = pgTable("quiz_results", {
   subjectWise: jsonb("subject_wise").notNull().default([]),
   weakTopics: text("weak_topics").array().notNull().default([]),
   answers: jsonb("answers").notNull().default([]),
+  timeSpentPerQuestion: jsonb("time_spent_per_question").default({}),
+  timeSpentPerSubject: jsonb("time_spent_per_subject").notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

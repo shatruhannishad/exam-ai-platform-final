@@ -4,9 +4,9 @@ import { useListUserResults, getListUserResultsQueryKey } from "@workspace/api-c
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-import { Trophy, Clock, Target, ArrowLeft, BrainCircuit, CheckCircle2, XCircle, MinusCircle, Crosshair } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { Trophy, Clock, Target, ArrowLeft, BrainCircuit, CheckCircle2, XCircle, MinusCircle, Crosshair, Lightbulb, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 
 const containerVariants = {
@@ -22,10 +22,18 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 }
 };
 
+const AI_TIPS = [
+  "Focus on your weak subjects by allocating 60% of study time to topics where your accuracy is below 50%.",
+  "Practice timed mini-tests to build speed — aim to spend no more than 90 seconds per question.",
+  "Review each wrong answer immediately after the test to avoid reinforcing incorrect patterns.",
+  "Space out your revision using the Leitner system: revisit difficult topics every 2 days, easier ones weekly.",
+  "Target questions you skipped first in your next attempt — skipped questions often yield the easiest score gains.",
+];
+
 export default function Result() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
-  
+
   const { data: results, isLoading } = useListUserResults(user?.uid || 'demo-user', undefined, {
     query: { enabled: !!user, queryKey: getListUserResultsQueryKey(user?.uid || 'demo-user') }
   });
@@ -71,6 +79,10 @@ export default function Result() {
     return `${m}m ${s}s`;
   };
 
+  const timeSpentData = result.timeSpentPerSubject && result.timeSpentPerSubject.length > 0
+    ? result.timeSpentPerSubject
+    : null;
+
   return (
     <div className="container max-w-screen-xl py-8 space-y-8">
       <div>
@@ -92,10 +104,10 @@ export default function Result() {
               <div className="relative">
                 <svg viewBox="0 0 100 100" className="w-52 h-52 drop-shadow-xl">
                   <circle cx="50" cy="50" r="45" fill="none" stroke="hsl(var(--muted))" strokeWidth="6" />
-                  <circle 
-                    cx="50" cy="50" r="45" fill="none" 
-                    stroke="hsl(var(--primary))" 
-                    strokeWidth="8" 
+                  <circle
+                    cx="50" cy="50" r="45" fill="none"
+                    stroke="hsl(var(--primary))"
+                    strokeWidth="8"
                     strokeDasharray={`${(result.score / result.totalQuestions) * 283} 283`}
                     strokeLinecap="round"
                     transform="rotate(-90 50 50)"
@@ -110,15 +122,15 @@ export default function Result() {
 
               <div className="grid grid-cols-2 gap-4 w-full">
                 <div className="bg-card rounded-xl p-4 text-center border border-border/50 shadow-inner">
-                  <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest flex items-center justify-center gap-1.5 mb-2"><Target className="h-3.5 w-3.5 text-blue-500"/> Accuracy</div>
-                  <div className="text-2xl font-black font-mono">{result.accuracy}%</div>
+                  <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest flex items-center justify-center gap-1.5 mb-2"><Target className="h-3.5 w-3.5 text-blue-500" /> Accuracy</div>
+                  <div className="text-2xl font-black font-mono">{result.accuracy.toFixed(1)}%</div>
                 </div>
                 <div className="bg-card rounded-xl p-4 text-center border border-border/50 shadow-inner">
-                  <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest flex items-center justify-center gap-1.5 mb-2"><Clock className="h-3.5 w-3.5 text-orange-500"/> Duration</div>
+                  <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest flex items-center justify-center gap-1.5 mb-2"><Clock className="h-3.5 w-3.5 text-orange-500" /> Duration</div>
                   <div className="text-xl font-black font-mono leading-relaxed">{formatTime(result.timeTaken)}</div>
                 </div>
               </div>
-              
+
               {result.rank && (
                 <div className="bg-amber-500/10 text-amber-500 border border-amber-500/30 w-full rounded-xl p-4 text-center flex items-center justify-center gap-3 shadow-inner">
                   <Trophy className="h-6 w-6" />
@@ -186,14 +198,13 @@ export default function Result() {
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip 
-                      contentStyle={{backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', fontWeight: 'bold'}}
-                      itemStyle={{color: 'hsl(var(--foreground))', fontWeight: 'bold'}}
+                    <Tooltip
+                      contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', fontWeight: 'bold' }}
+                      itemStyle={{ color: 'hsl(var(--foreground))', fontWeight: 'bold' }}
                       formatter={(value) => [`${value} targets`, '']}
                     />
                   </PieChart>
                 </ResponsiveContainer>
-                {/* Custom Legend */}
                 <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-4 text-[10px] font-bold uppercase tracking-widest">
                   {pieData.map(entry => (
                     <div key={entry.name} className="flex items-center gap-1.5">
@@ -212,14 +223,14 @@ export default function Result() {
               <CardContent className="flex-1 p-6">
                 {result.subjectWise && result.subjectWise.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={result.subjectWise} layout="vertical" margin={{top: 0, right: 0, left: 0, bottom: 0}}>
+                    <BarChart data={result.subjectWise} layout="vertical" margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
                       <XAxis type="number" hide domain={[0, 100]} />
-                      <YAxis dataKey="subject" type="category" axisLine={false} tickLine={false} width={90} tick={{fill: 'hsl(var(--foreground))', fontSize: 10, fontWeight: 700}} />
-                      <Tooltip 
-                        cursor={{fill: 'hsl(var(--muted)/0.5)'}}
-                        contentStyle={{backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', fontWeight: 'bold'}}
-                        formatter={(value) => [`${value}% ACC`, 'Accuracy']}
+                      <YAxis dataKey="subject" type="category" axisLine={false} tickLine={false} width={90} tick={{ fill: 'hsl(var(--foreground))', fontSize: 10, fontWeight: 700 }} />
+                      <Tooltip
+                        cursor={{ fill: 'hsl(var(--muted)/0.5)' }}
+                        contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', fontWeight: 'bold' }}
+                        formatter={(value) => [`${Number(value).toFixed(1)}% ACC`, 'Accuracy']}
                       />
                       <Bar dataKey="accuracy" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} barSize={24} />
                     </BarChart>
@@ -236,8 +247,82 @@ export default function Result() {
         </motion.div>
       </motion.div>
 
+      {/* Time Spent Per Subject */}
+      {timeSpentData && (
+        <motion.div variants={itemVariants} initial="hidden" animate="visible">
+          <Card className="glass-card border-border/50 shadow-md">
+            <CardHeader className="bg-muted/5 border-b border-border/30">
+              <CardTitle className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                <Clock className="h-4 w-4" /> Time Spent Per Subject
+              </CardTitle>
+              <CardDescription className="font-medium text-muted-foreground/70">Seconds allocated to each subject during the exam</CardDescription>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="h-[200px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={timeSpentData} layout="vertical" margin={{ top: 0, right: 20, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                    <XAxis type="number" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} tickFormatter={(v) => `${Math.floor(v / 60)}m`} />
+                    <YAxis dataKey="subject" type="category" axisLine={false} tickLine={false} width={100} tick={{ fill: 'hsl(var(--foreground))', fontSize: 10, fontWeight: 700 }} />
+                    <Tooltip
+                      cursor={{ fill: 'hsl(var(--muted)/0.5)' }}
+                      contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', fontWeight: 'bold' }}
+                      formatter={(value) => {
+                        const secs = Number(value);
+                        const m = Math.floor(secs / 60);
+                        const s = secs % 60;
+                        return [`${m}m ${s}s`, 'Time Spent'];
+                      }}
+                    />
+                    <Bar dataKey="timeSpent" fill="hsl(var(--primary) / 0.7)" radius={[0, 4, 4, 0]} barSize={28} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {timeSpentData.map(item => (
+                  <div key={item.subject} className="bg-card border border-border/50 rounded-lg p-3 text-center">
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1 truncate">{item.subject}</div>
+                    <div className="text-lg font-black font-mono text-foreground">{formatTime(item.timeSpent)}</div>
+                    <div className="text-[10px] text-muted-foreground/60 mt-0.5">
+                      {item.timeSpent > 0 ? `~${Math.round(item.timeSpent / (result.subjectWise?.find(s => s.subject === item.subject)?.total || 1))}s/q` : '—'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
+
+      {/* AI Improvement Tips */}
+      <motion.div variants={itemVariants} initial="hidden" animate="visible">
+        <Card className="border-indigo-500/20 bg-indigo-500/5 glass-card shadow-md">
+          <CardHeader className="border-b border-indigo-500/10">
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-indigo-400 text-sm font-bold uppercase tracking-widest">
+                <BrainCircuit className="h-5 w-5" /> AI Improvement Tips
+              </CardTitle>
+              <Badge variant="outline" className="text-[9px] font-bold uppercase tracking-widest border-indigo-500/30 text-indigo-400 bg-indigo-500/10 flex items-center gap-1">
+                <Sparkles className="h-2.5 w-2.5" /> Personalized Tips Coming Soon
+              </Badge>
+            </div>
+            <CardDescription className="font-medium text-indigo-400/60 mt-1">
+              General strategies based on your performance profile. Personalized AI-generated tips will be available once the AI service layer is connected.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-6 space-y-3">
+            {AI_TIPS.map((tip, i) => (
+              <div key={i} className="flex items-start gap-3 p-4 bg-indigo-500/5 border border-indigo-500/15 rounded-xl">
+                <Lightbulb className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
+                <p className="text-sm font-medium text-foreground/80 leading-relaxed">{tip}</p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </motion.div>
+
       {result.weakTopics && result.weakTopics.length > 0 && (
-        <motion.div variants={itemVariants}>
+        <motion.div variants={itemVariants} initial="hidden" animate="visible">
           <Card className="border-red-500/20 bg-red-500/5 glass-card shadow-md">
             <CardHeader className="border-b border-red-500/10">
               <CardTitle className="flex items-center gap-2 text-red-500 text-sm font-bold uppercase tracking-widest">

@@ -1246,6 +1246,11 @@ components:
             type: ["integer", "null"]
         timeTaken:
           type: integer
+        timeSpentPerQuestion:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Map of questionId to seconds spent on that question
 
     QuizResult:
       type: object
@@ -1283,6 +1288,15 @@ components:
           type: array
           items:
             type: string
+        timeSpentPerQuestion:
+          type: ["object", "null"]
+          additionalProperties:
+            type: integer
+          description: Map of questionId to seconds spent on that question
+        timeSpentPerSubject:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubjectTimeSpent"
         createdAt:
           type: string
 
@@ -1298,6 +1312,15 @@ components:
           type: integer
         accuracy:
           type: number
+
+    SubjectTimeSpent:
+      type: object
+      required: [subject, timeSpent]
+      properties:
+        subject:
+          type: string
+        timeSpent:
+          type: integer
 
     Note:
       type: object

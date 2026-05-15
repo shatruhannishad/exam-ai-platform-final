@@ -412,6 +412,10 @@ export const SubmitResultBody = zod.object({
   mockTestId: zod.string(),
   answers: zod.array(zod.number().nullable()),
   timeTaken: zod.number(),
+  timeSpentPerQuestion: zod
+    .record(zod.string(), zod.number())
+    .optional()
+    .describe("Map of questionId to seconds spent on that question"),
 });
 
 /**
@@ -451,6 +455,18 @@ export const ListUserResultsResponseItem = zod.object({
     )
     .optional(),
   weakTopics: zod.array(zod.string()).optional(),
+  timeSpentPerQuestion: zod
+    .record(zod.string(), zod.number())
+    .nullish()
+    .describe("Map of questionId to seconds spent on that question"),
+  timeSpentPerSubject: zod
+    .array(
+      zod.object({
+        subject: zod.string(),
+        timeSpent: zod.number(),
+      }),
+    )
+    .optional(),
   createdAt: zod.string(),
 });
 export const ListUserResultsResponse = zod.array(ListUserResultsResponseItem);
@@ -907,6 +923,18 @@ export const GetUserDashboardStatsResponse = zod.object({
         )
         .optional(),
       weakTopics: zod.array(zod.string()).optional(),
+      timeSpentPerQuestion: zod
+        .record(zod.string(), zod.number())
+        .nullish()
+        .describe("Map of questionId to seconds spent on that question"),
+      timeSpentPerSubject: zod
+        .array(
+          zod.object({
+            subject: zod.string(),
+            timeSpent: zod.number(),
+          }),
+        )
+        .optional(),
       createdAt: zod.string(),
     }),
   ),

@@ -171,18 +171,36 @@ export interface QuestionsPage {
   limit: number;
 }
 
+/**
+ * Map of questionId to seconds spent on that question
+ */
+export type ResultInputTimeSpentPerQuestion = { [key: string]: number };
+
 export interface ResultInput {
   userId: string;
   mockTestId: string;
   answers: (number | null)[];
   timeTaken: number;
+  /** Map of questionId to seconds spent on that question */
+  timeSpentPerQuestion?: ResultInputTimeSpentPerQuestion;
 }
+
+/**
+ * Map of questionId to seconds spent on that question
+ * @nullable
+ */
+export type QuizResultTimeSpentPerQuestion = { [key: string]: number } | null;
 
 export interface SubjectScore {
   subject: string;
   correct: number;
   total: number;
   accuracy: number;
+}
+
+export interface SubjectTimeSpent {
+  subject: string;
+  timeSpent: number;
 }
 
 export interface QuizResult {
@@ -201,6 +219,12 @@ export interface QuizResult {
   rank?: number | null;
   subjectWise?: SubjectScore[];
   weakTopics?: string[];
+  /**
+   * Map of questionId to seconds spent on that question
+   * @nullable
+   */
+  timeSpentPerQuestion?: QuizResultTimeSpentPerQuestion;
+  timeSpentPerSubject?: SubjectTimeSpent[];
   createdAt: string;
 }
 

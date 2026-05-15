@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, sql, and, inArray } from "drizzle-orm";
+import { eq, sql, and, ilike, inArray } from "drizzle-orm";
 import { db, examCategoriesTable, mockTestsTable, questionsTable, usersTable } from "@workspace/db";
 import { requireAuth, requireAdmin } from "../middlewares/requireAuth";
 import {
@@ -146,7 +146,7 @@ router.get("/exams/mock-tests/:id", requireAuth, async (req, res): Promise<void>
 
   const questionIds = test.questionIds as string[];
   const questions = questionIds.length > 0
-    ? await db.select().from(questionsTable).where(sql`${questionsTable.id} = ANY(${questionIds})`)
+    ? await db.select().from(questionsTable).where(inArray(questionsTable.id, questionIds))
     : await db.select().from(questionsTable).where(eq(questionsTable.category, test.category)).limit(test.totalQuestions);
 
   res.json(GetMockTestResponse.parse({ ...test, questions: questions.map(parseQuestion) }));
