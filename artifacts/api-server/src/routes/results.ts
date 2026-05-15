@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq, desc, inArray } from "drizzle-orm";
 import { db, quizResultsTable, mockTestsTable, leaderboardTable, questionsTable } from "@workspace/db";
+import { incrementGoalProgress } from "../services/goalProgress";
 import {
   SubmitResultBody,
   ListUserResultsParams,
@@ -123,6 +124,10 @@ router.post("/exams/results", async (req, res): Promise<void> => {
       })
       .where(eq(leaderboardTable.userId, userId));
   }
+
+  // Auto-increment daily goals (upserts if not yet seeded)
+  await incrementGoalProgress(userId, "mock_test");
+  await incrementGoalProgress(userId, "practice_questions", questions.length);
 
   // Check and grant achievements
   const newAchievements = await checkAndGrantAchievements(userId, result.id);

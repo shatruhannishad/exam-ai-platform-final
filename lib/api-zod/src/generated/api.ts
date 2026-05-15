@@ -1595,3 +1595,163 @@ export const UpdateAdminTicketResponse = zod.object({
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });
+
+/**
+ * @summary Submit a doubt question and get an AI-powered answer
+ */
+export const SolveDoubtBody = zod.object({
+  userId: zod.string(),
+  question: zod.string(),
+  subject: zod.string().nullish(),
+  context: zod.string().nullish(),
+});
+
+export const SolveDoubtResponse = zod.object({
+  answer: zod.string(),
+  explanation: zod.string(),
+  relatedTopics: zod.array(zod.string()),
+  confidence: zod.number(),
+});
+
+/**
+ * @summary Generate a personalised study plan for the user
+ */
+export const GenerateStudyPlanBody = zod.object({
+  userId: zod.string(),
+  targetExam: zod.string(),
+  examDate: zod.string().nullish(),
+  weakAreas: zod.array(zod.string()).optional(),
+  dailyHoursAvailable: zod.number().optional(),
+});
+
+export const GenerateStudyPlanResponse = zod.object({
+  plan: zod.array(
+    zod.object({
+      topic: zod.string(),
+      subject: zod.string(),
+      action: zod.string(),
+      estimatedMinutes: zod.number(),
+      priority: zod.enum(["high", "medium", "low"]),
+      resourceLink: zod.string().nullish(),
+    }),
+  ),
+  dailyGoalMinutes: zod.number(),
+  focusArea: zod.string(),
+  weeklyTargets: zod.array(zod.string()),
+});
+
+/**
+ * @summary Get AI-analysed weak areas for a user
+ */
+export const GetWeakAreasParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetWeakAreasResponse = zod.object({
+  weakAreas: zod.array(
+    zod.object({
+      subject: zod.string(),
+      accuracy: zod.number(),
+      severity: zod.enum(["critical", "moderate", "minor"]),
+      recommendedAction: zod.string(),
+      estimatedImprovementDays: zod.number(),
+    }),
+  ),
+  overallReadiness: zod.number(),
+  topPriority: zod.string(),
+  improvementTip: zod.string(),
+});
+
+/**
+ * @summary Get AI-predicted rank range for a user
+ */
+export const GetRankPredictionParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetRankPredictionResponse = zod.object({
+  predictedRankMin: zod.number(),
+  predictedRankMax: zod.number(),
+  percentile: zod.number(),
+  confidence: zod.number(),
+  explanation: zod.string(),
+  improvementNeeded: zod.string(),
+  examReadinessScore: zod.number(),
+});
+
+/**
+ * @summary Get daily study goals for a user (auto-seeds defaults if not set)
+ */
+export const GetDailyGoalsParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetDailyGoalsQueryParams = zod.object({
+  date: zod.coerce.string().optional(),
+});
+
+export const GetDailyGoalsResponse = zod.object({
+  goals: zod.array(
+    zod.object({
+      id: zod.string(),
+      userId: zod.string(),
+      date: zod.string(),
+      goalType: zod.string(),
+      label: zod.string(),
+      target: zod.number(),
+      progress: zod.number(),
+      completed: zod.boolean(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
+  streak: zod
+    .number()
+    .describe("Number of consecutive days all goals were completed"),
+  date: zod.string(),
+});
+
+/**
+ * @summary Increment progress on a daily goal
+ */
+export const UpdateGoalProgressParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const UpdateGoalProgressBody = zod.object({
+  goalType: zod.string(),
+  date: zod.string().nullish(),
+  increment: zod.number().optional(),
+});
+
+export const UpdateGoalProgressResponse = zod.object({
+  id: zod.string(),
+  userId: zod.string(),
+  date: zod.string(),
+  goalType: zod.string(),
+  label: zod.string(),
+  target: zod.number(),
+  progress: zod.number(),
+  completed: zod.boolean(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Get per-day activity counts for heatmap display
+ */
+export const GetUserActivityParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const getUserActivityQueryDaysDefault = 90;
+
+export const GetUserActivityQueryParams = zod.object({
+  days: zod.coerce.number().default(getUserActivityQueryDaysDefault),
+});
+
+export const GetUserActivityResponseItem = zod.object({
+  date: zod.string(),
+  count: zod.number(),
+});
+export const GetUserActivityResponse = zod.array(GetUserActivityResponseItem);

@@ -14,6 +14,8 @@ import adminUsersRouter from "./admin-users";
 import adminBannersRouter from "./admin-banners";
 import adminTicketsRouter from "./admin-tickets";
 import achievementsRouter from "./achievements";
+import aiRouter from "./ai";
+import goalsRouter from "./goals";
 
 const router: IRouter = Router();
 
@@ -32,5 +34,7 @@ router.use(adminCouponsRouter);
 router.use(adminUsersRouter);
 router.use(adminBannersRouter);
 router.use(adminTicketsRouter);
+router.use(aiRouter);
+router.use(goalsRouter);
 
 export default router;

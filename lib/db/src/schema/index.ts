@@ -14,3 +14,4 @@ export * from "./noteBookmarks";
 export * from "./userAchievements";
 export * from "./banners";
 export * from "./supportTickets";
+export * from "./dailyGoals";

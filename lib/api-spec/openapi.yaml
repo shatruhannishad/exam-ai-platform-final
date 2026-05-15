@@ -22,6 +22,10 @@ tags:
     description: Payment and PDF purchase operations
   - name: admin
     description: Admin management operations
+  - name: ai
+    description: AI-powered analysis and recommendations
+  - name: goals
+    description: Daily study goals tracking
 paths:
   /healthz:
     get:
@@ -1434,6 +1438,160 @@ paths:
                 $ref: "#/components/schemas/SupportTicket"
         "404":
           description: Not found
+
+  /ai/doubt:
+    post:
+      operationId: solveDoubt
+      tags: [ai]
+      summary: Submit a doubt question and get an AI-powered answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoubtInput"
+      responses:
+        "200":
+          description: AI answer to the doubt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoubtAnswer"
+
+  /ai/study-plan:
+    post:
+      operationId: generateStudyPlan
+      tags: [ai]
+      summary: Generate a personalised study plan for the user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudyPlanInput"
+      responses:
+        "200":
+          description: AI-generated study plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyPlan"
+
+  /ai/weak-areas/{userId}:
+    get:
+      operationId: getWeakAreas
+      tags: [ai]
+      summary: Get AI-analysed weak areas for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Weak area analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeakAreaAnalysis"
+
+  /ai/rank-prediction/{userId}:
+    get:
+      operationId: getRankPrediction
+      tags: [ai]
+      summary: Get AI-predicted rank range for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Rank prediction result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RankPrediction"
+
+  /goals/{userId}:
+    get:
+      operationId: getDailyGoals
+      tags: [goals]
+      summary: Get daily study goals for a user (auto-seeds defaults if not set)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date
+          in: query
+          schema:
+            type: string
+            description: "ISO date string YYYY-MM-DD (defaults to today)"
+      responses:
+        "200":
+          description: Goals with streak and date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyGoalsResponse"
+
+  /goals/{userId}/progress:
+    patch:
+      operationId: updateGoalProgress
+      tags: [goals]
+      summary: Increment progress on a daily goal
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalProgressInput"
+      responses:
+        "200":
+          description: Updated goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyGoal"
+        "404":
+          description: Goal type not found
+
+  /stats/activity/{userId}:
+    get:
+      operationId: getUserActivity
+      tags: [stats]
+      summary: Get per-day activity counts for heatmap display
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 90
+            description: Number of days to look back (7–365)
+      responses:
+        "200":
+          description: Array of date/count pairs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityCount"
 
 components:
   schemas:
@@ -2881,3 +3039,192 @@ components:
           enum: [open, resolved]
         adminNote:
           type: ["string", "null"]
+
+    DoubtInput:
+      type: object
+      required: [userId, question]
+      properties:
+        userId:
+          type: string
+        question:
+          type: string
+        subject:
+          type: ["string", "null"]
+        context:
+          type: ["string", "null"]
+
+    DoubtAnswer:
+      type: object
+      required: [answer, explanation, relatedTopics, confidence]
+      properties:
+        answer:
+          type: string
+        explanation:
+          type: string
+        relatedTopics:
+          type: array
+          items:
+            type: string
+        confidence:
+          type: number
+
+    StudyPlanInput:
+      type: object
+      required: [userId, targetExam]
+      properties:
+        userId:
+          type: string
+        targetExam:
+          type: string
+        examDate:
+          type: ["string", "null"]
+        weakAreas:
+          type: array
+          items:
+            type: string
+        dailyHoursAvailable:
+          type: number
+
+    StudyTask:
+      type: object
+      required: [topic, subject, action, estimatedMinutes, priority]
+      properties:
+        topic:
+          type: string
+        subject:
+          type: string
+        action:
+          type: string
+        estimatedMinutes:
+          type: integer
+        priority:
+          type: string
+          enum: [high, medium, low]
+        resourceLink:
+          type: ["string", "null"]
+
+    StudyPlan:
+      type: object
+      required: [plan, dailyGoalMinutes, focusArea, weeklyTargets]
+      properties:
+        plan:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudyTask"
+        dailyGoalMinutes:
+          type: integer
+        focusArea:
+          type: string
+        weeklyTargets:
+          type: array
+          items:
+            type: string
+
+    WeakAreaItem:
+      type: object
+      required: [subject, accuracy, severity, recommendedAction, estimatedImprovementDays]
+      properties:
+        subject:
+          type: string
+        accuracy:
+          type: number
+        severity:
+          type: string
+          enum: [critical, moderate, minor]
+        recommendedAction:
+          type: string
+        estimatedImprovementDays:
+          type: integer
+
+    WeakAreaAnalysis:
+      type: object
+      required: [weakAreas, overallReadiness, topPriority, improvementTip]
+      properties:
+        weakAreas:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeakAreaItem"
+        overallReadiness:
+          type: number
+        topPriority:
+          type: string
+        improvementTip:
+          type: string
+
+    RankPrediction:
+      type: object
+      required: [predictedRankMin, predictedRankMax, percentile, confidence, explanation, improvementNeeded, examReadinessScore]
+      properties:
+        predictedRankMin:
+          type: integer
+        predictedRankMax:
+          type: integer
+        percentile:
+          type: number
+        confidence:
+          type: number
+        explanation:
+          type: string
+        improvementNeeded:
+          type: string
+        examReadinessScore:
+          type: number
+
+    DailyGoalsResponse:
+      type: object
+      required: [goals, streak, date]
+      properties:
+        goals:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyGoal"
+        streak:
+          type: integer
+          description: Number of consecutive days all goals were completed
+        date:
+          type: string
+
+    DailyGoal:
+      type: object
+      required: [id, userId, date, goalType, label, target, progress, completed, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        date:
+          type: string
+        goalType:
+          type: string
+        label:
+          type: string
+        target:
+          type: integer
+        progress:
+          type: integer
+        completed:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    GoalProgressInput:
+      type: object
+      required: [goalType]
+      properties:
+        goalType:
+          type: string
+        date:
+          type: ["string", "null"]
+        increment:
+          type: integer
+
+    ActivityCount:
+      type: object
+      required: [date, count]
+      properties:
+        date:
+          type: string
+        count:
+          type: integer

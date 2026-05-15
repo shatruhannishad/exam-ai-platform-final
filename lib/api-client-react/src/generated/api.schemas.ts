@@ -852,6 +852,123 @@ export interface AdminTicketUpdate {
   adminNote?: string | null;
 }
 
+export interface DoubtInput {
+  userId: string;
+  question: string;
+  /** @nullable */
+  subject?: string | null;
+  /** @nullable */
+  context?: string | null;
+}
+
+export interface DoubtAnswer {
+  answer: string;
+  explanation: string;
+  relatedTopics: string[];
+  confidence: number;
+}
+
+export interface StudyPlanInput {
+  userId: string;
+  targetExam: string;
+  /** @nullable */
+  examDate?: string | null;
+  weakAreas?: string[];
+  dailyHoursAvailable?: number;
+}
+
+export type StudyTaskPriority =
+  (typeof StudyTaskPriority)[keyof typeof StudyTaskPriority];
+
+export const StudyTaskPriority = {
+  high: "high",
+  medium: "medium",
+  low: "low",
+} as const;
+
+export interface StudyTask {
+  topic: string;
+  subject: string;
+  action: string;
+  estimatedMinutes: number;
+  priority: StudyTaskPriority;
+  /** @nullable */
+  resourceLink?: string | null;
+}
+
+export interface StudyPlan {
+  plan: StudyTask[];
+  dailyGoalMinutes: number;
+  focusArea: string;
+  weeklyTargets: string[];
+}
+
+export type WeakAreaItemSeverity =
+  (typeof WeakAreaItemSeverity)[keyof typeof WeakAreaItemSeverity];
+
+export const WeakAreaItemSeverity = {
+  critical: "critical",
+  moderate: "moderate",
+  minor: "minor",
+} as const;
+
+export interface WeakAreaItem {
+  subject: string;
+  accuracy: number;
+  severity: WeakAreaItemSeverity;
+  recommendedAction: string;
+  estimatedImprovementDays: number;
+}
+
+export interface WeakAreaAnalysis {
+  weakAreas: WeakAreaItem[];
+  overallReadiness: number;
+  topPriority: string;
+  improvementTip: string;
+}
+
+export interface RankPrediction {
+  predictedRankMin: number;
+  predictedRankMax: number;
+  percentile: number;
+  confidence: number;
+  explanation: string;
+  improvementNeeded: string;
+  examReadinessScore: number;
+}
+
+export interface DailyGoal {
+  id: string;
+  userId: string;
+  date: string;
+  goalType: string;
+  label: string;
+  target: number;
+  progress: number;
+  completed: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DailyGoalsResponse {
+  goals: DailyGoal[];
+  /** Number of consecutive days all goals were completed */
+  streak: number;
+  date: string;
+}
+
+export interface GoalProgressInput {
+  goalType: string;
+  /** @nullable */
+  date?: string | null;
+  increment?: number;
+}
+
+export interface ActivityCount {
+  date: string;
+  count: number;
+}
+
 export type GetLeaderboardParams = {
   limit?: number;
   /**
@@ -987,4 +1104,18 @@ export type ListAdminTicketsParams = {
   status?: string | null;
   limit?: number;
   offset?: number;
+};
+
+export type GetDailyGoalsParams = {
+  /**
+   * ISO date string YYYY-MM-DD (defaults to today)
+   */
+  date?: string;
+};
+
+export type GetUserActivityParams = {
+  /**
+   * Number of days to look back (7–365)
+   */
+  days?: number;
 };

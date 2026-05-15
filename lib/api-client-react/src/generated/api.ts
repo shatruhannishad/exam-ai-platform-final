@@ -19,6 +19,7 @@ import type {
 import type {
   ActivateTrialInput,
   ActivateTrialResponse,
+  ActivityCount,
   ActivityEvent,
   AddNoteBookmarkInput,
   AdminPurchasesPage,
@@ -45,15 +46,22 @@ import type {
   CouponUpdate,
   CouponValidation,
   CreateOrderInput,
+  DailyGoal,
+  DailyGoalsResponse,
+  DoubtAnswer,
+  DoubtInput,
   ExamCategory,
   GetAdminRevenueParams,
   GetAllPurchasesParams,
   GetCategoryStatsParams,
+  GetDailyGoalsParams,
   GetLeaderboardParams,
   GetMockTestsParams,
   GetNotesParams,
   GetPracticeQuestionsParams,
   GetSubcategoriesParams,
+  GetUserActivityParams,
+  GoalProgressInput,
   HealthStatus,
   LeaderboardEntry,
   ListAdminTicketsParams,
@@ -79,8 +87,11 @@ import type {
   QuestionUpdate,
   QuestionsPage,
   QuizResult,
+  RankPrediction,
   ResultInput,
   RevenueStats,
+  StudyPlan,
+  StudyPlanInput,
   SubscribeInput,
   SubscriptionOrder,
   SubscriptionRecord,
@@ -99,6 +110,7 @@ import type {
   VerifyPaymentInput,
   VerifyPaymentResponse,
   VerifySubscriptionInput,
+  WeakAreaAnalysis,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -6072,3 +6084,658 @@ export const useUpdateAdminTicket = <
 > => {
   return useMutation(getUpdateAdminTicketMutationOptions(options));
 };
+
+/**
+ * @summary Submit a doubt question and get an AI-powered answer
+ */
+export const getSolveDoubtUrl = () => {
+  return `/api/ai/doubt`;
+};
+
+export const solveDoubt = async (
+  doubtInput: DoubtInput,
+  options?: RequestInit,
+): Promise<DoubtAnswer> => {
+  return customFetch<DoubtAnswer>(getSolveDoubtUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(doubtInput),
+  });
+};
+
+export const getSolveDoubtMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof solveDoubt>>,
+    TError,
+    { data: BodyType<DoubtInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof solveDoubt>>,
+  TError,
+  { data: BodyType<DoubtInput> },
+  TContext
+> => {
+  const mutationKey = ["solveDoubt"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof solveDoubt>>,
+    { data: BodyType<DoubtInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return solveDoubt(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SolveDoubtMutationResult = NonNullable<
+  Awaited<ReturnType<typeof solveDoubt>>
+>;
+export type SolveDoubtMutationBody = BodyType<DoubtInput>;
+export type SolveDoubtMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Submit a doubt question and get an AI-powered answer
+ */
+export const useSolveDoubt = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof solveDoubt>>,
+    TError,
+    { data: BodyType<DoubtInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof solveDoubt>>,
+  TError,
+  { data: BodyType<DoubtInput> },
+  TContext
+> => {
+  return useMutation(getSolveDoubtMutationOptions(options));
+};
+
+/**
+ * @summary Generate a personalised study plan for the user
+ */
+export const getGenerateStudyPlanUrl = () => {
+  return `/api/ai/study-plan`;
+};
+
+export const generateStudyPlan = async (
+  studyPlanInput: StudyPlanInput,
+  options?: RequestInit,
+): Promise<StudyPlan> => {
+  return customFetch<StudyPlan>(getGenerateStudyPlanUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(studyPlanInput),
+  });
+};
+
+export const getGenerateStudyPlanMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateStudyPlan>>,
+    TError,
+    { data: BodyType<StudyPlanInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateStudyPlan>>,
+  TError,
+  { data: BodyType<StudyPlanInput> },
+  TContext
+> => {
+  const mutationKey = ["generateStudyPlan"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateStudyPlan>>,
+    { data: BodyType<StudyPlanInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateStudyPlan(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateStudyPlanMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateStudyPlan>>
+>;
+export type GenerateStudyPlanMutationBody = BodyType<StudyPlanInput>;
+export type GenerateStudyPlanMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Generate a personalised study plan for the user
+ */
+export const useGenerateStudyPlan = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateStudyPlan>>,
+    TError,
+    { data: BodyType<StudyPlanInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateStudyPlan>>,
+  TError,
+  { data: BodyType<StudyPlanInput> },
+  TContext
+> => {
+  return useMutation(getGenerateStudyPlanMutationOptions(options));
+};
+
+/**
+ * @summary Get AI-analysed weak areas for a user
+ */
+export const getGetWeakAreasUrl = (userId: string) => {
+  return `/api/ai/weak-areas/${userId}`;
+};
+
+export const getWeakAreas = async (
+  userId: string,
+  options?: RequestInit,
+): Promise<WeakAreaAnalysis> => {
+  return customFetch<WeakAreaAnalysis>(getGetWeakAreasUrl(userId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetWeakAreasQueryKey = (userId: string) => {
+  return [`/api/ai/weak-areas/${userId}`] as const;
+};
+
+export const getGetWeakAreasQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWeakAreas>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getWeakAreas>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetWeakAreasQueryKey(userId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getWeakAreas>>> = ({
+    signal,
+  }) => getWeakAreas(userId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!userId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getWeakAreas>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetWeakAreasQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWeakAreas>>
+>;
+export type GetWeakAreasQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get AI-analysed weak areas for a user
+ */
+
+export function useGetWeakAreas<
+  TData = Awaited<ReturnType<typeof getWeakAreas>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getWeakAreas>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetWeakAreasQueryOptions(userId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get AI-predicted rank range for a user
+ */
+export const getGetRankPredictionUrl = (userId: string) => {
+  return `/api/ai/rank-prediction/${userId}`;
+};
+
+export const getRankPrediction = async (
+  userId: string,
+  options?: RequestInit,
+): Promise<RankPrediction> => {
+  return customFetch<RankPrediction>(getGetRankPredictionUrl(userId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRankPredictionQueryKey = (userId: string) => {
+  return [`/api/ai/rank-prediction/${userId}`] as const;
+};
+
+export const getGetRankPredictionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRankPrediction>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankPrediction>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetRankPredictionQueryKey(userId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getRankPrediction>>
+  > = ({ signal }) => getRankPrediction(userId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!userId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRankPrediction>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRankPredictionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRankPrediction>>
+>;
+export type GetRankPredictionQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get AI-predicted rank range for a user
+ */
+
+export function useGetRankPrediction<
+  TData = Awaited<ReturnType<typeof getRankPrediction>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRankPrediction>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRankPredictionQueryOptions(userId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get daily study goals for a user (auto-seeds defaults if not set)
+ */
+export const getGetDailyGoalsUrl = (
+  userId: string,
+  params?: GetDailyGoalsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/goals/${userId}?${stringifiedParams}`
+    : `/api/goals/${userId}`;
+};
+
+export const getDailyGoals = async (
+  userId: string,
+  params?: GetDailyGoalsParams,
+  options?: RequestInit,
+): Promise<DailyGoalsResponse> => {
+  return customFetch<DailyGoalsResponse>(getGetDailyGoalsUrl(userId, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDailyGoalsQueryKey = (
+  userId: string,
+  params?: GetDailyGoalsParams,
+) => {
+  return [`/api/goals/${userId}`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetDailyGoalsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDailyGoals>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  params?: GetDailyGoalsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDailyGoals>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetDailyGoalsQueryKey(userId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDailyGoals>>> = ({
+    signal,
+  }) => getDailyGoals(userId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!userId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDailyGoals>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDailyGoalsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDailyGoals>>
+>;
+export type GetDailyGoalsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get daily study goals for a user (auto-seeds defaults if not set)
+ */
+
+export function useGetDailyGoals<
+  TData = Awaited<ReturnType<typeof getDailyGoals>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  params?: GetDailyGoalsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDailyGoals>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDailyGoalsQueryOptions(userId, params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Increment progress on a daily goal
+ */
+export const getUpdateGoalProgressUrl = (userId: string) => {
+  return `/api/goals/${userId}/progress`;
+};
+
+export const updateGoalProgress = async (
+  userId: string,
+  goalProgressInput: GoalProgressInput,
+  options?: RequestInit,
+): Promise<DailyGoal> => {
+  return customFetch<DailyGoal>(getUpdateGoalProgressUrl(userId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(goalProgressInput),
+  });
+};
+
+export const getUpdateGoalProgressMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateGoalProgress>>,
+    TError,
+    { userId: string; data: BodyType<GoalProgressInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateGoalProgress>>,
+  TError,
+  { userId: string; data: BodyType<GoalProgressInput> },
+  TContext
+> => {
+  const mutationKey = ["updateGoalProgress"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateGoalProgress>>,
+    { userId: string; data: BodyType<GoalProgressInput> }
+  > = (props) => {
+    const { userId, data } = props ?? {};
+
+    return updateGoalProgress(userId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateGoalProgressMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateGoalProgress>>
+>;
+export type UpdateGoalProgressMutationBody = BodyType<GoalProgressInput>;
+export type UpdateGoalProgressMutationError = ErrorType<void>;
+
+/**
+ * @summary Increment progress on a daily goal
+ */
+export const useUpdateGoalProgress = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateGoalProgress>>,
+    TError,
+    { userId: string; data: BodyType<GoalProgressInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateGoalProgress>>,
+  TError,
+  { userId: string; data: BodyType<GoalProgressInput> },
+  TContext
+> => {
+  return useMutation(getUpdateGoalProgressMutationOptions(options));
+};
+
+/**
+ * @summary Get per-day activity counts for heatmap display
+ */
+export const getGetUserActivityUrl = (
+  userId: string,
+  params?: GetUserActivityParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/stats/activity/${userId}?${stringifiedParams}`
+    : `/api/stats/activity/${userId}`;
+};
+
+export const getUserActivity = async (
+  userId: string,
+  params?: GetUserActivityParams,
+  options?: RequestInit,
+): Promise<ActivityCount[]> => {
+  return customFetch<ActivityCount[]>(getGetUserActivityUrl(userId, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetUserActivityQueryKey = (
+  userId: string,
+  params?: GetUserActivityParams,
+) => {
+  return [
+    `/api/stats/activity/${userId}`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetUserActivityQueryOptions = <
+  TData = Awaited<ReturnType<typeof getUserActivity>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  params?: GetUserActivityParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserActivity>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetUserActivityQueryKey(userId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getUserActivity>>> = ({
+    signal,
+  }) => getUserActivity(userId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!userId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getUserActivity>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetUserActivityQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getUserActivity>>
+>;
+export type GetUserActivityQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get per-day activity counts for heatmap display
+ */
+
+export function useGetUserActivity<
+  TData = Awaited<ReturnType<typeof getUserActivity>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  params?: GetUserActivityParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserActivity>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetUserActivityQueryOptions(userId, params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}

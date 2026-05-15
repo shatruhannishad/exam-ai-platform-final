@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq, ilike, and, sql } from "drizzle-orm";
 import { db, notesTable, usersTable, noteProgressTable, noteBookmarksTable } from "@workspace/db";
+import { incrementGoalProgress } from "../services/goalProgress";
 import { optionalAuth, requireAuth } from "../middlewares/requireAuth";
 import {
   GetNotesQueryParams,
@@ -296,6 +297,13 @@ router.post("/notes/:id/track", optionalAuth, async (req, res): Promise<void> =>
   if (!note) {
     res.status(404).json({ error: "Note not found" });
     return;
+  }
+
+  // Auto-increment daily "reading" goal — only for the authenticated caller,
+  // never trusting a userId from the request body (access-control safety).
+  const callerId = res.locals["userId"] as string | undefined;
+  if (callerId) {
+    await incrementGoalProgress(callerId, "reading");
   }
 
   res.json(TrackNoteViewResponse.parse({ viewCount: note.downloadCount }));

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, leaderboardTable, questionsTable, mockTestsTable, quizResultsTable, usersTable } from "@workspace/db";
-import { sql, eq } from "drizzle-orm";
+import { sql, eq, gte } from "drizzle-orm";
 import {
   GetPlatformStatsResponse,
   GetUserDashboardStatsParams,
@@ -126,6 +126,41 @@ router.get("/stats/dashboard/:userId", requireAuth, async (req, res): Promise<vo
   };
 
   res.json(GetUserDashboardStatsResponse.parse(dashboardStats));
+});
+
+router.get("/stats/activity/:userId", requireAuth, async (req, res): Promise<void> => {
+  const { userId } = req.params;
+  const callerId = res.locals["userId"] as string;
+  if (userId !== callerId) {
+    const [authUser] = await db
+      .select({ role: usersTable.role })
+      .from(usersTable)
+      .where(eq(usersTable.id, callerId));
+    if (!authUser || authUser.role !== "admin") {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+  }
+  const daysParam = parseInt((req.query.days as string) || "90", 10);
+  const days = Math.min(365, Math.max(7, isNaN(daysParam) ? 90 : daysParam));
+
+  const since = new Date();
+  since.setDate(since.getDate() - days);
+  since.setHours(0, 0, 0, 0);
+
+  const rows = await db
+    .select({
+      date: sql<string>`to_char(${quizResultsTable.createdAt}, 'YYYY-MM-DD')`,
+      count: sql<number>`count(*)`,
+    })
+    .from(quizResultsTable)
+    .where(
+      sql`${quizResultsTable.userId} = ${userId} AND ${quizResultsTable.createdAt} >= ${since}`
+    )
+    .groupBy(sql`to_char(${quizResultsTable.createdAt}, 'YYYY-MM-DD')`)
+    .orderBy(sql`to_char(${quizResultsTable.createdAt}, 'YYYY-MM-DD')`);
+
+  res.json(rows.map((r) => ({ date: r.date, count: Number(r.count) })));
 });
 
 export default router;

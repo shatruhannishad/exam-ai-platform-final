@@ -4,13 +4,15 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Trophy, Target, Flame, BrainCircuit, Activity, Clock, Crosshair, Medal } from "lucide-react";
+import { Trophy, Target, Flame, Activity, Clock, Crosshair, Medal } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, LineChart, Line, Legend } from 'recharts';
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { useFeatureAccess } from "@/lib/use-feature-access";
-import { UpgradePrompt } from "@/components/UpgradePrompt";
 import { AchievementBadge, ACHIEVEMENTS_CONFIG } from "@/components/AchievementBadge";
+import { DailyGoalsCard } from "@/components/DailyGoalsCard";
+import { ActivityHeatmap } from "@/components/ActivityHeatmap";
+import { RankPredictionCard } from "@/components/RankPredictionCard";
+import { AiInsightsCard } from "@/components/AiInsightsCard";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -50,6 +52,8 @@ export default function Dashboard() {
       </div>
     );
   }
+
+  const userId = user?.uid || '';
 
   return (
     <div className="container max-w-screen-2xl py-8 space-y-8">
@@ -150,6 +154,9 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
+          {/* Activity Heatmap */}
+          <ActivityHeatmap userId={userId} />
+
           {/* Progress History Chart */}
           {stats.recentResults.length >= 2 && (
             <Card className="glass-card border-border/50 shadow-md">
@@ -225,9 +232,13 @@ export default function Dashboard() {
           </Card>
         </motion.div>
 
-        {/* Right Column: AI Insights & Readiness */}
+        {/* Right Column: AI Insights, Goals, Rank Prediction, Sector Performance */}
         <motion.div variants={itemVariants} className="space-y-6">
-          <AiTelemetryCard stats={stats} />
+          <AiInsightsCard userId={userId} examReadiness={stats.examReadiness} />
+
+          <DailyGoalsCard userId={userId} />
+
+          <RankPredictionCard userId={userId} />
 
           <Card className="glass-card border-border/50 shadow-md">
             <CardHeader>
@@ -264,69 +275,6 @@ export default function Dashboard() {
         </motion.div>
       </motion.div>
     </div>
-  );
-}
-
-interface AiTelemetryStats {
-  examReadiness: number;
-  weakAreas?: string[];
-  aiRecommendations?: string[];
-}
-
-function AiTelemetryCard({ stats }: { stats: AiTelemetryStats }) {
-  const { canAccess } = useFeatureAccess("ai-recommendations");
-
-  return (
-    <Card className="border-primary/30 bg-primary/5 glass-card shadow-lg shadow-primary/5 relative overflow-hidden">
-      <div className="absolute top-0 right-0 p-4 opacity-10">
-        <BrainCircuit className="h-24 w-24 text-primary" />
-      </div>
-      <CardHeader className="relative z-10">
-        <CardTitle className="flex items-center gap-2 text-primary text-lg uppercase tracking-wider font-bold">
-          <BrainCircuit className="h-5 w-5" /> AI Telemetry
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-8 relative z-10">
-        {canAccess ? (
-          <>
-            <div>
-              <div className="flex justify-between text-xs font-bold uppercase tracking-widest mb-3">
-                <span className="text-muted-foreground">Combat Readiness</span>
-                <span className="text-foreground">{stats.examReadiness}%</span>
-              </div>
-              <Progress value={stats.examReadiness} className="h-3 bg-primary/20" />
-            </div>
-
-            {stats.weakAreas && stats.weakAreas.length > 0 && (
-              <div>
-                <h4 className="text-[10px] font-bold mb-3 text-muted-foreground uppercase tracking-widest">Critical Vulnerabilities</h4>
-                <div className="flex flex-wrap gap-2">
-                  {stats.weakAreas.map((area, i) => (
-                    <Badge key={i} variant="destructive" className="bg-destructive/10 text-destructive border-destructive/20 font-semibold px-2 py-1 text-xs">{area}</Badge>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {stats.aiRecommendations && stats.aiRecommendations.length > 0 && (
-              <div>
-                <h4 className="text-[10px] font-bold mb-3 text-muted-foreground uppercase tracking-widest">Tactical Directives</h4>
-                <ul className="space-y-3">
-                  {stats.aiRecommendations.map((rec, i) => (
-                    <li key={i} className="text-sm font-medium flex items-start gap-3 bg-card/50 p-3 rounded-lg border border-border/50">
-                      <div className="h-2 w-2 rounded-sm bg-primary mt-1.5 shrink-0" />
-                      <span className="leading-snug text-muted-foreground">{rec}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </>
-        ) : (
-          <UpgradePrompt feature="ai-recommendations" />
-        )}
-      </CardContent>
-    </Card>
   );
 }
 
