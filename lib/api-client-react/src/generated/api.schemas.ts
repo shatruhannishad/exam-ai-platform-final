@@ -139,9 +139,9 @@ export interface QuestionInput {
   options: string[];
   correctAnswer: number;
   explanation?: string;
-  subject: string;
+  subject?: string;
   category: string;
-  difficulty: string;
+  difficulty?: string;
   tags?: string[];
   topic?: string;
   language?: string;

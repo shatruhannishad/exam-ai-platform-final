@@ -187,9 +187,12 @@ router.post("/exams/questions", requireAdmin, async (req, res): Promise<void> =>
     return;
   }
 
+  const d = parsed.data;
+  const subject: string = d.subject ?? "General";
+  const difficulty: string = d.difficulty ?? "medium";
   const [question] = await db
     .insert(questionsTable)
-    .values({ id: randomUUID(), ...parsed.data })
+    .values({ id: randomUUID(), ...d, subject, difficulty })
     .returning();
 
   res.status(201).json(GetQuestionResponse.parse(parseQuestion(question as Record<string, unknown>)));
@@ -371,14 +374,16 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
     }
     try {
       const q = itemParsed.data;
+      const itemSubject: string = q.subject ?? "General";
+      const itemDifficulty: string = q.difficulty ?? "medium";
       await db.insert(questionsTable).values({
         id: randomUUID(),
         text: q.text,
         category: q.category,
         options: q.options,
         correctAnswer: q.correctAnswer,
-        subject: q.subject,
-        difficulty: q.difficulty,
+        subject: itemSubject,
+        difficulty: itemDifficulty,
         tags: q.tags ?? [],
         explanation: q.explanation ?? null,
         topic: q.topic ?? null,

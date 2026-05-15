@@ -69,13 +69,9 @@ export default function AdminBulkImport() {
       setResult(res);
     } catch (e) {
       let message = e instanceof Error ? e.message : "Import failed";
-      // Attempt to extract structured error from HTTP response body
-      if (e instanceof Error && (e as { response?: unknown }).response) {
-        try {
-          const body = await (e as unknown as { response: Response }).response.json() as { error?: string };
-          if (body.error) message = body.error;
-        } catch { /* fallback to e.message */ }
-      }
+      // ApiError.data contains the already-parsed response body
+      const apiData = (e as { data?: { error?: string } }).data;
+      if (apiData?.error) message = apiData.error;
       setParseError(message);
     }
   }
