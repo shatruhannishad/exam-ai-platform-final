@@ -20,6 +20,10 @@ const FEATURE_DESCRIPTIONS: Record<string, { title: string; description: string 
     title: "Advanced Analytics",
     description: "Deep dive into your performance trends, accuracy charts, and subject mastery.",
   },
+  "premium-test-results": {
+    title: "Premium Test Results",
+    description: "Detailed result analysis with subject-wise breakdown, time analytics, and AI insights is available for premium members.",
+  },
 };
 
 interface UpgradePromptProps {

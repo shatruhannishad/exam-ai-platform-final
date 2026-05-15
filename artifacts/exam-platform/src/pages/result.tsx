@@ -1,4 +1,4 @@
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { PageMeta } from "@/components/PageMeta";
 import { useAuth } from "@/lib/auth-context";
 import { useListUserResults, getListUserResultsQueryKey } from "@workspace/api-client-react";
@@ -6,8 +6,9 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { UpgradePrompt } from "@/components/UpgradePrompt";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-import { Trophy, Clock, Target, ArrowLeft, BrainCircuit, CheckCircle2, XCircle, MinusCircle, Crosshair, Lightbulb, Sparkles, Zap, TrendingUp } from "lucide-react";
+import { Trophy, Clock, Target, ArrowLeft, BrainCircuit, CheckCircle2, XCircle, MinusCircle, Crosshair, Lightbulb, Sparkles, Zap, TrendingUp, LogIn } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 import { AchievementPopup, consumeAchievementPopup, type AchievementPopupPayload } from "@/components/AchievementPopup";
@@ -37,13 +38,15 @@ const AI_TIPS = [
 export default function Result() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
   const [popupPayload, setPopupPayload] = useState<AchievementPopupPayload | null>(null);
 
-  const { data: results, isLoading } = useListUserResults(user?.uid || 'demo-user', undefined, {
+  const { data: results, isLoading, error } = useListUserResults(user?.uid || 'demo-user', undefined, {
     query: { enabled: !!user, queryKey: getListUserResultsQueryKey(user?.uid || 'demo-user') }
   });
 
   const result = results?.find(r => r.id === id);
+  const errorStatus = (error as { status?: number } | null)?.status;
 
   // Consume achievement popup from sessionStorage after result loads
   useEffect(() => {
@@ -63,6 +66,47 @@ export default function Result() {
           <Skeleton className="h-[500px] md:col-span-1 rounded-xl glass-card" />
           <Skeleton className="h-[500px] md:col-span-2 rounded-xl glass-card" />
         </div>
+      </div>
+    );
+  }
+
+  // Not authenticated — prompt sign-in
+  if (!user) {
+    return (
+      <div className="container max-w-screen-xl py-24 flex flex-col items-center justify-center text-center">
+        <div className="h-20 w-20 bg-muted rounded-2xl flex items-center justify-center mb-6">
+          <LogIn className="h-10 w-10 text-muted-foreground/50" />
+        </div>
+        <h1 className="text-3xl font-extrabold tracking-tight mb-2">Sign In Required</h1>
+        <p className="text-muted-foreground text-lg mb-8 max-w-md">You need to be signed in to view your test results.</p>
+        <Button size="lg" className="font-bold tracking-widest uppercase text-xs h-12 px-8 shadow-md" onClick={() => setLocation('/login')}>
+          Sign In
+        </Button>
+      </div>
+    );
+  }
+
+  // API returned 401 (token expired mid-session)
+  if (errorStatus === 401) {
+    return (
+      <div className="container max-w-screen-xl py-24 flex flex-col items-center justify-center text-center">
+        <div className="h-20 w-20 bg-muted rounded-2xl flex items-center justify-center mb-6">
+          <LogIn className="h-10 w-10 text-muted-foreground/50" />
+        </div>
+        <h1 className="text-3xl font-extrabold tracking-tight mb-2">Session Expired</h1>
+        <p className="text-muted-foreground text-lg mb-8 max-w-md">Your session has expired. Please sign in again to view your results.</p>
+        <Button size="lg" className="font-bold tracking-widest uppercase text-xs h-12 px-8 shadow-md" onClick={() => setLocation('/login')}>
+          Sign In Again
+        </Button>
+      </div>
+    );
+  }
+
+  // API returned 403 — result belongs to another user or premium subscription required
+  if (errorStatus === 403) {
+    return (
+      <div className="container max-w-screen-xl py-24 flex flex-col items-center justify-center">
+        <UpgradePrompt feature="premium-test-results" className="w-full max-w-md" />
       </div>
     );
   }

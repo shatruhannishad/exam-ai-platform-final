@@ -10,22 +10,35 @@ import {
 } from "@workspace/api-zod";
 import { randomUUID } from "crypto";
 import { checkAndGrantAchievements } from "./achievements";
+import { requireAuth } from "../middlewares/requireAuth";
+import { checkUserPremium } from "../lib/premiumAccess";
 
 const router: IRouter = Router();
 
-router.post("/exams/results", async (req, res): Promise<void> => {
+router.post("/exams/results", requireAuth, async (req, res): Promise<void> => {
   const parsed = SubmitResultBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
 
-  const { userId, mockTestId, answers, timeTaken, timeSpentPerQuestion } = parsed.data;
+  // Use the verified identity from the auth middleware — not the body field — to prevent spoofing
+  const userId = res.locals["userId"] as string;
+  const { mockTestId, answers, timeTaken, timeSpentPerQuestion } = parsed.data;
 
   const [test] = await db.select().from(mockTestsTable).where(eq(mockTestsTable.id, mockTestId));
   if (!test) {
     res.status(404).json({ error: "Mock test not found" });
     return;
+  }
+
+  // Premium tests require an active premium subscription to submit
+  if (test.isPremium) {
+    const hasPremium = await checkUserPremium(userId);
+    if (!hasPremium) {
+      res.status(403).json({ error: "Premium subscription required to take this test" });
+      return;
+    }
   }
 
   const questionIds = test.questionIds as string[];
@@ -106,7 +119,6 @@ router.post("/exams/results", async (req, res): Promise<void> => {
   const existing = await db.select().from(leaderboardTable).where(eq(leaderboardTable.userId, userId));
   if (existing.length > 0) {
     const currentUserXp = existing[0].xp;
-    // Use a single COUNT query to determine rank instead of fetching all rows
     const [rankRow] = await db
       .select({ rank: sql<number>`count(*)::int + 1` })
       .from(leaderboardTable)
@@ -140,10 +152,17 @@ router.post("/exams/results", async (req, res): Promise<void> => {
   });
 });
 
-router.get("/exams/results/:userId", async (req, res): Promise<void> => {
+router.get("/exams/results/:userId", requireAuth, async (req, res): Promise<void> => {
   const params = ListUserResultsParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  // Ownership check: users can only retrieve their own results
+  const requestingUserId = res.locals["userId"] as string;
+  if (params.data.userId !== requestingUserId) {
+    res.status(403).json({ error: "You can only access your own results" });
     return;
   }
 

@@ -412,6 +412,8 @@ paths:
       operationId: submitResult
       tags: [exams]
       summary: Submit a quiz/mock test result
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -425,11 +427,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/QuizResult"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Premium subscription required for this test
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /exams/results/{userId}:
     get:
       operationId: listUserResults
       tags: [exams]
       summary: Get quiz results for a user
+      security:
+        - bearerAuth: []
       parameters:
         - name: userId
           in: path
@@ -450,6 +466,18 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/QuizResult"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden — can only access your own results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /users/achievements/{userId}:
     get:
       operationId: getUserAchievements
@@ -1594,7 +1622,20 @@ paths:
                   $ref: "#/components/schemas/ActivityCount"
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Firebase ID Token
+
   schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
     HealthStatus:
       type: object
       required: [status]

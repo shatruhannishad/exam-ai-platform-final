@@ -50,6 +50,7 @@ import type {
   DailyGoalsResponse,
   DoubtAnswer,
   DoubtInput,
+  ErrorResponse,
   ExamCategory,
   GetAdminRevenueParams,
   GetAllPurchasesParams,
@@ -1785,7 +1786,7 @@ export const submitResult = async (
 };
 
 export const getSubmitResultMutationOptions = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1826,13 +1827,13 @@ export type SubmitResultMutationResult = NonNullable<
   Awaited<ReturnType<typeof submitResult>>
 >;
 export type SubmitResultMutationBody = BodyType<ResultInput>;
-export type SubmitResultMutationError = ErrorType<unknown>;
+export type SubmitResultMutationError = ErrorType<ErrorResponse>;
 
 /**
  * @summary Submit a quiz/mock test result
  */
 export const useSubmitResult = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1893,7 +1894,7 @@ export const getListUserResultsQueryKey = (
 
 export const getListUserResultsQueryOptions = <
   TData = Awaited<ReturnType<typeof listUserResults>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<ErrorResponse>,
 >(
   userId: string,
   params?: ListUserResultsParams,
@@ -1930,7 +1931,7 @@ export const getListUserResultsQueryOptions = <
 export type ListUserResultsQueryResult = NonNullable<
   Awaited<ReturnType<typeof listUserResults>>
 >;
-export type ListUserResultsQueryError = ErrorType<unknown>;
+export type ListUserResultsQueryError = ErrorType<ErrorResponse>;
 
 /**
  * @summary Get quiz results for a user
@@ -1938,7 +1939,7 @@ export type ListUserResultsQueryError = ErrorType<unknown>;
 
 export function useListUserResults<
   TData = Awaited<ReturnType<typeof listUserResults>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<ErrorResponse>,
 >(
   userId: string,
   params?: ListUserResultsParams,
