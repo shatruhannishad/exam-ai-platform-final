@@ -12,6 +12,8 @@ export const usersTable = pgTable("users", {
   premiumPlan: text("premium_plan"),
   premiumExpiry: timestamp("premium_expiry", { withTimezone: true }),
   trialUsed: boolean("trial_used").notNull().default(false),
+  isBanned: boolean("is_banned").notNull().default(false),
+  adminRole: text("admin_role"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }).notNull().defaultNow(),
 });

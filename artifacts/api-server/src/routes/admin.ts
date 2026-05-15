@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, pdfPurchasesTable, notesTable, mockTestsTable } from "@workspace/db";
+import { db, pdfPurchasesTable, notesTable, mockTestsTable, usersTable, subscriptionsTable, quizResultsTable } from "@workspace/db";
 import { sql, eq, gte, desc } from "drizzle-orm";
 import { createHash } from "crypto";
 import {
@@ -8,6 +8,9 @@ import {
   GetAdminTopContentResponse,
   GetAllPurchasesQueryParams,
   GetAllPurchasesResponse,
+  GetAdminMonthlyRevenueResponse,
+  GetAdminUserGrowthResponse,
+  GetAdminActivityResponse,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -207,6 +210,93 @@ router.get("/payments/all-purchases", async (req, res): Promise<void> => {
   }));
 
   res.json(GetAllPurchasesResponse.parse({ purchases, total: Number(countRow[0]?.count ?? 0) }));
+});
+
+router.get("/admin/monthly-revenue", async (_req, res): Promise<void> => {
+  const rows = await db.select({
+    month: sql<string>`to_char(${pdfPurchasesTable.createdAt}, 'YYYY-MM')`,
+    revenue: sql<number>`coalesce(sum(${pdfPurchasesTable.amount}), 0)`,
+    purchases: sql<number>`count(*)`,
+  })
+    .from(pdfPurchasesTable)
+    .where(eq(pdfPurchasesTable.status, "paid"))
+    .groupBy(sql`to_char(${pdfPurchasesTable.createdAt}, 'YYYY-MM')`)
+    .orderBy(sql`to_char(${pdfPurchasesTable.createdAt}, 'YYYY-MM')`);
+
+  const subRows = await db.select({
+    month: sql<string>`to_char(${subscriptionsTable.createdAt}, 'YYYY-MM')`,
+    revenue: sql<number>`coalesce(sum(${subscriptionsTable.amount}), 0)`,
+    purchases: sql<number>`count(*)`,
+  })
+    .from(subscriptionsTable)
+    .where(eq(subscriptionsTable.status, "active"))
+    .groupBy(sql`to_char(${subscriptionsTable.createdAt}, 'YYYY-MM')`)
+    .orderBy(sql`to_char(${subscriptionsTable.createdAt}, 'YYYY-MM')`);
+
+  const merged: Record<string, { revenue: number; purchases: number }> = {};
+  for (const r of rows) merged[r.month] = { revenue: Number(r.revenue), purchases: Number(r.purchases) };
+  for (const r of subRows) {
+    if (merged[r.month]) {
+      merged[r.month].revenue += Number(r.revenue);
+      merged[r.month].purchases += Number(r.purchases);
+    } else {
+      merged[r.month] = { revenue: Number(r.revenue), purchases: Number(r.purchases) };
+    }
+  }
+
+  const result = Object.entries(merged).sort(([a], [b]) => a.localeCompare(b)).map(([month, v]) => ({ month, ...v }));
+  res.json(GetAdminMonthlyRevenueResponse.parse(result));
+});
+
+router.get("/admin/user-growth", async (_req, res): Promise<void> => {
+  const rows = await db.select({
+    month: sql<string>`to_char(${usersTable.createdAt}, 'YYYY-MM')`,
+    newUsers: sql<number>`count(*)`,
+  })
+    .from(usersTable)
+    .groupBy(sql`to_char(${usersTable.createdAt}, 'YYYY-MM')`)
+    .orderBy(sql`to_char(${usersTable.createdAt}, 'YYYY-MM')`);
+
+  let runningTotal = 0;
+  const result = rows.map(r => {
+    runningTotal += Number(r.newUsers);
+    return { month: r.month, newUsers: Number(r.newUsers), totalUsers: runningTotal };
+  });
+
+  res.json(GetAdminUserGrowthResponse.parse(result));
+});
+
+router.get("/admin/activity", async (_req, res): Promise<void> => {
+  const [signups, submissions, payments] = await Promise.all([
+    db.select({ id: usersTable.id, email: usersTable.email, displayName: usersTable.displayName, createdAt: usersTable.createdAt })
+      .from(usersTable)
+      .orderBy(desc(usersTable.createdAt))
+      .limit(10),
+    db.select({ id: quizResultsTable.id, userId: quizResultsTable.userId, createdAt: quizResultsTable.createdAt })
+      .from(quizResultsTable)
+      .orderBy(desc(quizResultsTable.createdAt))
+      .limit(10),
+    db.select({ id: pdfPurchasesTable.id, userId: pdfPurchasesTable.userId, amount: pdfPurchasesTable.amount, createdAt: pdfPurchasesTable.createdAt })
+      .from(pdfPurchasesTable)
+      .where(eq(pdfPurchasesTable.status, "paid"))
+      .orderBy(desc(pdfPurchasesTable.createdAt))
+      .limit(10),
+  ]);
+
+  const events: Array<{ id: string; type: "signup" | "test_submitted" | "payment_received"; description: string; userId: string | null; userEmail: string | null; amount: number | null; createdAt: string }> = [];
+
+  for (const u of signups) {
+    events.push({ id: `signup-${u.id}`, type: "signup", description: `New user registered: ${u.displayName || u.email}`, userId: u.id, userEmail: u.email, amount: null, createdAt: u.createdAt.toISOString() });
+  }
+  for (const s of submissions) {
+    events.push({ id: `test-${s.id}`, type: "test_submitted", description: "Mock test submitted", userId: s.userId, userEmail: null, amount: null, createdAt: s.createdAt.toISOString() });
+  }
+  for (const p of payments) {
+    events.push({ id: `pay-${p.id}`, type: "payment_received", description: `Payment received: ₹${p.amount}`, userId: p.userId, userEmail: null, amount: p.amount ?? null, createdAt: p.createdAt.toISOString() });
+  }
+
+  events.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  res.json(GetAdminActivityResponse.parse(events.slice(0, 20)));
 });
 
 export default router;

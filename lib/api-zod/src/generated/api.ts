@@ -1340,3 +1340,258 @@ export const UpdateCouponResponse = zod.object({
   isActive: zod.boolean(),
   createdAt: zod.string(),
 });
+
+/**
+ * @summary Get month-by-month revenue totals (admin only)
+ */
+export const GetAdminMonthlyRevenueResponseItem = zod.object({
+  month: zod.string().describe("YYYY-MM"),
+  revenue: zod.number(),
+  purchases: zod.number(),
+});
+export const GetAdminMonthlyRevenueResponse = zod.array(
+  GetAdminMonthlyRevenueResponseItem,
+);
+
+/**
+ * @summary Get new user counts per month (admin only)
+ */
+export const GetAdminUserGrowthResponseItem = zod.object({
+  month: zod.string().describe("YYYY-MM"),
+  newUsers: zod.number(),
+  totalUsers: zod.number(),
+});
+export const GetAdminUserGrowthResponse = zod.array(
+  GetAdminUserGrowthResponseItem,
+);
+
+/**
+ * @summary Get 20 most recent platform events (admin only)
+ */
+export const GetAdminActivityResponseItem = zod.object({
+  id: zod.string(),
+  type: zod.enum(["signup", "test_submitted", "payment_received"]),
+  description: zod.string(),
+  userId: zod.string().nullish(),
+  userEmail: zod.string().nullish(),
+  amount: zod.number().nullish(),
+  createdAt: zod.string(),
+});
+export const GetAdminActivityResponse = zod.array(GetAdminActivityResponseItem);
+
+/**
+ * @summary List all users with search/filter (admin only)
+ */
+export const listAdminUsersQueryLimitDefault = 20;
+export const listAdminUsersQueryOffsetDefault = 0;
+
+export const ListAdminUsersQueryParams = zod.object({
+  search: zod.coerce.string().nullish(),
+  limit: zod.coerce.number().default(listAdminUsersQueryLimitDefault),
+  offset: zod.coerce.number().default(listAdminUsersQueryOffsetDefault),
+  role: zod.coerce.string().nullish(),
+  isPremium: zod.coerce.boolean().nullish(),
+  isBanned: zod.coerce.boolean().nullish(),
+});
+
+export const ListAdminUsersResponse = zod.object({
+  users: zod.array(
+    zod.object({
+      id: zod.string(),
+      email: zod.string(),
+      displayName: zod.string(),
+      photoURL: zod.string().nullish(),
+      role: zod.string(),
+      adminRole: zod.string().nullish(),
+      isPremium: zod.boolean(),
+      premiumPlan: zod.string().nullish(),
+      premiumExpiry: zod.string().nullish(),
+      isBanned: zod.boolean(),
+      xp: zod.number().optional(),
+      testsAttempted: zod.number().optional(),
+      createdAt: zod.string(),
+      lastLoginAt: zod.string().optional(),
+    }),
+  ),
+  total: zod.number(),
+});
+
+/**
+ * @summary Update user ban/premium/role (super_admin only)
+ */
+export const UpdateAdminUserParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateAdminUserBody = zod.object({
+  isBanned: zod.boolean().optional(),
+  isPremium: zod.boolean().optional(),
+  premiumPlan: zod.string().nullish(),
+  adminRole: zod.string().nullish(),
+});
+
+export const UpdateAdminUserResponse = zod.object({
+  id: zod.string(),
+  email: zod.string(),
+  displayName: zod.string(),
+  photoURL: zod.string().nullish(),
+  role: zod.string(),
+  adminRole: zod.string().nullish(),
+  isPremium: zod.boolean(),
+  premiumPlan: zod.string().nullish(),
+  premiumExpiry: zod.string().nullish(),
+  isBanned: zod.boolean(),
+  xp: zod.number().optional(),
+  testsAttempted: zod.number().optional(),
+  createdAt: zod.string(),
+  lastLoginAt: zod.string().optional(),
+});
+
+/**
+ * @summary List all banners (admin only)
+ */
+export const ListBannersResponseItem = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  message: zod.string(),
+  colour: zod.string(),
+  ctaUrl: zod.string().nullish(),
+  ctaLabel: zod.string().nullish(),
+  startsAt: zod.string().nullish(),
+  endsAt: zod.string().nullish(),
+  isActive: zod.boolean(),
+  createdAt: zod.string(),
+});
+export const ListBannersResponse = zod.array(ListBannersResponseItem);
+
+/**
+ * @summary Create a new banner (admin only)
+ */
+export const CreateBannerBody = zod.object({
+  title: zod.string(),
+  message: zod.string(),
+  colour: zod.string().optional(),
+  ctaUrl: zod.string().optional(),
+  ctaLabel: zod.string().optional(),
+  startsAt: zod.string().nullish(),
+  endsAt: zod.string().nullish(),
+  isActive: zod.boolean().optional(),
+});
+
+/**
+ * @summary Update a banner (admin only)
+ */
+export const UpdateBannerParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateBannerBody = zod.object({
+  title: zod.string().optional(),
+  message: zod.string().optional(),
+  colour: zod.string().optional(),
+  ctaUrl: zod.string().nullish(),
+  ctaLabel: zod.string().nullish(),
+  startsAt: zod.string().nullish(),
+  endsAt: zod.string().nullish(),
+  isActive: zod.boolean().optional(),
+});
+
+export const UpdateBannerResponse = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  message: zod.string(),
+  colour: zod.string(),
+  ctaUrl: zod.string().nullish(),
+  ctaLabel: zod.string().nullish(),
+  startsAt: zod.string().nullish(),
+  endsAt: zod.string().nullish(),
+  isActive: zod.boolean(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Delete a banner (admin only)
+ */
+export const DeleteBannerParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+/**
+ * @summary Get currently active banners (public)
+ */
+export const GetActiveBannersResponseItem = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  message: zod.string(),
+  colour: zod.string(),
+  ctaUrl: zod.string().nullish(),
+  ctaLabel: zod.string().nullish(),
+  startsAt: zod.string().nullish(),
+  endsAt: zod.string().nullish(),
+  isActive: zod.boolean(),
+  createdAt: zod.string(),
+});
+export const GetActiveBannersResponse = zod.array(GetActiveBannersResponseItem);
+
+/**
+ * @summary Submit a support ticket (user-facing)
+ */
+export const CreateSupportTicketBody = zod.object({
+  userId: zod.string(),
+  userEmail: zod.string().optional(),
+  subject: zod.string(),
+  message: zod.string(),
+});
+
+/**
+ * @summary List all support tickets (admin only)
+ */
+export const listAdminTicketsQueryLimitDefault = 20;
+export const listAdminTicketsQueryOffsetDefault = 0;
+
+export const ListAdminTicketsQueryParams = zod.object({
+  status: zod.coerce.string().nullish(),
+  limit: zod.coerce.number().default(listAdminTicketsQueryLimitDefault),
+  offset: zod.coerce.number().default(listAdminTicketsQueryOffsetDefault),
+});
+
+export const ListAdminTicketsResponse = zod.object({
+  tickets: zod.array(
+    zod.object({
+      id: zod.string(),
+      userId: zod.string(),
+      userEmail: zod.string().nullish(),
+      subject: zod.string(),
+      message: zod.string(),
+      status: zod.enum(["open", "resolved"]),
+      adminNote: zod.string().nullish(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
+  total: zod.number(),
+});
+
+/**
+ * @summary Update a ticket status or add admin note (admin only)
+ */
+export const UpdateAdminTicketParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateAdminTicketBody = zod.object({
+  status: zod.enum(["open", "resolved"]).optional(),
+  adminNote: zod.string().nullish(),
+});
+
+export const UpdateAdminTicketResponse = zod.object({
+  id: zod.string(),
+  userId: zod.string(),
+  userEmail: zod.string().nullish(),
+  subject: zod.string(),
+  message: zod.string(),
+  status: zod.enum(["open", "resolved"]),
+  adminNote: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});

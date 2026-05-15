@@ -94,7 +94,7 @@ export async function requireAdmin(req: Request, res: Response, next: NextFuncti
   }
   try {
     const [user] = await db
-      .select({ role: usersTable.role })
+      .select({ role: usersTable.role, adminRole: usersTable.adminRole, isBanned: usersTable.isBanned })
       .from(usersTable)
       .where(eq(usersTable.id, userId));
 
@@ -102,9 +102,90 @@ export async function requireAdmin(req: Request, res: Response, next: NextFuncti
       res.status(403).json({ error: "Admin access required" });
       return;
     }
+    if (user.isBanned) {
+      res.status(403).json({ error: "Account is suspended" });
+      return;
+    }
     res.locals["userId"] = userId;
+    res.locals["adminRole"] = user.adminRole ?? null;
     next();
   } catch {
     res.status(500).json({ error: "Authorization check failed" });
   }
+}
+
+/**
+ * Require super_admin role (or base admin with no specific role restriction).
+ * Used for destructive admin actions: ban users, change premium, manage coupons.
+ */
+export async function requireSuperAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const userId = await resolveUserId(req);
+  if (!userId) {
+    res.status(403).json({ error: "Super admin access required" });
+    return;
+  }
+  try {
+    const [user] = await db
+      .select({ role: usersTable.role, adminRole: usersTable.adminRole, isBanned: usersTable.isBanned })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId));
+
+    if (!user || user.role !== "admin") {
+      res.status(403).json({ error: "Super admin access required" });
+      return;
+    }
+    if (user.isBanned) {
+      res.status(403).json({ error: "Account is suspended" });
+      return;
+    }
+    // Only super_admin or unspecified role (legacy admins) may proceed
+    if (user.adminRole !== null && user.adminRole !== "super_admin") {
+      res.status(403).json({ error: "Super admin role required for this action" });
+      return;
+    }
+    res.locals["userId"] = userId;
+    res.locals["adminRole"] = user.adminRole ?? "super_admin";
+    next();
+  } catch {
+    res.status(500).json({ error: "Authorization check failed" });
+  }
+}
+
+/**
+ * Middleware factory — restrict a route to one or more admin roles.
+ * Admins with no adminRole (legacy/base admins) are treated as super_admin.
+ */
+export function requireAdminRole(...roles: string[]) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const userId = await resolveUserId(req);
+    if (!userId) {
+      res.status(403).json({ error: "Admin access required" });
+      return;
+    }
+    try {
+      const [user] = await db
+        .select({ role: usersTable.role, adminRole: usersTable.adminRole, isBanned: usersTable.isBanned })
+        .from(usersTable)
+        .where(eq(usersTable.id, userId));
+
+      if (!user || user.role !== "admin") {
+        res.status(403).json({ error: "Admin access required" });
+        return;
+      }
+      if (user.isBanned) {
+        res.status(403).json({ error: "Account is suspended" });
+        return;
+      }
+      const effective = user.adminRole ?? "super_admin";
+      if (!roles.includes(effective)) {
+        res.status(403).json({ error: `One of these roles required: ${roles.join(", ")}` });
+        return;
+      }
+      res.locals["userId"] = userId;
+      res.locals["adminRole"] = effective;
+      next();
+    } catch {
+      res.status(500).json({ error: "Authorization check failed" });
+    }
+  };
 }

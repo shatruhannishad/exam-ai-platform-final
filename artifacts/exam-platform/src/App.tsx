@@ -28,6 +28,9 @@ import AdminPricing from "@/pages/admin-pricing";
 import AdminBulkImport from "@/pages/admin-bulk-import";
 import AdminPurchasesPage from "@/pages/admin-purchases";
 import AdminCoupons from "@/pages/admin-coupons";
+import AdminUsers from "@/pages/admin-users";
+import AdminBanners from "@/pages/admin-banners";
+import AdminTickets from "@/pages/admin-tickets";
 import SubscriptionPage from "@/pages/subscription";
 import ExamDetail from "@/pages/exam-detail";
 import CategoryPage from "@/pages/category";
@@ -102,6 +105,15 @@ function Router() {
       </Route>
       <Route path="/admin/coupons">
         <ProtectedRoute requireAdmin><AdminCoupons /></ProtectedRoute>
+      </Route>
+      <Route path="/admin/users">
+        <ProtectedRoute requireAdmin><AdminUsers /></ProtectedRoute>
+      </Route>
+      <Route path="/admin/banners">
+        <ProtectedRoute requireAdmin><AdminBanners /></ProtectedRoute>
+      </Route>
+      <Route path="/admin/tickets">
+        <ProtectedRoute requireAdmin><AdminTickets /></ProtectedRoute>
       </Route>
 
       <Route component={NotFound} />

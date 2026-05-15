@@ -10,11 +10,15 @@ import {
   ShoppingBag,
   BarChart2,
   ChevronRight,
+  Users,
+  Megaphone,
+  Inbox,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
+  { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/categories", label: "Categories", icon: FolderOpen },
   { href: "/admin/questions", label: "Questions", icon: HelpCircle },
   { href: "/admin/mock-tests", label: "Mock Tests", icon: FileText },
@@ -24,6 +28,8 @@ const links = [
   { href: "/admin/purchases", label: "Purchases", icon: ShoppingBag },
   { href: "/admin/revenue", label: "Revenue", icon: BarChart2 },
   { href: "/admin/coupons", label: "Coupons", icon: Tag },
+  { href: "/admin/banners", label: "Banners", icon: Megaphone },
+  { href: "/admin/tickets", label: "Support", icon: Inbox },
 ];
 
 function NavItem({ href, label, icon: Icon, exact }: (typeof links)[number]) {
@@ -56,7 +62,7 @@ function NavItem({ href, label, icon: Icon, exact }: (typeof links)[number]) {
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-[calc(100vh-64px)]">
-      <aside className="w-60 shrink-0 border-r border-border/50 bg-card/30 backdrop-blur-sm hidden md:flex flex-col pt-6 pb-10 px-3 gap-1">
+      <aside className="w-60 shrink-0 border-r border-border/50 bg-card/30 backdrop-blur-sm hidden md:flex flex-col pt-6 pb-10 px-3 gap-1 overflow-y-auto">
         <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground px-3 mb-3">
           Admin Panel
         </p>

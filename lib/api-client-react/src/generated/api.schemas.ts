@@ -688,6 +688,170 @@ export interface UserProfile {
   createdAt: string;
 }
 
+export interface MonthlyRevenueStat {
+  /** YYYY-MM */
+  month: string;
+  revenue: number;
+  purchases: number;
+}
+
+export interface MonthlyUserGrowthStat {
+  /** YYYY-MM */
+  month: string;
+  newUsers: number;
+  totalUsers: number;
+}
+
+export type ActivityEventType =
+  (typeof ActivityEventType)[keyof typeof ActivityEventType];
+
+export const ActivityEventType = {
+  signup: "signup",
+  test_submitted: "test_submitted",
+  payment_received: "payment_received",
+} as const;
+
+export interface ActivityEvent {
+  id: string;
+  type: ActivityEventType;
+  description: string;
+  /** @nullable */
+  userId?: string | null;
+  /** @nullable */
+  userEmail?: string | null;
+  /** @nullable */
+  amount?: number | null;
+  createdAt: string;
+}
+
+export interface AdminUserSummary {
+  id: string;
+  email: string;
+  displayName: string;
+  /** @nullable */
+  photoURL?: string | null;
+  role: string;
+  /** @nullable */
+  adminRole?: string | null;
+  isPremium: boolean;
+  /** @nullable */
+  premiumPlan?: string | null;
+  /** @nullable */
+  premiumExpiry?: string | null;
+  isBanned: boolean;
+  xp?: number;
+  testsAttempted?: number;
+  createdAt: string;
+  lastLoginAt?: string;
+}
+
+export interface AdminUsersPage {
+  users: AdminUserSummary[];
+  total: number;
+}
+
+export interface AdminUserUpdate {
+  isBanned?: boolean;
+  isPremium?: boolean;
+  /** @nullable */
+  premiumPlan?: string | null;
+  /** @nullable */
+  adminRole?: string | null;
+}
+
+export interface Banner {
+  id: string;
+  title: string;
+  message: string;
+  colour: string;
+  /** @nullable */
+  ctaUrl?: string | null;
+  /** @nullable */
+  ctaLabel?: string | null;
+  /** @nullable */
+  startsAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface BannerInput {
+  title: string;
+  message: string;
+  colour?: string;
+  ctaUrl?: string;
+  ctaLabel?: string;
+  /** @nullable */
+  startsAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+  isActive?: boolean;
+}
+
+export interface BannerUpdate {
+  title?: string;
+  message?: string;
+  colour?: string;
+  /** @nullable */
+  ctaUrl?: string | null;
+  /** @nullable */
+  ctaLabel?: string | null;
+  /** @nullable */
+  startsAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+  isActive?: boolean;
+}
+
+export type SupportTicketStatus =
+  (typeof SupportTicketStatus)[keyof typeof SupportTicketStatus];
+
+export const SupportTicketStatus = {
+  open: "open",
+  resolved: "resolved",
+} as const;
+
+export interface SupportTicket {
+  id: string;
+  userId: string;
+  /** @nullable */
+  userEmail?: string | null;
+  subject: string;
+  message: string;
+  status: SupportTicketStatus;
+  /** @nullable */
+  adminNote?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SupportTicketInput {
+  userId: string;
+  userEmail?: string;
+  subject: string;
+  message: string;
+}
+
+export interface AdminTicketsPage {
+  tickets: SupportTicket[];
+  total: number;
+}
+
+export type AdminTicketUpdateStatus =
+  (typeof AdminTicketUpdateStatus)[keyof typeof AdminTicketUpdateStatus];
+
+export const AdminTicketUpdateStatus = {
+  open: "open",
+  resolved: "resolved",
+} as const;
+
+export interface AdminTicketUpdate {
+  status?: AdminTicketUpdateStatus;
+  /** @nullable */
+  adminNote?: string | null;
+}
+
 export type GetLeaderboardParams = {
   limit?: number;
   /**
@@ -793,4 +957,34 @@ export type GetAllPurchasesParams = {
    * @nullable
    */
   status?: string | null;
+};
+
+export type ListAdminUsersParams = {
+  /**
+   * @nullable
+   */
+  search?: string | null;
+  limit?: number;
+  offset?: number;
+  /**
+   * @nullable
+   */
+  role?: string | null;
+  /**
+   * @nullable
+   */
+  isPremium?: boolean | null;
+  /**
+   * @nullable
+   */
+  isBanned?: boolean | null;
+};
+
+export type ListAdminTicketsParams = {
+  /**
+   * @nullable
+   */
+  status?: string | null;
+  limit?: number;
+  offset?: number;
 };

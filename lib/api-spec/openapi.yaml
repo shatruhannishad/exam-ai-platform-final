@@ -1162,6 +1162,279 @@ paths:
         "404":
           description: Not found
 
+  /admin/monthly-revenue:
+    get:
+      operationId: getAdminMonthlyRevenue
+      tags: [admin]
+      summary: Get month-by-month revenue totals (admin only)
+      responses:
+        "200":
+          description: Monthly revenue data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyRevenueStat"
+
+  /admin/user-growth:
+    get:
+      operationId: getAdminUserGrowth
+      tags: [admin]
+      summary: Get new user counts per month (admin only)
+      responses:
+        "200":
+          description: Monthly user growth data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyUserGrowthStat"
+
+  /admin/activity:
+    get:
+      operationId: getAdminActivity
+      tags: [admin]
+      summary: Get 20 most recent platform events (admin only)
+      responses:
+        "200":
+          description: Recent activity events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEvent"
+
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: List all users with search/filter (admin only)
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: role
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: isPremium
+          in: query
+          schema:
+            type: ["boolean", "null"]
+        - name: isBanned
+          in: query
+          schema:
+            type: ["boolean", "null"]
+      responses:
+        "200":
+          description: Paginated user list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUsersPage"
+
+  /admin/users/{id}:
+    patch:
+      operationId: updateAdminUser
+      tags: [admin]
+      summary: Update user ban/premium/role (super_admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserSummary"
+        "404":
+          description: Not found
+
+  /admin/banners:
+    get:
+      operationId: listBanners
+      tags: [admin]
+      summary: List all banners (admin only)
+      responses:
+        "200":
+          description: Banner list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Banner"
+    post:
+      operationId: createBanner
+      tags: [admin]
+      summary: Create a new banner (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BannerInput"
+      responses:
+        "201":
+          description: Created banner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Banner"
+
+  /admin/banners/{id}:
+    patch:
+      operationId: updateBanner
+      tags: [admin]
+      summary: Update a banner (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BannerUpdate"
+      responses:
+        "200":
+          description: Updated banner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Banner"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteBanner
+      tags: [admin]
+      summary: Delete a banner (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /banners/active:
+    get:
+      operationId: getActiveBanners
+      tags: [admin]
+      summary: Get currently active banners (public)
+      responses:
+        "200":
+          description: Active banners
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Banner"
+
+  /support/tickets:
+    post:
+      operationId: createSupportTicket
+      tags: [admin]
+      summary: Submit a support ticket (user-facing)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportTicketInput"
+      responses:
+        "201":
+          description: Ticket created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportTicket"
+
+  /admin/tickets:
+    get:
+      operationId: listAdminTickets
+      tags: [admin]
+      summary: List all support tickets (admin only)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Paginated ticket list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTicketsPage"
+
+  /admin/tickets/{id}:
+    patch:
+      operationId: updateAdminTicket
+      tags: [admin]
+      summary: Update a ticket status or add admin note (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminTicketUpdate"
+      responses:
+        "200":
+          description: Updated ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportTicket"
+        "404":
+          description: Not found
+
 components:
   schemas:
     HealthStatus:
@@ -2385,3 +2658,226 @@ components:
           type: integer
         createdAt:
           type: string
+
+    MonthlyRevenueStat:
+      type: object
+      required: [month, revenue, purchases]
+      properties:
+        month:
+          type: string
+          description: "YYYY-MM"
+        revenue:
+          type: integer
+        purchases:
+          type: integer
+
+    MonthlyUserGrowthStat:
+      type: object
+      required: [month, newUsers, totalUsers]
+      properties:
+        month:
+          type: string
+          description: "YYYY-MM"
+        newUsers:
+          type: integer
+        totalUsers:
+          type: integer
+
+    ActivityEvent:
+      type: object
+      required: [id, type, description, createdAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [signup, test_submitted, payment_received]
+        description:
+          type: string
+        userId:
+          type: ["string", "null"]
+        userEmail:
+          type: ["string", "null"]
+        amount:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    AdminUserSummary:
+      type: object
+      required: [id, email, displayName, role, isPremium, isBanned, createdAt]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        displayName:
+          type: string
+        photoURL:
+          type: ["string", "null"]
+        role:
+          type: string
+        adminRole:
+          type: ["string", "null"]
+        isPremium:
+          type: boolean
+        premiumPlan:
+          type: ["string", "null"]
+        premiumExpiry:
+          type: ["string", "null"]
+        isBanned:
+          type: boolean
+        xp:
+          type: integer
+        testsAttempted:
+          type: integer
+        createdAt:
+          type: string
+        lastLoginAt:
+          type: string
+
+    AdminUsersPage:
+      type: object
+      required: [users, total]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUserSummary"
+        total:
+          type: integer
+
+    AdminUserUpdate:
+      type: object
+      properties:
+        isBanned:
+          type: boolean
+        isPremium:
+          type: boolean
+        premiumPlan:
+          type: ["string", "null"]
+        adminRole:
+          type: ["string", "null"]
+
+    Banner:
+      type: object
+      required: [id, title, message, colour, isActive, createdAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        colour:
+          type: string
+        ctaUrl:
+          type: ["string", "null"]
+        ctaLabel:
+          type: ["string", "null"]
+        startsAt:
+          type: ["string", "null"]
+        endsAt:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    BannerInput:
+      type: object
+      required: [title, message]
+      properties:
+        title:
+          type: string
+        message:
+          type: string
+        colour:
+          type: string
+        ctaUrl:
+          type: string
+        ctaLabel:
+          type: string
+        startsAt:
+          type: ["string", "null"]
+        endsAt:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+
+    BannerUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        message:
+          type: string
+        colour:
+          type: string
+        ctaUrl:
+          type: ["string", "null"]
+        ctaLabel:
+          type: ["string", "null"]
+        startsAt:
+          type: ["string", "null"]
+        endsAt:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+
+    SupportTicket:
+      type: object
+      required: [id, userId, subject, message, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        userEmail:
+          type: ["string", "null"]
+        subject:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+          enum: [open, resolved]
+        adminNote:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    SupportTicketInput:
+      type: object
+      required: [userId, subject, message]
+      properties:
+        userId:
+          type: string
+        userEmail:
+          type: string
+        subject:
+          type: string
+        message:
+          type: string
+
+    AdminTicketsPage:
+      type: object
+      required: [tickets, total]
+      properties:
+        tickets:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportTicket"
+        total:
+          type: integer
+
+    AdminTicketUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [open, resolved]
+        adminNote:
+          type: ["string", "null"]
