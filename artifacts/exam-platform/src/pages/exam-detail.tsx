@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ChevronRight, Clock, FileText, Lock, Activity,
-  Dumbbell, ArrowRight, BookOpen, Archive, Download, Search, X,
+  Dumbbell, ArrowRight, BookOpen, Archive, Download, Search, X, BarChart2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { CategoryIcon } from "@/lib/icon-map";
@@ -33,6 +33,68 @@ const DIFF_COLORS: Record<string, string> = {
   medium: "border-blue-500/30 text-blue-500 bg-blue-500/10",
   easy: "border-emerald-500/30 text-emerald-500 bg-emerald-500/10",
 };
+
+// ─── Difficulty Breakdown Bar Chart ─────────────────────────────────────────
+interface DiffStats {
+  total: number;
+  easy: number;
+  medium: number;
+  hard: number;
+}
+
+function DifficultyBreakdown({ stats, loading }: { stats: DiffStats | undefined; loading?: boolean }) {
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-1.5 min-w-[180px]">
+        <Skeleton className="h-3 w-full rounded-full" />
+        <Skeleton className="h-3 w-full rounded-full" />
+        <Skeleton className="h-3 w-full rounded-full" />
+      </div>
+    );
+  }
+  if (!stats || stats.total === 0) return null;
+
+  const pct = (n: number) => Math.round((n / stats.total) * 100);
+
+  const tiers: { label: string; key: keyof Omit<DiffStats, "total">; bar: string; text: string; bg: string }[] = [
+    { label: "Easy", key: "easy",   bar: "bg-emerald-500", text: "text-emerald-400", bg: "bg-emerald-500/10 border-emerald-500/25" },
+    { label: "Med",  key: "medium", bar: "bg-blue-500",    text: "text-blue-400",    bg: "bg-blue-500/10 border-blue-500/25" },
+    { label: "Hard", key: "hard",   bar: "bg-red-500",     text: "text-red-400",     bg: "bg-red-500/10 border-red-500/25" },
+  ];
+
+  return (
+    <div className="flex items-center gap-3 flex-wrap">
+      <span className="w-px h-5 bg-border/50 hidden sm:block" />
+      <div className="flex items-center gap-1.5">
+        <BarChart2 className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Difficulty</span>
+      </div>
+      {/* Badge row */}
+      <div className="flex items-center gap-1.5">
+        {tiers.map(({ label, key, text, bg }) => (
+          <span key={key} className={`border ${bg} ${text} px-2 py-0.5 rounded-md text-xs font-bold tabular-nums`}>
+            {label} {stats[key]}
+          </span>
+        ))}
+      </div>
+      {/* Stacked proportion bar */}
+      <div className="flex h-2 w-28 rounded-full overflow-hidden gap-px shrink-0 hidden sm:flex">
+        {tiers.map(({ key, bar }) => {
+          const p = pct(stats[key]);
+          return p > 0 ? (
+            <div
+              key={key}
+              title={`${tiers.find(t => t.key === key)?.label}: ${stats[key]} (${p}%)`}
+              className={`${bar} transition-all duration-500`}
+              style={{ width: `${p}%` }}
+            />
+          ) : null;
+        })}
+      </div>
+      <span className="text-xs font-semibold text-muted-foreground tabular-nums">{stats.total} total</span>
+    </div>
+  );
+}
 
 /**
  * Explicit tab order for known parent categories.
@@ -418,13 +480,30 @@ export default function ExamDetail() {
     { query: { enabled: !hasSubs && !!slug && directTabType === "papers", queryKey: getGetNotesQueryKey(directNotesParams) } }
   );
 
-  // Difficulty stats for the currently-viewed context
-  const statsSlug = activeSubSlug || slug || "";
-  const statsParams = { category: statsSlug };
-  const { data: diffStats } = useGetCategoryStats(
-    statsParams,
-    { query: { enabled: !!statsSlug, queryKey: getGetCategoryStatsQueryKey(statsParams) } },
+  // Tab-level stats (updates when active tab changes on a parent page with subcategories)
+  const tabStatsEnabled = hasSubs && !!activeSubSlug;
+  const tabStatsParams = { category: activeSubSlug };
+  const { data: tabDiffStats, isLoading: tabStatsLoading } = useGetCategoryStats(
+    tabStatsParams,
+    { query: { enabled: tabStatsEnabled, queryKey: getGetCategoryStatsQueryKey(tabStatsParams) } },
   );
+
+  // Page-level stats (for the page's own category slug — always fetched, used as hero fallback)
+  const pageStatsParams = { category: slug ?? "" };
+  const { data: pageDiffStats, isLoading: pageStatsLoading } = useGetCategoryStats(
+    pageStatsParams,
+    { query: { enabled: !!slug, queryKey: getGetCategoryStatsQueryKey(pageStatsParams) } },
+  );
+
+  // Hero shows: when tabs exist, use tab-level stats once loaded (even if total=0, since a
+  // section legitimately can have zero questions); fall back to page-level only while tab
+  // stats haven't resolved yet or tabs don't exist.
+  const diffStats = hasSubs
+    ? (tabDiffStats !== undefined ? tabDiffStats : pageDiffStats)
+    : pageDiffStats;
+
+  // Loading state driven by the active query source
+  const diffStatsLoading = hasSubs ? tabStatsLoading : pageStatsLoading;
 
   if (!catIsLoading && !category) {
     return (
@@ -495,23 +574,9 @@ export default function ExamDetail() {
               {category.testsCount ?? 0} Mock Tests
             </span>
             <span className="bg-muted/40 px-3 py-1.5 rounded-lg text-sm font-semibold text-muted-foreground">
-              {category.questionsCount ?? 0} Questions
+              {diffStats !== undefined ? diffStats.total : (category.questionsCount ?? 0)} Questions
             </span>
-            {diffStats && diffStats.total > 0 && (
-              <>
-                <span className="w-px h-5 bg-border/50 hidden sm:block" />
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground hidden sm:block">Difficulty:</span>
-                <span className="bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 px-2.5 py-1 rounded-md text-xs font-bold">
-                  Easy {diffStats.easy}
-                </span>
-                <span className="bg-blue-500/10 border border-blue-500/25 text-blue-400 px-2.5 py-1 rounded-md text-xs font-bold">
-                  Med {diffStats.medium}
-                </span>
-                <span className="bg-red-500/10 border border-red-500/25 text-red-400 px-2.5 py-1 rounded-md text-xs font-bold">
-                  Hard {diffStats.hard}
-                </span>
-              </>
-            )}
+            <DifficultyBreakdown stats={diffStats} loading={diffStatsLoading && diffStats === undefined} />
             <Link href={`/practice/${slug}`}>
               <Button size="sm" className="font-bold ml-2" variant="outline">
                 <Dumbbell className="h-3.5 w-3.5 mr-2" /> Start Practice
