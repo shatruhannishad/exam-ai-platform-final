@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq, desc, inArray, sql } from "drizzle-orm";
-import { db, quizResultsTable, mockTestsTable, leaderboardTable, questionsTable } from "@workspace/db";
+import { db, quizResultsTable, mockTestsTable, leaderboardTable, questionsTable, rankSnapshotsTable } from "@workspace/db";
+import { randomUUID } from "crypto";
 import { incrementGoalProgress } from "../services/goalProgress";
 import {
   SubmitResultBody,
@@ -8,8 +9,8 @@ import {
   ListUserResultsQueryParams,
   ListUserResultsResponse,
 } from "@workspace/api-zod";
-import { randomUUID } from "crypto";
 import { checkAndGrantAchievements } from "./achievements";
+import { snapshotUserRank } from "./rankSnapshot";
 import { requireAuth } from "../middlewares/requireAuth";
 import { checkUserPremium } from "../lib/premiumAccess";
 
@@ -135,6 +136,9 @@ router.post("/exams/results", requireAuth, async (req, res): Promise<void> => {
       })
       .where(eq(leaderboardTable.userId, userId));
   }
+
+  // Snapshot rank after leaderboard update (fire-and-forget, errors are non-fatal)
+  snapshotUserRank(userId).catch(() => undefined);
 
   // Auto-increment daily goals (upserts if not yet seeded)
   await incrementGoalProgress(userId, "mock_test");

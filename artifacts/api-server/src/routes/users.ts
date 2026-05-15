@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
-import { eq, sql } from "drizzle-orm";
-import { db, usersTable, leaderboardTable } from "@workspace/db";
+import { eq, sql, desc, and, gte } from "drizzle-orm";
+import { db, usersTable, leaderboardTable, rankSnapshotsTable } from "@workspace/db";
 import { randomUUID } from "crypto";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
@@ -112,6 +113,29 @@ router.get("/users/:userId", async (req, res): Promise<void> => {
     return;
   }
   res.json(profile);
+});
+
+router.get("/users/:userId/rank-history", requireAuth, async (req, res): Promise<void> => {
+  const { userId } = req.params;
+
+  const requestingUserId = res.locals["userId"] as string;
+  if (userId !== requestingUserId) {
+    res.status(403).json({ error: "You can only access your own rank history" });
+    return;
+  }
+
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 30);
+  const cutoffDate = cutoff.toISOString().slice(0, 10);
+
+  const snapshots = await db
+    .select()
+    .from(rankSnapshotsTable)
+    .where(and(eq(rankSnapshotsTable.userId, userId), gte(rankSnapshotsTable.snapshotDate, cutoffDate)))
+    .orderBy(desc(rankSnapshotsTable.snapshotDate))
+    .limit(30);
+
+  res.json(snapshots.reverse());
 });
 
 export default router;

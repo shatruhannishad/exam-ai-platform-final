@@ -556,6 +556,41 @@ paths:
                 $ref: "#/components/schemas/UserProfile"
         "404":
           description: Not found
+  /users/{userId}/rank-history:
+    get:
+      operationId: getUserRankHistory
+      tags: [users]
+      summary: Get rank and XP history snapshots for a user
+      description: Returns daily rank/XP snapshots for the last 30 days. Users can only access their own history.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Rank history snapshots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RankHistoryEntry"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden — can only access your own rank history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /exams/subcategories:
     get:
       operationId: getSubcategories
@@ -3309,3 +3344,18 @@ components:
           type: string
         count:
           type: integer
+
+    RankHistoryEntry:
+      type: object
+      required: [id, userId, rank, xp, snapshotDate]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        rank:
+          type: integer
+        xp:
+          type: integer
+        snapshotDate:
+          type: string

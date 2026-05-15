@@ -625,6 +625,25 @@ export const GetUserResponse = zod.object({
 });
 
 /**
+ * Returns daily rank/XP snapshots for the last 30 days. Users can only access their own history.
+ * @summary Get rank and XP history snapshots for a user
+ */
+export const GetUserRankHistoryParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetUserRankHistoryResponseItem = zod.object({
+  id: zod.string(),
+  userId: zod.string(),
+  rank: zod.number(),
+  xp: zod.number(),
+  snapshotDate: zod.string(),
+});
+export const GetUserRankHistoryResponse = zod.array(
+  GetUserRankHistoryResponseItem,
+);
+
+/**
  * @summary Get subcategories for a parent category
  */
 export const GetSubcategoriesQueryParams = zod.object({

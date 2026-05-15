@@ -991,6 +991,14 @@ export interface ActivityCount {
   count: number;
 }
 
+export interface RankHistoryEntry {
+  id: string;
+  userId: string;
+  rank: number;
+  xp: number;
+  snapshotDate: string;
+}
+
 export type GetLeaderboardParams = {
   limit?: number;
   /**

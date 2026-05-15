@@ -89,6 +89,7 @@ import type {
   QuestionUpdate,
   QuestionsPage,
   QuizResult,
+  RankHistoryEntry,
   RankPrediction,
   ResultInput,
   RevenueStats,
@@ -2292,6 +2293,95 @@ export function useGetUser<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetUserQueryOptions(userId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns daily rank/XP snapshots for the last 30 days. Users can only access their own history.
+ * @summary Get rank and XP history snapshots for a user
+ */
+export const getGetUserRankHistoryUrl = (userId: string) => {
+  return `/api/users/${userId}/rank-history`;
+};
+
+export const getUserRankHistory = async (
+  userId: string,
+  options?: RequestInit,
+): Promise<RankHistoryEntry[]> => {
+  return customFetch<RankHistoryEntry[]>(getGetUserRankHistoryUrl(userId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetUserRankHistoryQueryKey = (userId: string) => {
+  return [`/api/users/${userId}/rank-history`] as const;
+};
+
+export const getGetUserRankHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getUserRankHistory>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserRankHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetUserRankHistoryQueryKey(userId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getUserRankHistory>>
+  > = ({ signal }) => getUserRankHistory(userId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!userId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getUserRankHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetUserRankHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getUserRankHistory>>
+>;
+export type GetUserRankHistoryQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get rank and XP history snapshots for a user
+ */
+
+export function useGetUserRankHistory<
+  TData = Awaited<ReturnType<typeof getUserRankHistory>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserRankHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetUserRankHistoryQueryOptions(userId, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

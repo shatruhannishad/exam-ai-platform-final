@@ -1,6 +1,6 @@
 import { useAuth } from "@/lib/auth-context";
 import { PageMeta } from "@/components/PageMeta";
-import { useGetUserDashboardStats, getGetUserDashboardStatsQueryKey, useGetUserAchievements, getGetUserAchievementsQueryKey } from "@workspace/api-client-react";
+import { useGetUserDashboardStats, getGetUserDashboardStatsQueryKey, useGetUserAchievements, getGetUserAchievementsQueryKey, useGetUserRankHistory, getGetUserRankHistoryQueryKey } from "@workspace/api-client-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +37,10 @@ export default function Dashboard() {
 
   const { data: achievements } = useGetUserAchievements(user?.uid || '', {
     query: { enabled: !!user, queryKey: getGetUserAchievementsQueryKey(user?.uid || '') }
+  });
+
+  const { data: rankHistory } = useGetUserRankHistory(user?.uid || '', {
+    query: { enabled: !!user, queryKey: getGetUserRankHistoryQueryKey(user?.uid || '') }
   });
 
   if (isLoading || !stats) {
@@ -197,6 +201,49 @@ export default function Dashboard() {
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Rank & XP History Chart */}
+          {rankHistory && rankHistory.length >= 2 && (
+            <Card className="glass-card border-border/50 shadow-md" data-testid="card-rank-xp-history">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg uppercase tracking-wider font-bold flex items-center gap-2">
+                  <Trophy className="h-5 w-5 text-amber-500" /> Rank & XP History
+                </CardTitle>
+                <CardDescription className="text-muted-foreground/70 font-medium">
+                  Your rank and XP over the last {rankHistory.length} day{rankHistory.length !== 1 ? 's' : ''}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[260px] w-full mt-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={rankHistory.map((s) => ({
+                        date: new Date(s.snapshotDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }),
+                        rank: s.rank,
+                        xp: s.xp,
+                      }))}
+                      margin={{ top: 8, right: 16, left: -16, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                      <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontWeight: 600 }} dy={8} interval="preserveStartEnd" />
+                      <YAxis yAxisId="xp" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontWeight: 600 }} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+                      <YAxis yAxisId="rank" orientation="right" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontWeight: 600 }} reversed={true} tickFormatter={(v) => `#${v}`} />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', fontWeight: 600, boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.15)' }}
+                        formatter={(value: number, name: string) => [name === 'rank' ? `#${value}` : value.toLocaleString(), name === 'rank' ? 'Rank' : 'XP']}
+                      />
+                      <Legend formatter={(v) => <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'hsl(var(--muted-foreground))' }}>{v === 'xp' ? 'XP' : 'Rank'}</span>} />
+                      <Line yAxisId="xp" type="monotone" dataKey="xp" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ r: 3, fill: 'hsl(var(--primary))', strokeWidth: 0 }} activeDot={{ r: 5 }} name="xp" />
+                      <Line yAxisId="rank" type="monotone" dataKey="rank" stroke="hsl(38 92% 60%)" strokeWidth={2} dot={{ r: 3, fill: 'hsl(38 92% 60%)', strokeWidth: 0 }} activeDot={{ r: 5 }} strokeDasharray="5 3" name="rank" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-semibold mt-3">
+                  Rank axis is inverted — lower number means higher rank
+                </p>
               </CardContent>
             </Card>
           )}
