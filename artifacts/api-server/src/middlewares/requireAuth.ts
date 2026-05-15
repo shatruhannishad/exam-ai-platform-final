@@ -40,6 +40,8 @@ async function verifyFirebaseIdToken(token: string): Promise<string | null> {
  * 2. `Authorization: Bearer <uid>` — accepted as raw UID in non-production environments
  *    (Firebase-agnostic dev / test mode — see replit.md architecture decisions).
  * 3. `x-user-id` header — accepted as raw UID in non-production environments only.
+ * 4. `userId` query parameter — accepted as raw UID in non-production environments only.
+ *    Allows callers to identify themselves without setting headers (e.g. direct API calls).
  *
  * In production, only verified Firebase ID tokens are accepted.
  */
@@ -56,10 +58,13 @@ async function resolveUserId(req: Request): Promise<string | null> {
     return null;
   }
 
-  // x-user-id is a development-only convenience header
+  // x-user-id header and userId query param are development-only conveniences
   if (!isProduction) {
     const xUserId = req.headers["x-user-id"];
     if (typeof xUserId === "string" && xUserId.trim()) return xUserId.trim();
+
+    const qUserId = req.query["userId"];
+    if (typeof qUserId === "string" && qUserId.trim()) return qUserId.trim();
   }
 
   return null;

@@ -1,8 +1,9 @@
 import { Router, type IRouter } from "express";
 import { eq, ilike, and, sql } from "drizzle-orm";
-import { db, notesTable, usersTable, noteProgressTable, noteBookmarksTable } from "@workspace/db";
+import { db, notesTable, noteProgressTable, noteBookmarksTable } from "@workspace/db";
 import { incrementGoalProgress } from "../services/goalProgress";
 import { optionalAuth, requireAuth } from "../middlewares/requireAuth";
+import { checkUserPremium } from "../lib/premiumAccess";
 import {
   GetNotesQueryParams,
   GetNotesResponse,
@@ -62,14 +63,7 @@ router.get("/notes", optionalAuth, async (req, res): Promise<void> => {
     .orderBy(notesTable.createdAt);
 
   const callerId = res.locals["userId"] as string | undefined;
-  let callerIsPremium = false;
-  if (callerId) {
-    const [user] = await db
-      .select({ isPremium: usersTable.isPremium, premiumExpiry: usersTable.premiumExpiry })
-      .from(usersTable)
-      .where(eq(usersTable.id, callerId));
-    callerIsPremium = !!(user?.isPremium && user.premiumExpiry && user.premiumExpiry > new Date());
-  }
+  const callerIsPremium = callerId ? await checkUserPremium(callerId) : false;
 
   const serialized = notes.map((n) => {
     const s = serializeNote(n);

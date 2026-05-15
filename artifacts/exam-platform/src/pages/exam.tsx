@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { motion, AnimatePresence } from "framer-motion";
+import { UpgradePrompt } from "@/components/UpgradePrompt";
 
 export default function Exam() {
   const { id } = useParams<{ id: string }>();
@@ -35,9 +36,13 @@ export default function Exam() {
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const { data: test, isLoading } = useGetMockTest(id || '', {
+  const { data: test, isLoading, error } = useGetMockTest(id || '', {
     query: { enabled: !!id, queryKey: getGetMockTestQueryKey(id || '') }
   });
+
+  const errorStatus = (error as { status?: number } | null)?.status;
+  const isPremiumGate = errorStatus === 403;
+  const isAuthGate = errorStatus === 401;
 
   const submitResult = useSubmitResult();
 
@@ -255,6 +260,27 @@ export default function Exam() {
     const s = seconds % 60;
     return `${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
+
+  if (isAuthGate) {
+    return (
+      <div className="container max-w-screen-2xl py-12 flex items-center justify-center min-h-[60vh]">
+        <div className="w-full max-w-md text-center space-y-4">
+          <p className="text-muted-foreground">You need to sign in to access this test.</p>
+          <a href="/login">
+            <Button className="font-bold">Sign In</Button>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  if (isPremiumGate) {
+    return (
+      <div className="container max-w-screen-2xl py-12 flex items-center justify-center min-h-[60vh]">
+        <UpgradePrompt feature="premium-mock-tests" className="w-full max-w-md" />
+      </div>
+    );
+  }
 
   if (isLoading || !test || !initialized) {
     return (

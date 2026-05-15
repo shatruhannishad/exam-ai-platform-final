@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
 import { eq, sql, and, ilike, inArray } from "drizzle-orm";
-import { db, examCategoriesTable, mockTestsTable, questionsTable, usersTable } from "@workspace/db";
-import { requireAuth, requireAdmin } from "../middlewares/requireAuth";
+import { db, examCategoriesTable, mockTestsTable, questionsTable } from "@workspace/db";
+import { requireAuth, requireAdmin, optionalAuth } from "../middlewares/requireAuth";
+import { checkUserPremium } from "../lib/premiumAccess";
 import {
   GetMockTestsQueryParams,
   GetMockTestsResponse,
@@ -136,7 +137,7 @@ router.get("/exams/practice", async (req, res): Promise<void> => {
   res.json(GetPracticeQuestionsResponse.parse(rows.map(parseQuestion)));
 });
 
-router.get("/exams/mock-tests", async (req, res): Promise<void> => {
+router.get("/exams/mock-tests", optionalAuth, async (req, res): Promise<void> => {
   const parsed = GetMockTestsQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -144,6 +145,21 @@ router.get("/exams/mock-tests", async (req, res): Promise<void> => {
   }
 
   const { category, search, isPremium, limit } = parsed.data;
+
+  // If the caller is explicitly filtering for premium-only tests, enforce access
+  const callerId = res.locals["userId"] as string | undefined;
+  if (isPremium === true) {
+    if (!callerId) {
+      res.status(403).json({ error: "Authentication required to browse premium tests" });
+      return;
+    }
+    const isActivePremium = await checkUserPremium(callerId);
+    if (!isActivePremium) {
+      res.status(403).json({ error: "Premium subscription required to browse premium tests" });
+      return;
+    }
+  }
+
   const conditions = [];
   if (category) conditions.push(eq(mockTestsTable.category, category));
   if (search) conditions.push(ilike(mockTestsTable.title, `%${search}%`));
@@ -159,7 +175,7 @@ router.get("/exams/mock-tests", async (req, res): Promise<void> => {
   res.json(GetMockTestsResponse.parse(rows));
 });
 
-router.get("/exams/mock-tests/:id", requireAuth, async (req, res): Promise<void> => {
+router.get("/exams/mock-tests/:id", optionalAuth, async (req, res): Promise<void> => {
   const params = GetMockTestParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -173,12 +189,12 @@ router.get("/exams/mock-tests/:id", requireAuth, async (req, res): Promise<void>
   }
 
   if (test.isPremium) {
-    const userId = res.locals["userId"] as string;
-    const [user] = await db
-      .select({ isPremium: usersTable.isPremium, premiumExpiry: usersTable.premiumExpiry })
-      .from(usersTable)
-      .where(eq(usersTable.id, userId));
-    const isActivePremium = user?.isPremium && user.premiumExpiry && user.premiumExpiry > new Date();
+    const userId = res.locals["userId"] as string | undefined;
+    if (!userId) {
+      res.status(401).json({ error: "Authentication required to access this test" });
+      return;
+    }
+    const isActivePremium = await checkUserPremium(userId);
     if (!isActivePremium) {
       res.status(403).json({ error: "Premium subscription required to access this test" });
       return;
