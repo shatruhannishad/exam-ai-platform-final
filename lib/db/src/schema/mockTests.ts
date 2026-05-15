@@ -19,6 +19,8 @@ export const mockTestsTable = pgTable("mock_tests", {
   isActive: boolean("is_active").notNull().default(true),
   isDraft: boolean("is_draft").notNull().default(false),
   isFeatured: boolean("is_featured").notNull().default(false),
+  instructions: text("instructions"),
+  createdBy: text("created_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

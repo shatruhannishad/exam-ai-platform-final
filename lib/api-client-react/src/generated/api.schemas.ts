@@ -94,6 +94,8 @@ export interface MockTest {
   isActive?: boolean;
   isDraft?: boolean;
   isFeatured?: boolean;
+  /** @nullable */
+  instructions?: string | null;
 }
 
 export interface Question {
@@ -107,6 +109,13 @@ export interface Question {
   category: string;
   difficulty: string;
   tags?: string[];
+  /** @nullable */
+  topic?: string | null;
+  language?: string;
+  marks?: number;
+  negativeMarks?: number;
+  isPremium?: boolean;
+  publishStatus?: string;
 }
 
 export interface MockTestDetail {
@@ -130,6 +139,12 @@ export interface QuestionInput {
   category: string;
   difficulty: string;
   tags?: string[];
+  topic?: string;
+  language?: string;
+  marks?: number;
+  negativeMarks?: number;
+  isPremium?: boolean;
+  publishStatus?: string;
 }
 
 export interface QuestionUpdate {
@@ -137,7 +152,16 @@ export interface QuestionUpdate {
   options?: string[];
   correctAnswer?: number;
   explanation?: string;
+  subject?: string;
+  category?: string;
   difficulty?: string;
+  tags?: string[];
+  topic?: string;
+  language?: string;
+  marks?: number;
+  negativeMarks?: number;
+  isPremium?: boolean;
+  publishStatus?: string;
 }
 
 export interface QuestionsPage {
@@ -243,6 +267,7 @@ export interface MockTestInput {
   isActive?: boolean;
   isDraft?: boolean;
   isFeatured?: boolean;
+  instructions?: string;
 }
 
 export interface MockTestUpdate {
@@ -258,6 +283,7 @@ export interface MockTestUpdate {
   isActive?: boolean;
   isDraft?: boolean;
   isFeatured?: boolean;
+  instructions?: string;
 }
 
 export interface BulkQuestionsInput {
@@ -269,6 +295,14 @@ export interface BulkImportResult {
   failed: number;
   total: number;
   errors?: string[];
+}
+
+export interface BulkDeleteQuestionsInput {
+  ids: string[];
+}
+
+export interface BulkDeleteQuestionsResult {
+  deleted: number;
 }
 
 export interface DayRevenue {
@@ -394,6 +428,109 @@ export interface UserDashboardStats {
   aiRecommendations?: string[];
 }
 
+export interface SubscribeInput {
+  userId: string;
+  planId: string;
+  /** @nullable */
+  couponCode?: string | null;
+}
+
+export interface SubscriptionOrder {
+  subscriptionId: string;
+  orderId: string;
+  amount: number;
+  currency: string;
+  keyId?: string;
+}
+
+export interface VerifySubscriptionInput {
+  userId: string;
+  subscriptionId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}
+
+export interface SubscriptionVerifyResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface ValidateCouponInput {
+  code: string;
+}
+
+export interface CouponValidation {
+  valid: boolean;
+  discountPercent: number;
+  code: string;
+  /** @nullable */
+  message?: string | null;
+}
+
+export interface ActivateTrialInput {
+  userId: string;
+}
+
+export interface ActivateTrialResponse {
+  success: boolean;
+  message: string;
+}
+
+export type SubscriptionRecordType =
+  (typeof SubscriptionRecordType)[keyof typeof SubscriptionRecordType];
+
+export const SubscriptionRecordType = {
+  subscription: "subscription",
+  pdf: "pdf",
+} as const;
+
+export interface SubscriptionRecord {
+  id: string;
+  type: SubscriptionRecordType;
+  /** @nullable */
+  planId?: string | null;
+  planName: string;
+  amount: number;
+  discountPercent: number;
+  /** @nullable */
+  couponCode?: string | null;
+  /** @nullable */
+  razorpayPaymentId?: string | null;
+  status: string;
+  startsAt: string;
+  /** @nullable */
+  expiresAt?: string | null;
+  createdAt: string;
+  /** @nullable */
+  noteId?: string | null;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  discountPercent: number;
+  maxUses: number;
+  usedCount: number;
+  /** @nullable */
+  expiresAt?: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface CouponInput {
+  code: string;
+  discountPercent: number;
+  maxUses: number;
+  /** @nullable */
+  expiresAt?: string | null;
+}
+
+export interface CouponUpdate {
+  isActive?: boolean;
+  maxUses?: number;
+}
+
 export interface UserSyncInput {
   uid: string;
   email: string;
@@ -510,100 +647,3 @@ export type GetAllPurchasesParams = {
    */
   status?: string | null;
 };
-
-export interface SubscribeInput {
-  planId: string;
-  userId: string;
-  couponCode?: string;
-}
-
-export interface SubscriptionOrder {
-  orderId: string;
-  amount: number;
-  currency: string;
-  keyId: string;
-  planId: string;
-  subscriptionId: string;
-  discountPercent?: number;
-  originalAmount?: number;
-}
-
-export interface VerifySubscriptionInput {
-  razorpayOrderId: string;
-  razorpayPaymentId: string;
-  razorpaySignature: string;
-  subscriptionId: string;
-  userId: string;
-}
-
-export interface SubscriptionVerifyResponse {
-  success: boolean;
-  premiumExpiry: string;
-  premiumPlan: string;
-  message?: string;
-}
-
-export interface ValidateCouponInput {
-  code: string;
-}
-
-export interface CouponValidation {
-  valid: boolean;
-  discountPercent: number;
-  code?: string;
-  message?: string;
-}
-
-export interface ActivateTrialInput {
-  userId: string;
-}
-
-export interface ActivateTrialResponse {
-  success: boolean;
-  premiumExpiry: string;
-  message?: string;
-}
-
-export interface SubscriptionRecord {
-  id: string;
-  planId: string;
-  planName: string;
-  amount: number;
-  discountPercent?: number;
-  /** @nullable */
-  couponCode?: string | null;
-  /** @nullable */
-  razorpayPaymentId?: string | null;
-  status: string;
-  startsAt: string;
-  /** @nullable */
-  expiresAt?: string | null;
-  createdAt: string;
-}
-
-export interface Coupon {
-  id: string;
-  code: string;
-  discountPercent: number;
-  maxUses: number;
-  usedCount: number;
-  /** @nullable */
-  expiresAt?: string | null;
-  isActive: boolean;
-  createdAt: string;
-}
-
-export interface CouponInput {
-  code: string;
-  discountPercent: number;
-  maxUses?: number;
-  /** @nullable */
-  expiresAt?: string | null;
-}
-
-export interface CouponUpdate {
-  isActive?: boolean;
-  maxUses?: number;
-  /** @nullable */
-  expiresAt?: string | null;
-}

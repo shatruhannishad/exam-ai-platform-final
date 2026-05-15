@@ -20,6 +20,8 @@ import type {
   ActivateTrialInput,
   ActivateTrialResponse,
   AdminPurchasesPage,
+  BulkDeleteQuestionsInput,
+  BulkDeleteQuestionsResult,
   BulkImportResult,
   BulkQuestionsInput,
   CategoryInput,
@@ -2787,6 +2789,93 @@ export const useBulkImportQuestions = <
   TContext
 > => {
   return useMutation(getBulkImportQuestionsMutationOptions(options));
+};
+
+/**
+ * @summary Bulk delete questions by ID array (admin only)
+ */
+export const getBulkDeleteQuestionsUrl = () => {
+  return `/api/exams/questions/bulk`;
+};
+
+export const bulkDeleteQuestions = async (
+  bulkDeleteQuestionsInput: BulkDeleteQuestionsInput,
+  options?: RequestInit,
+): Promise<BulkDeleteQuestionsResult> => {
+  return customFetch<BulkDeleteQuestionsResult>(getBulkDeleteQuestionsUrl(), {
+    ...options,
+    method: "DELETE",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(bulkDeleteQuestionsInput),
+  });
+};
+
+export const getBulkDeleteQuestionsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkDeleteQuestions>>,
+    TError,
+    { data: BodyType<BulkDeleteQuestionsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkDeleteQuestions>>,
+  TError,
+  { data: BodyType<BulkDeleteQuestionsInput> },
+  TContext
+> => {
+  const mutationKey = ["bulkDeleteQuestions"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkDeleteQuestions>>,
+    { data: BodyType<BulkDeleteQuestionsInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bulkDeleteQuestions(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkDeleteQuestionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkDeleteQuestions>>
+>;
+export type BulkDeleteQuestionsMutationBody =
+  BodyType<BulkDeleteQuestionsInput>;
+export type BulkDeleteQuestionsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Bulk delete questions by ID array (admin only)
+ */
+export const useBulkDeleteQuestions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkDeleteQuestions>>,
+    TError,
+    { data: BodyType<BulkDeleteQuestionsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof bulkDeleteQuestions>>,
+  TError,
+  { data: BodyType<BulkDeleteQuestionsInput> },
+  TContext
+> => {
+  return useMutation(getBulkDeleteQuestionsMutationOptions(options));
 };
 
 /**

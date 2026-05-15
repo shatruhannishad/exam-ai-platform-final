@@ -650,6 +650,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BulkImportResult"
+    delete:
+      operationId: bulkDeleteQuestions
+      tags: [admin]
+      summary: Bulk delete questions by ID array (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkDeleteQuestionsInput"
+      responses:
+        "200":
+          description: Count of deleted questions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkDeleteQuestionsResult"
 
   /admin/revenue:
     get:
@@ -1060,6 +1077,8 @@ components:
           type: boolean
         isFeatured:
           type: boolean
+        instructions:
+          type: ["string", "null"]
 
     MockTestDetail:
       type: object
@@ -1112,6 +1131,18 @@ components:
           type: array
           items:
             type: string
+        topic:
+          type: ["string", "null"]
+        language:
+          type: string
+        marks:
+          type: integer
+        negativeMarks:
+          type: number
+        isPremium:
+          type: boolean
+        publishStatus:
+          type: string
 
     QuestionInput:
       type: object
@@ -1137,6 +1168,18 @@ components:
           type: array
           items:
             type: string
+        topic:
+          type: string
+        language:
+          type: string
+        marks:
+          type: integer
+        negativeMarks:
+          type: number
+        isPremium:
+          type: boolean
+        publishStatus:
+          type: string
 
     QuestionUpdate:
       type: object
@@ -1151,7 +1194,27 @@ components:
           type: integer
         explanation:
           type: string
+        subject:
+          type: string
+        category:
+          type: string
         difficulty:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        topic:
+          type: string
+        language:
+          type: string
+        marks:
+          type: integer
+        negativeMarks:
+          type: number
+        isPremium:
+          type: boolean
+        publishStatus:
           type: string
 
     QuestionsPage:
@@ -1346,6 +1409,8 @@ components:
           type: boolean
         isFeatured:
           type: boolean
+        instructions:
+          type: string
 
     MockTestUpdate:
       type: object
@@ -1376,6 +1441,8 @@ components:
           type: boolean
         isFeatured:
           type: boolean
+        instructions:
+          type: string
 
     BulkQuestionsInput:
       type: object
@@ -1400,6 +1467,22 @@ components:
           type: array
           items:
             type: string
+
+    BulkDeleteQuestionsInput:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+
+    BulkDeleteQuestionsResult:
+      type: object
+      required: [deleted]
+      properties:
+        deleted:
+          type: integer
 
     RevenueStats:
       type: object

@@ -163,6 +163,7 @@ export const GetMockTestsResponseItem = zod.object({
   isActive: zod.boolean().optional(),
   isDraft: zod.boolean().optional(),
   isFeatured: zod.boolean().optional(),
+  instructions: zod.string().nullish(),
 });
 export const GetMockTestsResponse = zod.array(GetMockTestsResponseItem);
 
@@ -182,6 +183,7 @@ export const CreateMockTestBody = zod.object({
   isActive: zod.boolean().optional(),
   isDraft: zod.boolean().optional(),
   isFeatured: zod.boolean().optional(),
+  instructions: zod.string().optional(),
 });
 
 /**
@@ -211,6 +213,12 @@ export const GetMockTestResponse = zod.object({
       category: zod.string(),
       difficulty: zod.string(),
       tags: zod.array(zod.string()).optional(),
+      topic: zod.string().nullish(),
+      language: zod.string().optional(),
+      marks: zod.number().optional(),
+      negativeMarks: zod.number().optional(),
+      isPremium: zod.boolean().optional(),
+      publishStatus: zod.string().optional(),
     }),
   ),
 });
@@ -235,6 +243,7 @@ export const UpdateMockTestBody = zod.object({
   isActive: zod.boolean().optional(),
   isDraft: zod.boolean().optional(),
   isFeatured: zod.boolean().optional(),
+  instructions: zod.string().optional(),
 });
 
 export const UpdateMockTestResponse = zod.object({
@@ -252,6 +261,7 @@ export const UpdateMockTestResponse = zod.object({
   isActive: zod.boolean().optional(),
   isDraft: zod.boolean().optional(),
   isFeatured: zod.boolean().optional(),
+  instructions: zod.string().nullish(),
 });
 
 /**
@@ -287,6 +297,12 @@ export const ListQuestionsResponse = zod.object({
       category: zod.string(),
       difficulty: zod.string(),
       tags: zod.array(zod.string()).optional(),
+      topic: zod.string().nullish(),
+      language: zod.string().optional(),
+      marks: zod.number().optional(),
+      negativeMarks: zod.number().optional(),
+      isPremium: zod.boolean().optional(),
+      publishStatus: zod.string().optional(),
     }),
   ),
   total: zod.number(),
@@ -306,6 +322,12 @@ export const CreateQuestionBody = zod.object({
   category: zod.string(),
   difficulty: zod.string(),
   tags: zod.array(zod.string()).optional(),
+  topic: zod.string().optional(),
+  language: zod.string().optional(),
+  marks: zod.number().optional(),
+  negativeMarks: zod.number().optional(),
+  isPremium: zod.boolean().optional(),
+  publishStatus: zod.string().optional(),
 });
 
 /**
@@ -325,6 +347,12 @@ export const GetQuestionResponse = zod.object({
   category: zod.string(),
   difficulty: zod.string(),
   tags: zod.array(zod.string()).optional(),
+  topic: zod.string().nullish(),
+  language: zod.string().optional(),
+  marks: zod.number().optional(),
+  negativeMarks: zod.number().optional(),
+  isPremium: zod.boolean().optional(),
+  publishStatus: zod.string().optional(),
 });
 
 /**
@@ -339,7 +367,16 @@ export const UpdateQuestionBody = zod.object({
   options: zod.array(zod.string()).optional(),
   correctAnswer: zod.number().optional(),
   explanation: zod.string().optional(),
+  subject: zod.string().optional(),
+  category: zod.string().optional(),
   difficulty: zod.string().optional(),
+  tags: zod.array(zod.string()).optional(),
+  topic: zod.string().optional(),
+  language: zod.string().optional(),
+  marks: zod.number().optional(),
+  negativeMarks: zod.number().optional(),
+  isPremium: zod.boolean().optional(),
+  publishStatus: zod.string().optional(),
 });
 
 export const UpdateQuestionResponse = zod.object({
@@ -352,6 +389,12 @@ export const UpdateQuestionResponse = zod.object({
   category: zod.string(),
   difficulty: zod.string(),
   tags: zod.array(zod.string()).optional(),
+  topic: zod.string().nullish(),
+  language: zod.string().optional(),
+  marks: zod.number().optional(),
+  negativeMarks: zod.number().optional(),
+  isPremium: zod.boolean().optional(),
+  publishStatus: zod.string().optional(),
 });
 
 /**
@@ -430,6 +473,8 @@ export const SyncUserResponse = zod.object({
   role: zod.string(),
   isPremium: zod.boolean(),
   premiumPlan: zod.string().nullish(),
+  premiumExpiry: zod.string().nullish(),
+  trialUsed: zod.boolean().optional(),
   xp: zod.number(),
   streak: zod.number(),
   rank: zod.number(),
@@ -451,6 +496,8 @@ export const GetUserResponse = zod.object({
   role: zod.string(),
   isPremium: zod.boolean(),
   premiumPlan: zod.string().nullish(),
+  premiumExpiry: zod.string().nullish(),
+  trialUsed: zod.boolean().optional(),
   xp: zod.number(),
   streak: zod.number(),
   rank: zod.number(),
@@ -502,6 +549,12 @@ export const GetPracticeQuestionsResponseItem = zod.object({
   category: zod.string(),
   difficulty: zod.string(),
   tags: zod.array(zod.string()).optional(),
+  topic: zod.string().nullish(),
+  language: zod.string().optional(),
+  marks: zod.number().optional(),
+  negativeMarks: zod.number().optional(),
+  isPremium: zod.boolean().optional(),
+  publishStatus: zod.string().optional(),
 });
 export const GetPracticeQuestionsResponse = zod.array(
   GetPracticeQuestionsResponseItem,
@@ -678,6 +731,12 @@ export const BulkImportQuestionsBody = zod.object({
       category: zod.string(),
       difficulty: zod.string(),
       tags: zod.array(zod.string()).optional(),
+      topic: zod.string().optional(),
+      language: zod.string().optional(),
+      marks: zod.number().optional(),
+      negativeMarks: zod.number().optional(),
+      isPremium: zod.boolean().optional(),
+      publishStatus: zod.string().optional(),
     }),
   ),
 });
@@ -687,6 +746,17 @@ export const BulkImportQuestionsResponse = zod.object({
   failed: zod.number(),
   total: zod.number(),
   errors: zod.array(zod.string()).optional(),
+});
+
+/**
+ * @summary Bulk delete questions by ID array (admin only)
+ */
+export const BulkDeleteQuestionsBody = zod.object({
+  ids: zod.array(zod.string()),
+});
+
+export const BulkDeleteQuestionsResponse = zod.object({
+  deleted: zod.number(),
 });
 
 /**
@@ -853,15 +923,15 @@ export const GetUserDashboardStatsResponse = zod.object({
 });
 
 /**
- * @summary Subscription and coupon schemas (manually maintained — codegen OOMs)
+ * @summary Create Razorpay order for a subscription plan
  */
-export const SubscribeInput = zod.object({
+export const CreateSubscriptionOrderBody = zod.object({
   userId: zod.string(),
   planId: zod.string(),
   couponCode: zod.string().nullish(),
 });
 
-export const SubscriptionOrder = zod.object({
+export const CreateSubscriptionOrderResponse = zod.object({
   subscriptionId: zod.string(),
   orderId: zod.string(),
   amount: zod.number(),
@@ -869,7 +939,10 @@ export const SubscriptionOrder = zod.object({
   keyId: zod.string().optional(),
 });
 
-export const VerifySubscriptionInput = zod.object({
+/**
+ * @summary Verify Razorpay subscription payment and activate plan
+ */
+export const VerifySubscriptionPaymentBody = zod.object({
   userId: zod.string(),
   subscriptionId: zod.string(),
   razorpayOrderId: zod.string(),
@@ -877,25 +950,29 @@ export const VerifySubscriptionInput = zod.object({
   razorpaySignature: zod.string(),
 });
 
-export const SubscriptionVerifyResponse = zod.object({
+export const VerifySubscriptionPaymentResponse = zod.object({
   success: zod.boolean(),
   message: zod.string(),
-  premiumExpiry: zod.string().optional(),
-  premiumPlan: zod.string().optional(),
 });
 
-export const ValidateCouponInput = zod.object({
+/**
+ * @summary Validate a coupon code and return the discount
+ */
+export const ValidateCouponBody = zod.object({
   code: zod.string(),
 });
 
-export const CouponValidation = zod.object({
+export const ValidateCouponResponse = zod.object({
   valid: zod.boolean(),
   discountPercent: zod.number(),
   code: zod.string(),
   message: zod.string().nullish(),
 });
 
-export const ActivateTrialInput = zod.object({
+/**
+ * @summary Activate a 7-day free trial for the user (once per account)
+ */
+export const ActivateTrialBody = zod.object({
   userId: zod.string(),
 });
 
@@ -904,7 +981,14 @@ export const ActivateTrialResponse = zod.object({
   message: zod.string(),
 });
 
-export const SubscriptionRecord = zod.object({
+/**
+ * @summary Get subscription history for a user
+ */
+export const GetUserSubscriptionsParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetUserSubscriptionsResponseItem = zod.object({
   id: zod.string(),
   type: zod.enum(["subscription", "pdf"]),
   planId: zod.string().nullish(),
@@ -919,10 +1003,14 @@ export const SubscriptionRecord = zod.object({
   createdAt: zod.string(),
   noteId: zod.string().nullish(),
 });
+export const GetUserSubscriptionsResponse = zod.array(
+  GetUserSubscriptionsResponseItem,
+);
 
-export const GetUserSubscriptionsResponse = zod.array(SubscriptionRecord);
-
-export const Coupon = zod.object({
+/**
+ * @summary List all coupon codes (admin only)
+ */
+export const ListCouponsResponseItem = zod.object({
   id: zod.string(),
   code: zod.string(),
   discountPercent: zod.number(),
@@ -932,17 +1020,37 @@ export const Coupon = zod.object({
   isActive: zod.boolean(),
   createdAt: zod.string(),
 });
+export const ListCouponsResponse = zod.array(ListCouponsResponseItem);
 
-export const ListCouponsResponse = zod.array(Coupon);
-
-export const CouponInput = zod.object({
+/**
+ * @summary Create a new coupon code (admin only)
+ */
+export const CreateCouponBody = zod.object({
   code: zod.string(),
   discountPercent: zod.number(),
   maxUses: zod.number(),
   expiresAt: zod.string().nullish(),
 });
 
-export const CouponUpdate = zod.object({
+/**
+ * @summary Update a coupon (admin only)
+ */
+export const UpdateCouponParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateCouponBody = zod.object({
   isActive: zod.boolean().optional(),
   maxUses: zod.number().optional(),
+});
+
+export const UpdateCouponResponse = zod.object({
+  id: zod.string(),
+  code: zod.string(),
+  discountPercent: zod.number(),
+  maxUses: zod.number(),
+  usedCount: zod.number(),
+  expiresAt: zod.string().nullish(),
+  isActive: zod.boolean(),
+  createdAt: zod.string(),
 });
