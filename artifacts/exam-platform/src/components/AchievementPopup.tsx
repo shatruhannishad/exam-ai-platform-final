@@ -96,8 +96,11 @@ function useCountUp(target: number, duration = 1200, active = true) {
   return value;
 }
 
+const AUTO_DISMISS_MS = 7000;
+
 export function AchievementPopup({ payload, onClose }: AchievementPopupProps) {
   const [visible, setVisible] = useState(false);
+  const [progress, setProgress] = useState(100);
   const xpCount = useCountUp(payload?.xpGained ?? 0, 1000, visible);
 
   useEffect(() => {
@@ -106,6 +109,7 @@ export function AchievementPopup({ payload, onClose }: AchievementPopupProps) {
       return () => clearTimeout(t);
     }
     setVisible(false);
+    setProgress(100);
     return undefined;
   }, [payload]);
 
@@ -113,6 +117,25 @@ export function AchievementPopup({ payload, onClose }: AchievementPopupProps) {
     setVisible(false);
     setTimeout(onClose, 350);
   }, [onClose]);
+
+  // Auto-dismiss after AUTO_DISMISS_MS, with animated progress bar
+  useEffect(() => {
+    if (!visible) return;
+    const start = Date.now();
+    let raf: number;
+    const tick = () => {
+      const elapsed = Date.now() - start;
+      const remaining = Math.max(0, 1 - elapsed / AUTO_DISMISS_MS);
+      setProgress(remaining * 100);
+      if (elapsed < AUTO_DISMISS_MS) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        handleClose();
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [visible, handleClose]);
 
   return (
     <AnimatePresence>
@@ -247,6 +270,7 @@ export function AchievementPopup({ payload, onClose }: AchievementPopupProps) {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.6 }}
+                  className="space-y-3"
                 >
                   <Button
                     onClick={handleClose}
@@ -255,6 +279,13 @@ export function AchievementPopup({ payload, onClose }: AchievementPopupProps) {
                   >
                     Continue to Results
                   </Button>
+                  {/* Auto-dismiss progress bar */}
+                  <div className="w-full h-1 rounded-full bg-muted/40 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-primary/50 transition-none"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
                 </motion.div>
               </div>
 
