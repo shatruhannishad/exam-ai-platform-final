@@ -105,10 +105,10 @@ const TRUST_BADGES = [
 ];
 
 const FLOATING_CATEGORIES = [
-  { name: "UPSC CSE", icon: "U", color: "from-violet-600 to-violet-800" },
-  { name: "SSC CGL", icon: "S", color: "from-blue-600 to-blue-800" },
-  { name: "IBPS PO", icon: "I", color: "from-emerald-600 to-emerald-800" },
-  { name: "Railway", icon: "R", color: "from-amber-600 to-amber-800" },
+  { name: "UPSC CSE", slug: "upsc", icon: "U", color: "from-violet-600 to-violet-800" },
+  { name: "SSC CGL", slug: "ssc", icon: "S", color: "from-blue-600 to-blue-800" },
+  { name: "IBPS PO", slug: "banking", icon: "I", color: "from-emerald-600 to-emerald-800" },
+  { name: "Railway", slug: "railway", icon: "R", color: "from-amber-600 to-amber-800" },
 ];
 
 function TestimonialsCarousel() {
@@ -360,12 +360,14 @@ export default function Home() {
                 transition={{ duration: 0.5, delay: 0.4 + i * 0.1 }}
                 className={`float-card float-card-delay-${i}`}
               >
-                <div className={`flex items-center gap-3 px-5 py-3 rounded-xl bg-gradient-to-r ${cat.color} bg-opacity-80 border border-white/10 shadow-lg shadow-black/30 backdrop-blur-sm`}>
-                  <div className="h-8 w-8 rounded-lg bg-white/20 flex items-center justify-center text-white font-bold text-sm">
-                    {cat.icon}
+                <Link href={`/exams/${cat.slug}`}>
+                  <div className={`flex items-center gap-3 px-5 py-3 rounded-xl bg-gradient-to-r ${cat.color} bg-opacity-80 border border-white/10 shadow-lg shadow-black/30 backdrop-blur-sm cursor-pointer hover:brightness-110 transition-all duration-150`}>
+                    <div className="h-8 w-8 rounded-lg bg-white/20 flex items-center justify-center text-white font-bold text-sm">
+                      {cat.icon}
+                    </div>
+                    <span className="font-semibold text-white text-sm">{cat.name}</span>
                   </div>
-                  <span className="font-semibold text-white text-sm">{cat.name}</span>
-                </div>
+                </Link>
               </motion.div>
             ))}
           </motion.div>

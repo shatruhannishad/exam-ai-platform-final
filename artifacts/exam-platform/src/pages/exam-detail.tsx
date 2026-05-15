@@ -2,17 +2,19 @@ import {
   useGetExamCategories,
   useGetSubcategories, getGetSubcategoriesQueryKey,
   useGetMockTests, getGetMockTestsQueryKey,
+  useGetNotes, getGetNotesQueryKey,
+  useGetPracticeQuestions, getGetPracticeQuestionsQueryKey,
 } from "@workspace/api-client-react";
 import { useParams, Link } from "wouter";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ChevronRight, Clock, FileText, Lock, Activity,
-  Dumbbell, ArrowRight, BookOpen,
+  Dumbbell, ArrowRight, BookOpen, Archive, Download,
 } from "lucide-react";
 import { CategoryIcon } from "@/lib/icon-map";
 
@@ -28,16 +30,26 @@ const DIFF_COLORS: Record<string, string> = {
   easy: "border-emerald-500/30 text-emerald-500 bg-emerald-500/10",
 };
 
-function MockTestsGrid({ tests, loading }: {
+/** Determine how a subcategory tab should render its content */
+function getTabType(slug: string): "mock-tests" | "practice" | "topic" | "papers" {
+  if (slug.includes("mock-test") || slug.includes("mock_test")) return "mock-tests";
+  if (slug.includes("practice-set") || slug.includes("practice_set")) return "practice";
+  if (slug.includes("previous") || slug.includes("paper")) return "papers";
+  return "topic";
+}
+
+// ─── Mock Tests Panel ──────────────────────────────────────────────────────
+function MockTestsPanel({
+  tests, loading, categorySlug
+}: {
   tests: { id: string; title: string; duration: number; totalQuestions: number; difficulty: string; isPremium: boolean }[] | undefined;
   loading: boolean;
+  categorySlug: string;
 }) {
   if (loading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-[200px] rounded-xl glass-card" />
-        ))}
+        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[200px] rounded-xl glass-card" />)}
       </div>
     );
   }
@@ -45,27 +57,20 @@ function MockTestsGrid({ tests, loading }: {
     return (
       <div className="py-16 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
         <Activity className="h-8 w-8 text-muted-foreground/30 mx-auto mb-3" />
-        <p className="text-sm font-semibold text-muted-foreground">No tests available in this section yet.</p>
+        <p className="text-sm font-semibold text-muted-foreground">No mock tests available in this section yet.</p>
         <p className="text-xs text-muted-foreground mt-1">Check back soon or explore another section.</p>
       </div>
     );
   }
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
-    >
+    <motion.div variants={containerVariants} initial="hidden" animate="visible"
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       {tests.map((test) => (
         <motion.div key={test.id} variants={itemVariants}>
           <Card className="flex flex-col h-full group hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 glass-card border-border/50 hover:border-primary/50">
             <CardHeader>
               <div className="flex justify-between items-start mb-2 gap-2">
-                <Badge
-                  variant="outline"
-                  className={`uppercase text-[10px] tracking-wider font-semibold ${DIFF_COLORS[test.difficulty] ?? DIFF_COLORS.medium}`}
-                >
+                <Badge variant="outline" className={`uppercase text-[10px] tracking-wider font-semibold ${DIFF_COLORS[test.difficulty] ?? DIFF_COLORS.medium}`}>
                   {test.difficulty}
                 </Badge>
                 {test.isPremium && (
@@ -84,11 +89,7 @@ function MockTestsGrid({ tests, loading }: {
             </CardContent>
             <CardFooter className="pt-0">
               <Link href={`/exam/${test.id}`} className="w-full">
-                <Button
-                  className="w-full font-bold text-xs"
-                  variant={test.isPremium ? "secondary" : "default"}
-                  size="sm"
-                >
+                <Button className="w-full font-bold text-xs" variant={test.isPremium ? "secondary" : "default"} size="sm">
                   {test.isPremium ? "Unlock" : "Start Test"}
                 </Button>
               </Link>
@@ -100,6 +101,195 @@ function MockTestsGrid({ tests, loading }: {
   );
 }
 
+// ─── Practice Sets Panel ────────────────────────────────────────────────────
+function PracticePanel({
+  tests, loading, categorySlug, parentSlug
+}: {
+  tests: { id: string; title: string; duration: number; totalQuestions: number; difficulty: string; isPremium: boolean }[] | undefined;
+  loading: boolean;
+  categorySlug: string;
+  parentSlug: string;
+}) {
+  return (
+    <div className="space-y-6">
+      {/* Practice mode CTA */}
+      <div className="flex flex-col sm:flex-row gap-4 p-6 rounded-xl border border-primary/20 bg-primary/5">
+        <div className="flex-1">
+          <h3 className="font-bold text-lg mb-1">Practice Mode</h3>
+          <p className="text-muted-foreground text-sm">Practice questions one by one with instant feedback and explanations. Great for revision and concept clarity.</p>
+        </div>
+        <div className="flex items-center shrink-0">
+          <Link href={`/practice/${parentSlug}`}>
+            <Button className="font-bold" size="lg">
+              <Dumbbell className="h-4 w-4 mr-2" /> Start Practice
+            </Button>
+          </Link>
+        </div>
+      </div>
+      {/* Practice tests below CTA */}
+      <MockTestsPanel tests={tests} loading={loading} categorySlug={categorySlug} />
+    </div>
+  );
+}
+
+// ─── Topic Section Panel ────────────────────────────────────────────────────
+function TopicPanel({
+  questions, loading, subSlug, subName, parentSlug
+}: {
+  questions: { id: string; text: string; options: string[]; correctAnswer: number; difficulty: string; subject: string; explanation?: string | null }[] | undefined;
+  loading: boolean;
+  subSlug: string;
+  subName: string;
+  parentSlug: string;
+}) {
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* CTA row */}
+      <div className="flex flex-col sm:flex-row gap-4 p-5 rounded-xl border border-primary/20 bg-primary/5">
+        <div className="flex-1">
+          <h3 className="font-bold text-base mb-1">{subName} — Practice Session</h3>
+          <p className="text-muted-foreground text-sm">Work through questions from this section with instant explanations to pinpoint weak spots.</p>
+        </div>
+        <div className="flex items-center shrink-0 gap-2">
+          <Link href={`/practice/${subSlug}`}>
+            <Button className="font-bold" size="sm">
+              <Dumbbell className="h-3.5 w-3.5 mr-2" /> Practice This Section
+            </Button>
+          </Link>
+          <Link href={`/mock-tests?category=${subSlug}`}>
+            <Button variant="outline" size="sm" className="font-bold">
+              Tests <ChevronRight className="h-3.5 w-3.5 ml-1" />
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      {/* Sample questions preview */}
+      {questions && questions.length > 0 ? (
+        <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-3">
+          {questions.slice(0, 5).map((q, idx) => (
+            <motion.div key={q.id} variants={itemVariants}>
+              <Card className="glass-card border-border/50 p-4">
+                <div className="flex gap-3">
+                  <span className="text-xs font-bold text-muted-foreground shrink-0 mt-0.5">Q{idx + 1}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium leading-relaxed line-clamp-2">{q.text}</p>
+                    <div className="flex items-center gap-3 mt-2">
+                      <Badge variant="outline" className={`text-[10px] uppercase tracking-wider font-semibold ${DIFF_COLORS[q.difficulty] ?? DIFF_COLORS.medium}`}>
+                        {q.difficulty}
+                      </Badge>
+                      {q.subject && <span className="text-[10px] text-muted-foreground font-medium">{q.subject}</span>}
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </motion.div>
+          ))}
+          <p className="text-xs text-muted-foreground text-center pt-2">
+            Start a practice session to attempt all questions with full explanations.
+          </p>
+        </motion.div>
+      ) : (
+        <div className="py-14 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
+          <BookOpen className="h-7 w-7 text-muted-foreground/30 mx-auto mb-3" />
+          <p className="text-sm font-semibold text-muted-foreground">No questions yet in this section.</p>
+          <p className="text-xs text-muted-foreground mt-1">Questions can be added via the admin panel.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Previous Year Papers Panel ─────────────────────────────────────────────
+function PapersPanel({
+  tests, testsLoading, notes, notesLoading, categorySlug
+}: {
+  tests: { id: string; title: string; duration: number; totalQuestions: number; difficulty: string; isPremium: boolean }[] | undefined;
+  testsLoading: boolean;
+  notes: { id: string; title: string; description?: string | null; isPremium: boolean; fileType: string; price?: number | null; fileURL?: string | null }[] | undefined;
+  notesLoading: boolean;
+  categorySlug: string;
+}) {
+  const hasNotes = !notesLoading && notes && notes.length > 0;
+  const hasTests = !testsLoading && tests && tests.length > 0;
+
+  if (notesLoading || testsLoading) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-[160px] rounded-xl" />)}
+      </div>
+    );
+  }
+
+  if (!hasNotes && !hasTests) {
+    return (
+      <div className="py-16 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
+        <Archive className="h-8 w-8 text-muted-foreground/30 mx-auto mb-3" />
+        <p className="text-sm font-semibold text-muted-foreground">No previous year papers yet.</p>
+        <p className="text-xs text-muted-foreground mt-1">Papers will be added as PDFs and practice tests soon.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* PDF Notes */}
+      {hasNotes && (
+        <section className="space-y-4">
+          <h3 className="text-base font-extrabold tracking-tight flex items-center gap-2">
+            <Archive className="h-4 w-4 text-primary" /> PDF Downloads
+          </h3>
+          <motion.div variants={containerVariants} initial="hidden" animate="visible"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {notes!.map((note) => (
+              <motion.div key={note.id} variants={itemVariants}>
+                <Card className="flex flex-col h-full group hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 glass-card border-border/50 hover:border-primary/50">
+                  <CardHeader className="pb-2">
+                    <div className="flex justify-between items-start mb-2 gap-2">
+                      <Badge variant="outline" className="uppercase text-[10px] tracking-wider font-semibold border-border/50 bg-muted/30">{note.fileType}</Badge>
+                      {note.isPremium && (
+                        <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-[10px] uppercase font-bold tracking-wider">
+                          <Lock className="h-3 w-3 mr-1" />{note.price ? `₹${note.price}` : "PRO"}
+                        </Badge>
+                      )}
+                    </div>
+                    <CardTitle className="line-clamp-2 text-base leading-tight">{note.title}</CardTitle>
+                    <CardDescription className="line-clamp-2 text-xs mt-1">{note.description}</CardDescription>
+                  </CardHeader>
+                  <CardFooter className="mt-auto pt-3">
+                    <Button className="w-full font-bold text-xs" variant={note.isPremium ? "secondary" : "default"} size="sm">
+                      {note.isPremium ? <><Lock className="h-3.5 w-3.5 mr-1.5" />{note.price ? `Buy ₹${note.price}` : "Unlock"}</> : <><Download className="h-3.5 w-3.5 mr-1.5" />Download</>}
+                    </Button>
+                  </CardFooter>
+                </Card>
+              </motion.div>
+            ))}
+          </motion.div>
+        </section>
+      )}
+
+      {/* PYP Mock Tests */}
+      {hasTests && (
+        <section className="space-y-4">
+          <h3 className="text-base font-extrabold tracking-tight flex items-center gap-2">
+            <FileText className="h-4 w-4 text-primary" /> Practice Tests
+          </h3>
+          <MockTestsPanel tests={tests} loading={false} categorySlug={categorySlug} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+// ─── Main ExamDetail Page ────────────────────────────────────────────────────
 export default function ExamDetail() {
   const { slug } = useParams<{ slug: string }>();
   const [activeTab, setActiveTab] = useState(0);
@@ -114,12 +304,36 @@ export default function ExamDetail() {
   );
 
   const hasSubs = (subcategories?.length ?? 0) > 0;
-  const activeSubSlug = hasSubs ? (subcategories![activeTab]?.slug ?? slug ?? "") : (slug ?? "");
+  const activeSub = hasSubs ? subcategories![activeTab] : null;
+  const activeSubSlug = activeSub?.slug ?? slug ?? "";
+  const tabType = activeSub ? getTabType(activeSub.slug) : "mock-tests";
 
+  // Mock tests — used for mock-tests, practice, papers tabs
   const testParams = { category: activeSubSlug };
   const { data: tests, isLoading: testsLoading } = useGetMockTests(
     testParams,
-    { query: { enabled: !!activeSubSlug, queryKey: getGetMockTestsQueryKey(testParams) } }
+    { query: { enabled: !!activeSubSlug && tabType !== "topic", queryKey: getGetMockTestsQueryKey(testParams) } }
+  );
+
+  // Practice questions — used for topic tabs
+  const practiceParams = { category: activeSubSlug, limit: 10 };
+  const { data: practiceQs, isLoading: practiceLoading } = useGetPracticeQuestions(
+    practiceParams,
+    { query: { enabled: !!activeSubSlug && tabType === "topic", queryKey: getGetPracticeQuestionsQueryKey(practiceParams) } }
+  );
+
+  // Notes — used for papers tab
+  const notesParams = { category: activeSubSlug };
+  const { data: notes, isLoading: notesLoading } = useGetNotes(
+    notesParams,
+    { query: { enabled: !!activeSubSlug && tabType === "papers", queryKey: getGetNotesQueryKey(notesParams) } }
+  );
+
+  // No-subcategory fallback: show tests for the parent slug
+  const parentTestParams = { category: slug ?? "" };
+  const { data: parentTests, isLoading: parentTestsLoading } = useGetMockTests(
+    parentTestParams,
+    { query: { enabled: !hasSubs && !!slug, queryKey: getGetMockTestsQueryKey(parentTestParams) } }
   );
 
   if (!catLoading && !category) {
@@ -136,14 +350,12 @@ export default function ExamDetail() {
   return (
     <div className="container max-w-screen-2xl py-12 space-y-12">
       {/* Breadcrumb */}
-      <Link
-        href="/exams"
-        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"
-      >
+      <Link href="/exams"
+        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">
         <ChevronRight className="h-3.5 w-3.5 rotate-180" /> All Exams
       </Link>
 
-      {/* Hero Header */}
+      {/* ── Hero ── */}
       {!category ? (
         <div className="space-y-4">
           <Skeleton className="h-16 w-72" />
@@ -151,17 +363,11 @@ export default function ExamDetail() {
           <Skeleton className="h-10 w-48" />
         </div>
       ) : (
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
-          className="space-y-6"
-        >
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}
+          className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-            <div
-              className="h-20 w-20 rounded-2xl flex items-center justify-center text-white shrink-0 border border-white/10 shadow-lg"
-              style={{ background: `linear-gradient(135deg, ${category.color}99, ${category.color}55)` }}
-            >
+            <div className="h-20 w-20 rounded-2xl flex items-center justify-center text-white shrink-0 border border-white/10 shadow-lg"
+              style={{ background: `linear-gradient(135deg, ${category.color}99, ${category.color}55)` }}>
               <CategoryIcon name={category.icon} fallback={category.name.charAt(0)} className="h-9 w-9" />
             </div>
             <div className="space-y-1">
@@ -170,7 +376,6 @@ export default function ExamDetail() {
             </div>
           </div>
 
-          {/* Stats + CTAs */}
           <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-border/30">
             <span className="bg-muted/40 px-3 py-1.5 rounded-lg text-sm font-semibold text-muted-foreground">
               {category.testsCount} Mock Tests
@@ -192,26 +397,21 @@ export default function ExamDetail() {
         </motion.div>
       )}
 
-      {/* Tab Bar (subcategories) */}
+      {/* ── Tab Bar ── */}
       {subsLoading ? (
         <div className="flex gap-2 overflow-x-auto pb-1">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-9 w-32 rounded-lg shrink-0" />
-          ))}
+          {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-9 w-32 rounded-lg shrink-0" />)}
         </div>
       ) : hasSubs ? (
         <div className="border-b border-border/40 overflow-x-auto">
           <div className="flex gap-1 min-w-max pb-0">
             {subcategories!.map((sub, idx) => (
-              <button
-                key={sub.id}
-                onClick={() => setActiveTab(idx)}
+              <button key={sub.id} onClick={() => setActiveTab(idx)}
                 className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
                   activeTab === idx
                     ? "border-primary text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-              >
+                }`}>
                 <CategoryIcon name={sub.icon} fallback={sub.name.charAt(0)} className="h-3.5 w-3.5 shrink-0" />
                 {sub.name}
               </button>
@@ -220,29 +420,40 @@ export default function ExamDetail() {
         </div>
       ) : null}
 
-      {/* Active Tab Content */}
+      {/* ── Tab Content ── */}
       <section className="space-y-6">
-        {hasSubs && subcategories && (
+        {/* Section header */}
+        {hasSubs && activeSub && (
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <BookOpen className="h-5 w-5 text-primary" />
-              <h2 className="text-xl font-extrabold tracking-tight">
-                {subcategories[activeTab]?.name ?? "Mock Tests"}
-              </h2>
-              {subcategories[activeTab]?.description && (
-                <span className="text-sm text-muted-foreground hidden sm:block">
-                  — {subcategories[activeTab]?.description}
-                </span>
+              <CategoryIcon name={activeSub.icon} fallback={activeSub.name.charAt(0)} className="h-5 w-5 text-primary" />
+              <h2 className="text-xl font-extrabold tracking-tight">{activeSub.name}</h2>
+              {activeSub.description && (
+                <span className="text-sm text-muted-foreground hidden md:block">— {activeSub.description}</span>
               )}
             </div>
-            <Link href={`/mock-tests?category=${activeSubSlug}`}>
-              <Button variant="ghost" size="sm" className="font-bold uppercase tracking-wider text-xs text-muted-foreground hover:text-primary">
-                View All <ChevronRight className="h-3.5 w-3.5 ml-1" />
-              </Button>
-            </Link>
+            {tabType !== "topic" && (
+              <Link href={`/mock-tests?category=${activeSubSlug}`}>
+                <Button variant="ghost" size="sm" className="font-bold uppercase tracking-wider text-xs text-muted-foreground hover:text-primary">
+                  View All <ChevronRight className="h-3.5 w-3.5 ml-1" />
+                </Button>
+              </Link>
+            )}
           </div>
         )}
-        <MockTestsGrid tests={tests} loading={testsLoading} />
+
+        {/* Render by type */}
+        {!hasSubs ? (
+          <MockTestsPanel tests={parentTests} loading={parentTestsLoading} categorySlug={slug ?? ""} />
+        ) : tabType === "mock-tests" ? (
+          <MockTestsPanel tests={tests} loading={testsLoading} categorySlug={activeSubSlug} />
+        ) : tabType === "practice" ? (
+          <PracticePanel tests={tests} loading={testsLoading} categorySlug={activeSubSlug} parentSlug={slug ?? ""} />
+        ) : tabType === "papers" ? (
+          <PapersPanel tests={tests} testsLoading={testsLoading} notes={notes} notesLoading={notesLoading} categorySlug={activeSubSlug} />
+        ) : (
+          <TopicPanel questions={practiceQs} loading={practiceLoading} subSlug={activeSubSlug} subName={activeSub?.name ?? ""} parentSlug={slug ?? ""} />
+        )}
       </section>
     </div>
   );
