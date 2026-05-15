@@ -1,0 +1,149 @@
+Build the complete production-ready Question Bank + Mock Test Deployment system for the ExamAI platform.
+
+OBJECTIVE:
+Fully connect the admin panel frontend to real backend APIs and Firestore so admins can create questions, manage them, and deploy real mock tests that instantly appear across the mobile app and website.
+
+PART 1 — QUESTION CREATION API INTEGRATION
+
+Requirements:
+
+* Connect all frontend question forms to real backend APIs
+* Save questions into Firestore
+* Remove all placeholder/demo behavior
+* Remove “Module Locked” state once integration is complete
+* Add full CRUD support:
+
+  * Create question
+  * Edit question
+  * Delete question
+  * Bulk delete
+* Add loading states
+* Add success/error toast notifications
+* Add proper form validation
+
+Question fields must support:
+
+* exam
+* subject
+* topic
+* difficulty
+* language
+* question text
+* options array
+* correct answer
+* explanation
+* marks
+* negative marks
+* tags
+* premium/free flag
+
+Firestore architecture must be production-ready.
+
+Add:
+
+* createdAt
+* updatedAt
+* createdBy
+* publishStatus
+
+Support:
+
+* real-time updates after question creation/editing
+* filtering
+* search
+* pagination
+* bulk import readiness
+
+Add proper:
+
+* Firebase auth guards
+* admin-only access protection
+* backend validation
+
+PART 2 — MOCK TEST DEPLOY OPERATION INTEGRATION
+
+Requirements:
+
+* Connect Deploy Operation button to real backend APIs
+* Save mock tests into Firestore
+* Generate test IDs automatically
+* Support:
+
+  * publish
+  * unpublish
+  * draft mode
+  * scheduled deployment
+* Add loading states
+* Add success/error toasts
+* Validate:
+
+  * question count
+  * exam mapping
+  * duplicate questions
+  * empty tests
+* Add real-time updates after deployment
+* Ensure deployed tests instantly appear in:
+
+  * mobile app
+  * website
+  * leaderboard system
+
+Mock test schema should support:
+
+* title
+* exam
+* subject
+* duration
+* total marks
+* negative marking
+* instructions
+* premium/free
+* difficulty
+* published status
+* question IDs
+* attempt count
+* createdBy
+* createdAt
+
+PART 3 — FIRESTORE + PERFORMANCE
+
+Requirements:
+
+* Add optimized Firestore queries
+* Add required composite indexes
+* Add pagination support
+* Add caching where useful
+* Ensure scalable architecture for 100k+ questions
+
+PART 4 — UI/UX
+
+Requirements:
+
+* Modern admin UI
+* Skeleton loaders
+* Empty states
+* Error states
+* Confirmation modals before delete/publish
+* Responsive design
+* Real-time sync indicators
+
+PART 5 — SECURITY
+
+Requirements:
+
+* Proper server-side access checks
+* Protect admin APIs
+* Validate all request payloads
+* Prevent unauthorized writes
+* Ensure premium content protection
+
+PART 6 — FINAL VALIDATION
+
+Requirements:
+
+* Remove all fake/demo/mock data behavior
+* Ensure end-to-end flow works correctly
+* Run full typecheck
+* Fix all errors
+* Ensure production-ready implementation only
+* Ensure no placeholder logic remains
