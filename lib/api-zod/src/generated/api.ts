@@ -98,6 +98,29 @@ export const CreateCategoryBody = zod.object({
 });
 
 /**
+ * Returns any category (including subcategories) matching the given slug
+ * @summary Get a single exam category by slug
+ */
+export const GetExamCategoryBySlugParams = zod.object({
+  slug: zod.coerce.string(),
+});
+
+export const GetExamCategoryBySlugResponse = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  slug: zod.string(),
+  description: zod.string(),
+  questionsCount: zod.number(),
+  testsCount: zod.number(),
+  icon: zod.string(),
+  color: zod.string().optional(),
+  parentSlug: zod.string().nullish(),
+  isDraft: zod.boolean().optional(),
+  isFeatured: zod.boolean().optional(),
+  createdAt: zod.string().optional(),
+});
+
+/**
  * @summary Update an exam category (admin only)
  */
 export const UpdateCategoryParams = zod.object({

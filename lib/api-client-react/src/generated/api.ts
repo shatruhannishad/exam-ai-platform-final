@@ -500,6 +500,96 @@ export const useCreateCategory = <
 };
 
 /**
+ * Returns any category (including subcategories) matching the given slug
+ * @summary Get a single exam category by slug
+ */
+export const getGetExamCategoryBySlugUrl = (slug: string) => {
+  return `/api/exams/categories/by-slug/${slug}`;
+};
+
+export const getExamCategoryBySlug = async (
+  slug: string,
+  options?: RequestInit,
+): Promise<ExamCategory> => {
+  return customFetch<ExamCategory>(getGetExamCategoryBySlugUrl(slug), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetExamCategoryBySlugQueryKey = (slug: string) => {
+  return [`/api/exams/categories/by-slug/${slug}`] as const;
+};
+
+export const getGetExamCategoryBySlugQueryOptions = <
+  TData = Awaited<ReturnType<typeof getExamCategoryBySlug>>,
+  TError = ErrorType<void>,
+>(
+  slug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getExamCategoryBySlug>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetExamCategoryBySlugQueryKey(slug);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getExamCategoryBySlug>>
+  > = ({ signal }) =>
+    getExamCategoryBySlug(slug, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!slug,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getExamCategoryBySlug>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetExamCategoryBySlugQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getExamCategoryBySlug>>
+>;
+export type GetExamCategoryBySlugQueryError = ErrorType<void>;
+
+/**
+ * @summary Get a single exam category by slug
+ */
+
+export function useGetExamCategoryBySlug<
+  TData = Awaited<ReturnType<typeof getExamCategoryBySlug>>,
+  TError = ErrorType<void>,
+>(
+  slug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getExamCategoryBySlug>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetExamCategoryBySlugQueryOptions(slug, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary Update an exam category (admin only)
  */
 export const getUpdateCategoryUrl = (id: string) => {

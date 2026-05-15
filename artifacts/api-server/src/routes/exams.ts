@@ -60,6 +60,21 @@ router.get("/exams/categories", async (_req, res): Promise<void> => {
   ));
 });
 
+router.get("/exams/categories/by-slug/:slug", async (req, res): Promise<void> => {
+  const { slug } = req.params;
+  const rows = await db
+    .select()
+    .from(examCategoriesTable)
+    .where(eq(examCategoriesTable.slug, slug))
+    .limit(1);
+  if (rows.length === 0) {
+    res.status(404).json({ error: "Category not found" });
+    return;
+  }
+  const c = rows[0];
+  res.json({ ...c, createdAt: c.createdAt.toISOString() });
+});
+
 router.get("/exams/subcategories", async (req, res): Promise<void> => {
   const parsed = GetSubcategoriesQueryParams.safeParse(req.query);
   if (!parsed.success) {

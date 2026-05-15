@@ -106,6 +106,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ExamCategory"
+  /exams/categories/by-slug/{slug}:
+    get:
+      operationId: getExamCategoryBySlug
+      tags: [exams]
+      summary: Get a single exam category by slug
+      description: Returns any category (including subcategories) matching the given slug
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Exam category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExamCategory"
+        "404":
+          description: Not found
   /exams/categories/{id}:
     patch:
       operationId: updateCategory

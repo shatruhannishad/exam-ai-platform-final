@@ -1,5 +1,6 @@
 import {
   useGetExamCategories,
+  useGetExamCategoryBySlug, getGetExamCategoryBySlugQueryKey,
   useGetSubcategories, getGetSubcategoriesQueryKey,
   useGetMockTests, getGetMockTestsQueryKey,
   useGetNotes, getGetNotesQueryKey,
@@ -42,6 +43,9 @@ const TAB_ORDER: Record<string, string[]> = {
     "hindi-grammar",
     "cg-gk",
     "reasoning",
+    "environment",
+    "english",
+    "english-pedagogy",
     "previous-year-papers",
   ],
 };
@@ -321,7 +325,21 @@ export default function ExamDetail() {
   const [activeTab, setActiveTab] = useState(0);
 
   const { data: allCategories, isLoading: catLoading } = useGetExamCategories();
-  const category = allCategories?.find((c) => c.slug === slug);
+  const categoryFromList = allCategories?.find((c) => c.slug === slug);
+
+  // Fallback: if slug isn't a top-level category, fetch it directly (subcategory section page)
+  const { data: categoryBySlug, isLoading: catBySlugLoading } = useGetExamCategoryBySlug(
+    slug ?? "",
+    { query: { enabled: !!slug && !!allCategories && !categoryFromList, queryKey: getGetExamCategoryBySlugQueryKey(slug ?? "") } }
+  );
+
+  const category = categoryFromList ?? categoryBySlug ?? undefined;
+  const catIsLoading = catLoading || catBySlugLoading;
+
+  // If this is a section page (subcategory), resolve the parent for breadcrumbs
+  const parentCategory = category?.parentSlug
+    ? allCategories?.find((c) => c.slug === category.parentSlug)
+    : null;
 
   const subcatParams = { parentSlug: slug ?? "" };
   const { data: subcategories, isLoading: subsLoading } = useGetSubcategories(
@@ -333,37 +351,56 @@ export default function ExamDetail() {
   const hasSubs = (sortedSubs?.length ?? 0) > 0;
   const activeSub = hasSubs ? sortedSubs![activeTab] : null;
   const activeSubSlug = activeSub?.slug ?? slug ?? "";
+
+  // For tab panels (has subcategories)
   const tabType = activeSub ? getTabType(activeSub.slug) : "mock-tests";
 
-  // Mock tests — used for mock-tests, practice, papers tabs
+  // For direct section pages (no subcategories) — detect content type from the slug itself
+  const directTabType = !hasSubs ? getTabType(slug ?? "") : null;
+
+  // Mock tests — tab panels (non-topic) + direct section pages (non-topic)
   const testParams = { category: activeSubSlug };
   const { data: tests, isLoading: testsLoading } = useGetMockTests(
     testParams,
-    { query: { enabled: !!activeSubSlug && tabType !== "topic", queryKey: getGetMockTestsQueryKey(testParams) } }
+    { query: { enabled: !!activeSubSlug && hasSubs && tabType !== "topic", queryKey: getGetMockTestsQueryKey(testParams) } }
   );
 
-  // Practice questions — used for topic tabs
+  // Practice questions — tab topic panels
   const practiceParams = { category: activeSubSlug, limit: 10 };
   const { data: practiceQs, isLoading: practiceLoading } = useGetPracticeQuestions(
     practiceParams,
-    { query: { enabled: !!activeSubSlug && tabType === "topic", queryKey: getGetPracticeQuestionsQueryKey(practiceParams) } }
+    { query: { enabled: !!activeSubSlug && hasSubs && tabType === "topic", queryKey: getGetPracticeQuestionsQueryKey(practiceParams) } }
   );
 
-  // Notes — used for papers tab
+  // Notes — tab papers panels
   const notesParams = { category: activeSubSlug };
   const { data: notes, isLoading: notesLoading } = useGetNotes(
     notesParams,
-    { query: { enabled: !!activeSubSlug && tabType === "papers", queryKey: getGetNotesQueryKey(notesParams) } }
+    { query: { enabled: !!activeSubSlug && hasSubs && tabType === "papers", queryKey: getGetNotesQueryKey(notesParams) } }
   );
 
-  // No-subcategory fallback: show tests for the parent slug
-  const parentTestParams = { category: slug ?? "" };
-  const { data: parentTests, isLoading: parentTestsLoading } = useGetMockTests(
-    parentTestParams,
-    { query: { enabled: !hasSubs && !!slug, queryKey: getGetMockTestsQueryKey(parentTestParams) } }
+  // Direct section page — mock tests (for mock-tests / practice / papers type sections)
+  const directTestParams = { category: slug ?? "" };
+  const { data: directTests, isLoading: directTestsLoading } = useGetMockTests(
+    directTestParams,
+    { query: { enabled: !hasSubs && !!slug && directTabType !== "topic", queryKey: getGetMockTestsQueryKey(directTestParams) } }
   );
 
-  if (!catLoading && !category) {
+  // Direct section page — practice questions (for topic type sections)
+  const directPracticeParams = { category: slug ?? "", limit: 10 };
+  const { data: directPracticeQs, isLoading: directPracticeLoading } = useGetPracticeQuestions(
+    directPracticeParams,
+    { query: { enabled: !hasSubs && !!slug && directTabType === "topic", queryKey: getGetPracticeQuestionsQueryKey(directPracticeParams) } }
+  );
+
+  // Direct section page — notes (for papers type sections)
+  const directNotesParams = { category: slug ?? "" };
+  const { data: directNotes, isLoading: directNotesLoading } = useGetNotes(
+    directNotesParams,
+    { query: { enabled: !hasSubs && !!slug && directTabType === "papers", queryKey: getGetNotesQueryKey(directNotesParams) } }
+  );
+
+  if (!catIsLoading && !category) {
     return (
       <div className="container max-w-screen-2xl py-24 text-center">
         <Activity className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
@@ -376,11 +413,27 @@ export default function ExamDetail() {
 
   return (
     <div className="container max-w-screen-2xl py-12 space-y-12">
-      {/* Breadcrumb */}
-      <Link href="/exams"
-        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">
-        <ChevronRight className="h-3.5 w-3.5 rotate-180" /> All Exams
-      </Link>
+      {/* ── Breadcrumb ── */}
+      <nav className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-muted-foreground flex-wrap">
+        <Link href="/exams" className="hover:text-primary transition-colors">All Exams</Link>
+        {parentCategory ? (
+          <>
+            <ChevronRight className="h-3 w-3 shrink-0" />
+            <Link href={`/exams/${parentCategory.slug}`} className="hover:text-primary transition-colors">
+              {parentCategory.name}
+            </Link>
+            <ChevronRight className="h-3 w-3 shrink-0" />
+            <span className="text-foreground/70">{category?.name}</span>
+          </>
+        ) : (
+          category && (
+            <>
+              <ChevronRight className="h-3 w-3 shrink-0" />
+              <span className="text-foreground/70">{category.name}</span>
+            </>
+          )
+        )}
+      </nav>
 
       {/* ── Hero ── */}
       {!category ? (
@@ -394,10 +447,13 @@ export default function ExamDetail() {
           className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center gap-5">
             <div className="h-20 w-20 rounded-2xl flex items-center justify-center text-white shrink-0 border border-white/10 shadow-lg"
-              style={{ background: `linear-gradient(135deg, ${category.color}99, ${category.color}55)` }}>
+              style={{ background: `linear-gradient(135deg, ${category.color ?? "#6366f1"}99, ${category.color ?? "#6366f1"}55)` }}>
               <CategoryIcon name={category.icon} fallback={category.name.charAt(0)} className="h-9 w-9" />
             </div>
             <div className="space-y-1">
+              {parentCategory && (
+                <p className="text-xs font-bold uppercase tracking-widest text-primary/70">{parentCategory.name}</p>
+              )}
               <h1 className="text-4xl font-extrabold tracking-tight leading-tight">{category.name}</h1>
               <p className="text-lg text-muted-foreground leading-relaxed max-w-2xl">{category.description}</p>
             </div>
@@ -405,10 +461,10 @@ export default function ExamDetail() {
 
           <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-border/30">
             <span className="bg-muted/40 px-3 py-1.5 rounded-lg text-sm font-semibold text-muted-foreground">
-              {category.testsCount} Mock Tests
+              {category.testsCount ?? 0} Mock Tests
             </span>
             <span className="bg-muted/40 px-3 py-1.5 rounded-lg text-sm font-semibold text-muted-foreground">
-              {category.questionsCount} Questions
+              {category.questionsCount ?? 0} Questions
             </span>
             <Link href={`/practice/${slug}`}>
               <Button size="sm" className="font-bold ml-2" variant="outline">
@@ -424,7 +480,7 @@ export default function ExamDetail() {
         </motion.div>
       )}
 
-      {/* ── Tab Bar ── */}
+      {/* ── Tab Bar (parent category with subcategories) ── */}
       {subsLoading ? (
         <div className="flex gap-2 overflow-x-auto pb-1">
           {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-9 w-32 rounded-lg shrink-0" />)}
@@ -447,31 +503,50 @@ export default function ExamDetail() {
         </div>
       ) : null}
 
-      {/* ── Tab Content ── */}
+      {/* ── Content ── */}
       <section className="space-y-6">
-        {/* Section header */}
+        {/* Section header row (when on a tabbed parent page) */}
         {hasSubs && activeSub && (
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <CategoryIcon name={activeSub.icon} fallback={activeSub.name.charAt(0)} className="h-5 w-5 text-primary" />
+          <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0"
+                style={{ background: `linear-gradient(135deg, ${activeSub.color ?? "#6366f1"}55, ${activeSub.color ?? "#6366f1"}22)` }}>
+                <CategoryIcon name={activeSub.icon} fallback={activeSub.name.charAt(0)} className="h-4 w-4 text-primary" />
+              </div>
               <h2 className="text-xl font-extrabold tracking-tight">{activeSub.name}</h2>
               {activeSub.description && (
-                <span className="text-sm text-muted-foreground hidden md:block">— {activeSub.description}</span>
+                <span className="text-sm text-muted-foreground hidden lg:block">— {activeSub.description}</span>
               )}
             </div>
-            {tabType !== "topic" && (
-              <Link href={`/mock-tests?category=${activeSubSlug}`}>
-                <Button variant="ghost" size="sm" className="font-bold uppercase tracking-wider text-xs text-muted-foreground hover:text-primary">
-                  View All <ChevronRight className="h-3.5 w-3.5 ml-1" />
+            <div className="flex items-center gap-2 shrink-0">
+              <Link href={`/exams/${activeSub.slug}`}>
+                <Button variant="outline" size="sm" className="font-bold text-xs">
+                  Section Page <ArrowRight className="h-3 w-3 ml-1.5" />
                 </Button>
               </Link>
-            )}
+              {tabType !== "topic" && (
+                <Link href={`/mock-tests?category=${activeSubSlug}`}>
+                  <Button variant="ghost" size="sm" className="font-bold text-xs text-muted-foreground hover:text-primary">
+                    View All <ChevronRight className="h-3.5 w-3.5 ml-1" />
+                  </Button>
+                </Link>
+              )}
+            </div>
           </div>
         )}
 
-        {/* Render by type */}
+        {/* ── Render by type ── */}
         {!hasSubs ? (
-          <MockTestsPanel tests={parentTests} loading={parentTestsLoading} categorySlug={slug ?? ""} />
+          // Direct section page — detect panel type from the slug
+          directTabType === "practice" ? (
+            <PracticePanel tests={directTests} loading={directTestsLoading} categorySlug={slug ?? ""} parentSlug={parentCategory?.slug ?? ""} />
+          ) : directTabType === "papers" ? (
+            <PapersPanel tests={directTests} testsLoading={directTestsLoading} notes={directNotes} notesLoading={directNotesLoading} categorySlug={slug ?? ""} />
+          ) : directTabType === "topic" ? (
+            <TopicPanel questions={directPracticeQs} loading={directPracticeLoading} subSlug={slug ?? ""} subName={category?.name ?? ""} parentSlug={parentCategory?.slug ?? ""} />
+          ) : (
+            <MockTestsPanel tests={directTests} loading={directTestsLoading} categorySlug={slug ?? ""} />
+          )
         ) : tabType === "mock-tests" ? (
           <MockTestsPanel tests={tests} loading={testsLoading} categorySlug={activeSubSlug} />
         ) : tabType === "practice" ? (
