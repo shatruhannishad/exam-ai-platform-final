@@ -1,4 +1,4 @@
-import { pgTable, text, integer, real, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, real, boolean, timestamp, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -15,7 +15,9 @@ export const leaderboardTable = pgTable("leaderboard", {
   examCategory: text("exam_category"),
   previousRank: integer("previous_rank"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
-});
+}, (t) => [
+  index("leaderboard_xp_idx").on(t.xp),
+]);
 
 export const insertLeaderboardSchema = createInsertSchema(leaderboardTable);
 export type InsertLeaderboard = z.infer<typeof insertLeaderboardSchema>;

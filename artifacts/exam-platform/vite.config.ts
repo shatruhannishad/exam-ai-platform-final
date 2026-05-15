@@ -57,6 +57,24 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/react-dom") || id.includes("node_modules/react/") || id.includes("node_modules/wouter")) {
+            return "vendor";
+          }
+          if (id.includes("node_modules/recharts") || id.includes("node_modules/framer-motion")) {
+            return "charts";
+          }
+          if (id.includes("node_modules/pdfjs-dist") || id.includes("node_modules/react-pdf")) {
+            return "pdf";
+          }
+          if (id.includes("node_modules/@radix-ui")) {
+            return "ui";
+          }
+        },
+      },
+    },
   },
   server: {
     port,

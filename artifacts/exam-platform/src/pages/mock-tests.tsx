@@ -1,4 +1,5 @@
 import { useGetMockTests, useGetExamCategories } from "@workspace/api-client-react";
+import { PageMeta } from "@/components/PageMeta";
 import { useState } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -124,6 +125,10 @@ export default function MockTests() {
 
   return (
     <div className="container max-w-screen-2xl py-12 space-y-8">
+      <PageMeta
+        title="Mock Tests"
+        description="Practice with full-length mock tests aligned to the latest exam patterns. Timed MCQ interface, negative marking, and instant detailed results."
+      />
       <div className="flex flex-col md:flex-row gap-6 items-start md:items-end justify-between">
         <div className="space-y-2 max-w-2xl">
           <h1 className="text-3xl font-extrabold tracking-tight">Mock Tests</h1>

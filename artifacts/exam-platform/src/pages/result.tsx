@@ -1,4 +1,5 @@
 import { useParams, Link } from "wouter";
+import { PageMeta } from "@/components/PageMeta";
 import { useAuth } from "@/lib/auth-context";
 import { useListUserResults, getListUserResultsQueryKey } from "@workspace/api-client-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
@@ -102,6 +103,10 @@ export default function Result() {
 
   return (
     <div className="container max-w-screen-xl py-8 space-y-8">
+      <PageMeta
+        title="Test Result"
+        description="View your detailed mock test result — score breakdown, subject-wise accuracy, weak topics, and AI insights on ExamAI."
+      />
       {/* Achievement popup overlay */}
       <AchievementPopup payload={popupPayload} onClose={() => setPopupPayload(null)} />
 

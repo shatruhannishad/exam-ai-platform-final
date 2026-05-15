@@ -1,4 +1,5 @@
 import { useAuth } from "@/lib/auth-context";
+import { PageMeta } from "@/components/PageMeta";
 import { useGetUserDashboardStats, getGetUserDashboardStatsQueryKey, useGetUserAchievements, getGetUserAchievementsQueryKey } from "@workspace/api-client-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -57,6 +58,10 @@ export default function Dashboard() {
 
   return (
     <div className="container max-w-screen-2xl py-8 space-y-8">
+      <PageMeta
+        title="Dashboard"
+        description="Your personalized ExamAI command center — view XP, rank, streak, accuracy, recent results, and AI-powered study recommendations."
+      />
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight font-mono uppercase">Command Center</h1>

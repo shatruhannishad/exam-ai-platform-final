@@ -1,4 +1,4 @@
-import { pgTable, text, integer, real, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, real, timestamp, jsonb, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -21,7 +21,11 @@ export const quizResultsTable = pgTable("quiz_results", {
   timeSpentPerQuestion: jsonb("time_spent_per_question").default({}),
   timeSpentPerSubject: jsonb("time_spent_per_subject").notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  index("quiz_results_user_id_idx").on(t.userId),
+  index("quiz_results_created_at_idx").on(t.createdAt),
+  index("quiz_results_user_created_idx").on(t.userId, t.createdAt),
+]);
 
 export const insertQuizResultSchema = createInsertSchema(quizResultsTable).omit({ createdAt: true });
 export type InsertQuizResult = z.infer<typeof insertQuizResultSchema>;

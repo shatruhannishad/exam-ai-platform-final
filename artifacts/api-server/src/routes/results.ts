@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, desc, inArray } from "drizzle-orm";
+import { eq, desc, inArray, sql } from "drizzle-orm";
 import { db, quizResultsTable, mockTestsTable, leaderboardTable, questionsTable } from "@workspace/db";
 import { incrementGoalProgress } from "../services/goalProgress";
 import {
@@ -105,14 +105,13 @@ router.post("/exams/results", async (req, res): Promise<void> => {
   const xpGained = Math.floor(score * 10);
   const existing = await db.select().from(leaderboardTable).where(eq(leaderboardTable.userId, userId));
   if (existing.length > 0) {
-    // Compute current rank before update to snapshot as previousRank
-    const allByXp = await db
-      .select({ userId: leaderboardTable.userId })
+    const currentUserXp = existing[0].xp;
+    // Use a single COUNT query to determine rank instead of fetching all rows
+    const [rankRow] = await db
+      .select({ rank: sql<number>`count(*)::int + 1` })
       .from(leaderboardTable)
-      .orderBy(leaderboardTable.xp);
-    const sortedDesc = allByXp.reverse();
-    const currentRankIdx = sortedDesc.findIndex((r) => r.userId === userId);
-    const currentRank = currentRankIdx >= 0 ? currentRankIdx + 1 : null;
+      .where(sql`${leaderboardTable.xp} > ${currentUserXp}`);
+    const currentRank = rankRow?.rank ?? null;
 
     await db
       .update(leaderboardTable)
@@ -151,12 +150,18 @@ router.get("/exams/results/:userId", async (req, res): Promise<void> => {
   const query = ListUserResultsQueryParams.safeParse(req.query);
   const limit = query.success ? (query.data.limit ?? 10) : 10;
 
+  const queryStart = process.env["NODE_ENV"] === "development" ? Date.now() : 0;
+
   const results = await db
     .select()
     .from(quizResultsTable)
     .where(eq(quizResultsTable.userId, params.data.userId))
     .orderBy(desc(quizResultsTable.createdAt))
     .limit(limit);
+
+  if (process.env["NODE_ENV"] === "development") {
+    req.log.debug({ query: "list_user_results", userId: params.data.userId, ms: Date.now() - queryStart, rows: results.length }, "DB query");
+  }
 
   res.json(ListUserResultsResponse.parse(
     results.map((r) => ({

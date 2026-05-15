@@ -9,6 +9,7 @@ import {
 } from "@workspace/api-client-react";
 import { useParams, Link } from "wouter";
 import { useState } from "react";
+import { PageMeta } from "@/components/PageMeta";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from "@/components/ui/card";
@@ -422,6 +423,11 @@ export default function ExamDetail() {
 
   return (
     <div className="container max-w-screen-2xl py-12 space-y-12">
+      <PageMeta
+        title={category ? `${category.name} — Mock Tests & Study Material` : "Exam Details"}
+        description={category?.description ?? `Get mock tests, notes, and practice questions for ${category?.name ?? "this exam"} on ExamAI.`}
+        ogTitle={category ? `${category.name} | ExamAI` : undefined}
+      />
       {/* ── Breadcrumb ── */}
       <nav className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-muted-foreground flex-wrap">
         <Link href="/exams" className="hover:text-primary transition-colors">All Exams</Link>

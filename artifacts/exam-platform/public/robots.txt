@@ -1,2 +1,11 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /exam/
+Disallow: /results/
+Disallow: /practice/
+Disallow: /subscription
+
+Sitemap: /sitemap.xml

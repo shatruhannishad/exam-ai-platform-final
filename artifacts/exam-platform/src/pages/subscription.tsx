@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { PageMeta } from "@/components/PageMeta";
 import { useAuth, type AppUser } from "@/lib/auth-context";
 import { useGetPremiumPlans } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -248,6 +249,10 @@ export default function SubscriptionPage() {
 
   return (
     <div className="container max-w-screen-lg py-12 space-y-10">
+      <PageMeta
+        title="Manage Subscription"
+        description="Manage your ExamAI premium subscription, view plan details, and upgrade or renew your access to unlock all features."
+      />
       <div className="space-y-2">
         <h1 className="text-3xl font-extrabold tracking-tight">Manage Subscription</h1>
         <p className="text-muted-foreground">Choose a plan or manage your current subscription.</p>

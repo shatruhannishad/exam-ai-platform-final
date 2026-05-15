@@ -6,6 +6,7 @@ import {
   getGetUserAchievementsQueryKey,
 } from "@workspace/api-client-react";
 import { useState, useRef, useEffect } from "react";
+import { PageMeta } from "@/components/PageMeta";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -216,6 +217,10 @@ export default function Leaderboard() {
 
   return (
     <div className="container max-w-screen-xl py-12 space-y-8">
+      <PageMeta
+        title="Leaderboard — Hall of Fame"
+        description="See top-ranked students on ExamAI. Compete by XP, accuracy, and streaks across all Indian competitive exam categories."
+      />
       <div className="text-center max-w-2xl mx-auto space-y-4">
         <h1 className="text-4xl font-extrabold tracking-tight flex items-center justify-center gap-3">
           <Trophy className="h-10 w-10 text-amber-500" /> Hall of Fame

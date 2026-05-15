@@ -1,4 +1,5 @@
 import { useGetMockTest, useSubmitResult, getGetMockTestQueryKey } from "@workspace/api-client-react";
+import { PageMeta } from "@/components/PageMeta";
 import { storeAchievementPopup } from "@/components/AchievementPopup";
 import AiDoubtChat from "@/components/AiDoubtChat";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -294,6 +295,10 @@ export default function Exam() {
 
   return (
     <div className="container max-w-screen-2xl py-3 md:py-6 h-[calc(100dvh-3.5rem)] flex flex-col">
+      <PageMeta
+        title={test ? `${test.title} — Mock Test` : "Mock Test"}
+        description={test ? `Take the ${test.title} mock test on ExamAI. ${test.totalQuestions} questions, ${test.duration} minutes, timed MCQ with instant results.` : "Take a timed mock test on ExamAI."}
+      />
       {/* Fullscreen warning overlay */}
       {showFullscreenWarning && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">

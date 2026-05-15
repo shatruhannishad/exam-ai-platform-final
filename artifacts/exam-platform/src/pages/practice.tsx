@@ -1,4 +1,5 @@
 import { useGetPracticeQuestions } from "@workspace/api-client-react";
+import { PageMeta } from "@/components/PageMeta";
 import { useState, useCallback } from "react";
 import { useParams, useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
@@ -131,6 +132,10 @@ export default function Practice() {
 
   return (
     <div className="container max-w-2xl py-10 space-y-6">
+      <PageMeta
+        title="Practice Questions"
+        description="Practice individual MCQ questions at your own pace on ExamAI. Filter by category, subject, and difficulty level."
+      />
       {/* Header */}
       <div className="space-y-1">
         <div className="flex items-center gap-2">

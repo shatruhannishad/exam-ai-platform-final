@@ -30,6 +30,8 @@ router.get("/leaderboard", async (req, res): Promise<void> => {
     achievements: string[];
   }> = [];
 
+  const queryStart = process.env["NODE_ENV"] === "development" ? Date.now() : 0;
+
   if (!period || period === "all") {
     let query = db
       .select({
@@ -155,6 +157,10 @@ router.get("/leaderboard", async (req, res): Promise<void> => {
       rankChange: null,
       achievements: achievementsMap.get(r.userId) ?? [],
     }));
+  }
+
+  if (process.env["NODE_ENV"] === "development") {
+    req.log.debug({ query: "get_leaderboard", period: period ?? "all", examCategory: examCategory ?? null, ms: Date.now() - queryStart, rows: entries.length }, "DB query");
   }
 
   res.json(GetLeaderboardResponse.parse(entries));

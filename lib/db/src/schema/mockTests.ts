@@ -1,4 +1,4 @@
-import { pgTable, text, integer, boolean, real, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, boolean, real, timestamp, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -22,7 +22,9 @@ export const mockTestsTable = pgTable("mock_tests", {
   instructions: text("instructions"),
   createdBy: text("created_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  index("mock_tests_category_idx").on(t.category),
+]);
 
 export const insertMockTestSchema = createInsertSchema(mockTestsTable).omit({ createdAt: true });
 export type InsertMockTest = z.infer<typeof insertMockTestSchema>;

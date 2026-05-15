@@ -1,4 +1,5 @@
 import { useGetPremiumPlans } from "@workspace/api-client-react";
+import { PageMeta } from "@/components/PageMeta";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,10 @@ export default function Pricing() {
 
   return (
     <div className="container max-w-screen-xl py-16 space-y-20">
+      <PageMeta
+        title="Pricing & Premium Plans"
+        description="Unlock unlimited mock tests, premium notes, and AI-powered analytics with ExamAI Premium. Affordable plans for serious exam aspirants."
+      />
       <div className="text-center max-w-3xl mx-auto space-y-6">
         <Badge variant="outline" className="px-3 py-1 text-sm border-primary/20 bg-primary/10 text-primary uppercase tracking-widest font-semibold">
           Clear Pricing

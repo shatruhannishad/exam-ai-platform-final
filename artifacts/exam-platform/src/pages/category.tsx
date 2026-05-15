@@ -6,6 +6,7 @@ import {
 } from "@workspace/api-client-react";
 import { useParams } from "wouter";
 import { Link } from "wouter";
+import { PageMeta } from "@/components/PageMeta";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +60,11 @@ export default function CategoryPage() {
 
   return (
     <div className="container max-w-screen-2xl py-12 space-y-16">
+      <PageMeta
+        title={category ? `${category.name} Exam Preparation` : "Exam Category"}
+        description={category?.description ?? `Prepare for ${category?.name ?? "this"} exam with mock tests, notes, and practice questions on ExamAI.`}
+        ogTitle={category ? `${category.name} — ExamAI` : undefined}
+      />
       {/* Hero */}
       <div className="space-y-6">
         <Link href="/exams" className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors">

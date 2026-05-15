@@ -1,4 +1,5 @@
 import { useGetPlatformStats, useGetExamCategories, useGetLeaderboard, useGetPremiumPlans } from "@workspace/api-client-react";
+import { PageMeta } from "@/components/PageMeta";
 import { ExamSearchBar } from "@/components/exam-search-bar";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
@@ -281,6 +282,11 @@ export default function Home() {
 
   return (
     <div className="flex flex-col w-full">
+      <PageMeta
+        title="Prepare for SSC, UPSC, Banking & More"
+        description="ExamAI — India's AI-powered competitive exam preparation platform. Practice with mock tests, smart analytics, and curated study material."
+        ogTitle="ExamAI — AI-Powered Exam Preparation for India"
+      />
       {/* ── Hero Section ── */}
       <section className="relative overflow-hidden pt-24 pb-16 md:pb-24 hero-gradient-animated min-h-[90vh] flex flex-col justify-center">
         {/* Grid overlay */}

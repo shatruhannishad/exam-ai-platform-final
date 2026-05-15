@@ -1,4 +1,5 @@
 import { useAuth } from "@/lib/auth-context";
+import { PageMeta } from "@/components/PageMeta";
 import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -52,6 +53,10 @@ export default function Register() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-background">
+      <PageMeta
+        title="Create Account"
+        description="Sign up for ExamAI and start preparing for SSC, UPSC, Banking, Railway, and more Indian competitive exams with AI-powered insights."
+      />
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
       <div className="absolute left-0 right-0 top-0 -z-10 m-auto h-[310px] w-[310px] rounded-full bg-primary/20 opacity-20 blur-[100px]"></div>
       

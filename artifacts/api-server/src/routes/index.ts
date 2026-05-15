@@ -16,9 +16,11 @@ import adminTicketsRouter from "./admin-tickets";
 import achievementsRouter from "./achievements";
 import aiRouter from "./ai";
 import goalsRouter from "./goals";
+import sitemapRouter from "./sitemap";
 
 const router: IRouter = Router();
 
+router.use(sitemapRouter);
 router.use(healthRouter);
 router.use(leaderboardRouter);
 router.use(statsRouter);

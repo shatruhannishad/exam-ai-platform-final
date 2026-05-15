@@ -1,4 +1,4 @@
-import { pgTable, text, boolean, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, boolean, integer, timestamp, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -22,7 +22,9 @@ export const notesTable = pgTable("notes", {
   isDraft: boolean("is_draft").notNull().default(false),
   isFeatured: boolean("is_featured").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  index("notes_category_idx").on(t.category),
+]);
 
 export const insertNoteSchema = createInsertSchema(notesTable).omit({ createdAt: true });
 export type InsertNote = z.infer<typeof insertNoteSchema>;

@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Users can only read/write their own user document.
+    // Server-managed fields (xp, rank, testsAttempted) are immutable from the client.
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null
+        && request.auth.uid == userId
+        && (!('xp' in resource.data) || request.resource.data.xp == resource.data.xp)
+        && (!('rank' in resource.data) || request.resource.data.rank == resource.data.rank)
+        && (!('testsAttempted' in resource.data) || request.resource.data.testsAttempted == resource.data.testsAttempted);
+    }
+
+    // Quiz results: users can only read/write their own results
+    match /quiz_results/{resultId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Leaderboard: anyone authenticated can read; writes only via backend (no client writes)
+    match /leaderboard/{entryId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Notes: authenticated users can read; only admins can write
+    match /notes/{noteId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && request.auth.token.admin == true;
+    }
+
+    // Exam categories: public read, admin write
+    match /exam_categories/{categoryId} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && request.auth.token.admin == true;
+    }
+
+    // Mock tests: authenticated read, admin write
+    match /mock_tests/{testId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && request.auth.token.admin == true;
+    }
+
+    // Daily goals: user-scoped
+    match /daily_goals/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Achievements: user-scoped read; no client writes
+    match /user_achievements/{docId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Support tickets: users can create/read their own
+    match /support_tickets/{ticketId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update: if request.auth != null
+        && request.auth.token.admin == true;
+      allow delete: if false;
+    }
+
+    // Deny all other reads/writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

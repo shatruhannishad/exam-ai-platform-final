@@ -1,4 +1,5 @@
 import { useGetExamCategories, useGetMockTests, getGetMockTestsQueryKey } from "@workspace/api-client-react";
+import { PageMeta } from "@/components/PageMeta";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Link, useSearch } from "wouter";
@@ -65,6 +66,10 @@ export default function Exams() {
 
   return (
     <div className="container max-w-screen-2xl py-12 space-y-12">
+      <PageMeta
+        title="Exam Directory"
+        description="Browse all Indian competitive exam categories — SSC, UPSC, Banking, Railway, CTET, Police, Defence and more. Find mock tests and study material for every exam."
+      />
       {/* Header */}
       <div className="space-y-4 max-w-3xl">
         <h1 className="text-4xl font-extrabold tracking-tight">Exam Directory</h1>
