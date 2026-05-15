@@ -486,8 +486,10 @@ router.post("/exams/questions/bulk/preview", requireAdmin, async (req, res): Pro
   res.json(PreviewBulkImportResponse.parse({ items: previewItems, validCount, invalidCount, duplicateCount }));
 });
 
-// Bulk question import
+// Bulk question import (supports ?dryRun=true for validation-only preview)
 router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<void> => {
+  const dryRun = req.query["dryRun"] === "true" || req.query["dryRun"] === "1";
+
   // Accept both { questions: [...] } wrapper and a bare array
   const rawItems: unknown[] = Array.isArray(req.body)
     ? req.body
@@ -530,6 +532,41 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
           .map(q => q.text)
       )
     : new Set<string>();
+
+  // dryRun=true: return per-item preview results without inserting anything
+  if (dryRun) {
+    type PreviewItem = {
+      index: number;
+      text: string;
+      category: string;
+      subject: string;
+      difficulty: string;
+      valid: boolean;
+      errors: string[];
+      isDuplicate: boolean;
+    };
+    const previewItems: PreviewItem[] = normalized.map((item: Record<string, unknown>, i) => {
+      const parsed = parsedItems[i].result;
+      const rawText = String(item["text"] ?? "");
+      const rawCategory = String(item["category"] ?? "");
+      const rawSubject = String(item["subject"] ?? "");
+      const rawDifficulty = String(item["difficulty"] ?? "");
+      if (!parsed.success) {
+        const messages = parsed.error.issues
+          .map(issue => `${issue.path.join(".") || "value"}: ${issue.message}`)
+          .join("; ");
+        return { index: i, text: rawText, category: rawCategory, subject: rawSubject, difficulty: rawDifficulty, valid: false, errors: [messages], isDuplicate: false };
+      }
+      const q = parsed.data;
+      const isDuplicate = existingTexts.has(q.text);
+      return { index: i, text: q.text, category: q.category, subject: q.subject ?? "General", difficulty: q.difficulty ?? "medium", valid: true, errors: [], isDuplicate };
+    });
+    const validCount = previewItems.filter(it => it.valid && !it.isDuplicate).length;
+    const invalidCount = previewItems.filter(it => !it.valid).length;
+    const duplicateCount = previewItems.filter(it => it.isDuplicate).length;
+    res.json(PreviewBulkImportResponse.parse({ items: previewItems, validCount, invalidCount, duplicateCount }));
+    return;
+  }
 
   let inserted = 0;
   let failed = 0;

@@ -1083,6 +1083,13 @@ export type GetNotesParams = {
   search?: string | null;
 };
 
+export type BulkImportQuestionsParams = {
+  /**
+   * When true, validate and check duplicates without inserting any rows. Returns a BulkPreviewResult instead of BulkImportResult.
+   */
+  dryRun?: boolean;
+};
+
 export type GetAdminRevenueParams = {
   days?: number;
 };

@@ -913,7 +913,14 @@ paths:
     post:
       operationId: bulkImportQuestions
       tags: [admin]
-      summary: "Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to \"General\" and \"medium\" when omitted. Duplicate questions (by text match) are skipped and counted as failed."
+      summary: "Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to \"General\" and \"medium\" when omitted. Duplicate questions (by text match) are skipped and counted as failed. Pass `?dryRun=true` to validate and preview without writing to the database."
+      parameters:
+        - name: dryRun
+          in: query
+          description: "When true, validate and check duplicates without inserting any rows. Returns a BulkPreviewResult instead of BulkImportResult."
+          schema:
+            type: boolean
+            default: false
       requestBody:
         required: true
         content:
@@ -922,11 +929,13 @@ paths:
               $ref: "#/components/schemas/BulkQuestionsInput"
       responses:
         "200":
-          description: Import result
+          description: "Import result (or preview result when dryRun=true)"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BulkImportResult"
+                oneOf:
+                  - $ref: "#/components/schemas/BulkImportResult"
+                  - $ref: "#/components/schemas/BulkPreviewResult"
     delete:
       operationId: bulkDeleteQuestions
       tags: [admin]

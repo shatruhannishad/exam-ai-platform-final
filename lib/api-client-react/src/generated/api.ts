@@ -33,6 +33,7 @@ import type {
   BannerUpdate,
   BulkDeleteQuestionsInput,
   BulkDeleteQuestionsResult,
+  BulkImportQuestionsParams,
   BulkImportResult,
   BulkPreviewResult,
   BulkQuestionsInput,
@@ -3722,22 +3723,40 @@ export const usePreviewBulkImport = <
 };
 
 /**
- * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed.
+ * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed. Pass `?dryRun=true` to validate and preview without writing to the database.
  */
-export const getBulkImportQuestionsUrl = () => {
-  return `/api/exams/questions/bulk`;
+export const getBulkImportQuestionsUrl = (
+  params?: BulkImportQuestionsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/exams/questions/bulk?${stringifiedParams}`
+    : `/api/exams/questions/bulk`;
 };
 
 export const bulkImportQuestions = async (
   bulkQuestionsInput: BulkQuestionsInput,
+  params?: BulkImportQuestionsParams,
   options?: RequestInit,
-): Promise<BulkImportResult> => {
-  return customFetch<BulkImportResult>(getBulkImportQuestionsUrl(), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(bulkQuestionsInput),
-  });
+): Promise<BulkImportResult | BulkPreviewResult> => {
+  return customFetch<BulkImportResult | BulkPreviewResult>(
+    getBulkImportQuestionsUrl(params),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(bulkQuestionsInput),
+    },
+  );
 };
 
 export const getBulkImportQuestionsMutationOptions = <
@@ -3747,14 +3766,14 @@ export const getBulkImportQuestionsMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof bulkImportQuestions>>,
     TError,
-    { data: BodyType<BulkQuestionsInput> },
+    { data: BodyType<BulkQuestionsInput>; params?: BulkImportQuestionsParams },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof bulkImportQuestions>>,
   TError,
-  { data: BodyType<BulkQuestionsInput> },
+  { data: BodyType<BulkQuestionsInput>; params?: BulkImportQuestionsParams },
   TContext
 > => {
   const mutationKey = ["bulkImportQuestions"];
@@ -3768,11 +3787,11 @@ export const getBulkImportQuestionsMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof bulkImportQuestions>>,
-    { data: BodyType<BulkQuestionsInput> }
+    { data: BodyType<BulkQuestionsInput>; params?: BulkImportQuestionsParams }
   > = (props) => {
-    const { data } = props ?? {};
+    const { data, params } = props ?? {};
 
-    return bulkImportQuestions(data, requestOptions);
+    return bulkImportQuestions(data, params, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -3785,7 +3804,7 @@ export type BulkImportQuestionsMutationBody = BodyType<BulkQuestionsInput>;
 export type BulkImportQuestionsMutationError = ErrorType<unknown>;
 
 /**
- * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed.
+ * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed. Pass `?dryRun=true` to validate and preview without writing to the database.
  */
 export const useBulkImportQuestions = <
   TError = ErrorType<unknown>,
@@ -3794,14 +3813,14 @@ export const useBulkImportQuestions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof bulkImportQuestions>>,
     TError,
-    { data: BodyType<BulkQuestionsInput> },
+    { data: BodyType<BulkQuestionsInput>; params?: BulkImportQuestionsParams },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof bulkImportQuestions>>,
   TError,
-  { data: BodyType<BulkQuestionsInput> },
+  { data: BodyType<BulkQuestionsInput>; params?: BulkImportQuestionsParams },
   TContext
 > => {
   return useMutation(getBulkImportQuestionsMutationOptions(options));

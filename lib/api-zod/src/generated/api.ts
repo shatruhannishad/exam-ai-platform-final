@@ -974,8 +974,19 @@ export const PreviewBulkImportResponse = zod.object({
 });
 
 /**
- * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed.
+ * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed. Pass `?dryRun=true` to validate and preview without writing to the database.
  */
+export const bulkImportQuestionsQueryDryRunDefault = false;
+
+export const BulkImportQuestionsQueryParams = zod.object({
+  dryRun: zod.coerce
+    .boolean()
+    .default(bulkImportQuestionsQueryDryRunDefault)
+    .describe(
+      "When true, validate and check duplicates without inserting any rows. Returns a BulkPreviewResult instead of BulkImportResult.",
+    ),
+});
+
 export const BulkImportQuestionsBody = zod.object({
   questions: zod.array(
     zod
@@ -1003,13 +1014,32 @@ export const BulkImportQuestionsBody = zod.object({
   ),
 });
 
-export const BulkImportQuestionsResponse = zod.object({
-  inserted: zod.number(),
-  failed: zod.number(),
-  total: zod.number(),
-  duplicates: zod.number().optional(),
-  errors: zod.array(zod.string()).optional(),
-});
+export const BulkImportQuestionsResponse = zod.union([
+  zod.object({
+    inserted: zod.number(),
+    failed: zod.number(),
+    total: zod.number(),
+    duplicates: zod.number().optional(),
+    errors: zod.array(zod.string()).optional(),
+  }),
+  zod.object({
+    items: zod.array(
+      zod.object({
+        index: zod.number(),
+        text: zod.string(),
+        category: zod.string(),
+        subject: zod.string(),
+        difficulty: zod.string(),
+        valid: zod.boolean(),
+        errors: zod.array(zod.string()),
+        isDuplicate: zod.boolean(),
+      }),
+    ),
+    validCount: zod.number(),
+    invalidCount: zod.number(),
+    duplicateCount: zod.number(),
+  }),
+]);
 
 /**
  * @summary Bulk delete questions by ID array (admin only)
