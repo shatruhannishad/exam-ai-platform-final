@@ -35,6 +35,7 @@ import {
   DeleteCategoryParams,
   BulkImportQuestionsBody,
   BulkImportQuestionsResponse,
+  BulkDeleteQuestionsBody,
 } from "@workspace/api-zod";
 import { randomUUID } from "crypto";
 
@@ -239,12 +240,16 @@ router.patch("/exams/questions/:id", requireAdmin, async (req, res): Promise<voi
 
 // Bulk delete MUST be registered before /:id to prevent "bulk" being matched as an id
 router.delete("/exams/questions/bulk", requireAdmin, async (req, res): Promise<void> => {
-  const body = req.body as { ids?: unknown };
-  if (!Array.isArray(body.ids) || body.ids.length === 0 || !body.ids.every((id) => typeof id === "string")) {
-    res.status(400).json({ error: "ids must be a non-empty array of strings" });
+  const parsed = BulkDeleteQuestionsBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const ids = body.ids as string[];
+  const { ids } = parsed.data;
+  if (ids.length === 0) {
+    res.status(400).json({ error: "ids must be a non-empty array" });
+    return;
+  }
   const deleted = await db
     .delete(questionsTable)
     .where(inArray(questionsTable.id, ids))

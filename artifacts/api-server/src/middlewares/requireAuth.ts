@@ -89,7 +89,7 @@ export async function optionalAuth(req: Request, res: Response, next: NextFuncti
 export async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
   const userId = await resolveUserId(req);
   if (!userId) {
-    res.status(401).json({ error: "Authentication required" });
+    res.status(403).json({ error: "Admin access required" });
     return;
   }
   try {

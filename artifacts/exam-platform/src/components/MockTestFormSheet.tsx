@@ -22,7 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Search, Loader2 } from "lucide-react";
+import { Search, Loader2, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface Props {
@@ -37,11 +37,12 @@ const DEFAULTS = {
   subject: "",
   duration: 60,
   totalQuestions: 30,
+  marksPerQuestion: 1,
   negativeMarking: 0.25,
   instructions: "",
   isPremium: false,
   difficulty: "medium",
-  isActive: true,
+  publishStatus: "published" as "published" | "draft",
   questionIds: [] as string[],
 };
 
@@ -54,13 +55,14 @@ function fromTest(t: MockTest): FormState {
     subject: t.subject ?? "",
     duration: t.duration,
     totalQuestions: t.totalQuestions,
+    marksPerQuestion: 1,
     negativeMarking: typeof (t as { negativeMarking?: number }).negativeMarking === "number"
       ? (t as { negativeMarking?: number }).negativeMarking!
       : 0.25,
     instructions: (t as { instructions?: string | null }).instructions ?? "",
     isPremium: t.isPremium,
     difficulty: t.difficulty,
-    isActive: t.isActive ?? true,
+    publishStatus: (t.isActive ?? true) ? "published" : "draft",
     questionIds: (t as { questionIds?: string[] }).questionIds ?? [],
   };
 }
@@ -72,6 +74,7 @@ export default function MockTestFormSheet({ open, onOpenChange, test }: Props) {
   const [form, setForm] = useState<FormState>(DEFAULTS);
   const [qSearch, setQSearch] = useState("");
   const [qCategory, setQCategory] = useState<string>("");
+  const [qError, setQError] = useState(false);
 
   const qParams = { category: qCategory || undefined, limit: 50 };
   const { data: qPage } = useListQuestions(qParams, {
@@ -83,10 +86,14 @@ export default function MockTestFormSheet({ open, onOpenChange, test }: Props) {
     ? questions.filter(q => q.text.toLowerCase().includes(qSearch.toLowerCase()) || q.subject.toLowerCase().includes(qSearch.toLowerCase()))
     : questions;
 
+  const effectiveTotalQuestions = form.questionIds.length > 0 ? form.questionIds.length : form.totalQuestions;
+  const totalMarks = effectiveTotalQuestions * form.marksPerQuestion;
+
   useEffect(() => {
     setForm(test ? fromTest(test) : DEFAULTS);
     setQSearch("");
     setQCategory(test?.category ?? "");
+    setQError(false);
   }, [test, open]);
 
   const invalidate = () => {
@@ -116,23 +123,32 @@ export default function MockTestFormSheet({ open, onOpenChange, test }: Props) {
       const ids = f.questionIds.includes(id)
         ? f.questionIds.filter(q => q !== id)
         : [...f.questionIds, id];
-      return { ...f, questionIds: ids, totalQuestions: ids.length || f.totalQuestions };
+      return { ...f, questionIds: ids };
     });
+    setQError(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (e?: React.FormEvent | React.MouseEvent) => {
+    e?.preventDefault();
+
+    if (form.questionIds.length === 0) {
+      setQError(true);
+      toast({ title: "No questions selected", description: "Select at least 1 question from the question bank.", variant: "destructive" });
+      return;
+    }
+
     const payload = {
       title: form.title,
       category: form.category,
       subject: form.subject || undefined,
       duration: form.duration,
-      totalQuestions: form.questionIds.length > 0 ? form.questionIds.length : form.totalQuestions,
+      totalQuestions: form.questionIds.length,
       negativeMarking: form.negativeMarking,
       instructions: form.instructions || undefined,
       isPremium: form.isPremium,
       difficulty: form.difficulty,
-      isActive: form.isActive,
+      isActive: form.publishStatus === "published",
+      isDraft: form.publishStatus === "draft",
       questionIds: form.questionIds,
     };
     if (test) {
@@ -179,13 +195,6 @@ export default function MockTestFormSheet({ open, onOpenChange, test }: Props) {
               <Input type="number" value={form.duration} min={1} onChange={e => setField("duration", Number(e.target.value))} className="h-9 bg-muted/20" required />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Total Questions</Label>
-              <Input type="number" value={form.questionIds.length > 0 ? form.questionIds.length : form.totalQuestions} min={1} onChange={e => setField("totalQuestions", Number(e.target.value))} className="h-9 bg-muted/20" disabled={form.questionIds.length > 0} />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
               <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Difficulty</Label>
               <Select value={form.difficulty} onValueChange={v => setField("difficulty", v)}>
                 <SelectTrigger className="h-9 bg-muted/20"><SelectValue /></SelectTrigger>
@@ -196,9 +205,41 @@ export default function MockTestFormSheet({ open, onOpenChange, test }: Props) {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Marks / Question</Label>
+              <Input type="number" value={form.marksPerQuestion} min={1} onChange={e => setField("marksPerQuestion", Number(e.target.value))} className="h-9 bg-muted/20" />
+            </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Negative Marking</Label>
               <Input type="number" value={form.negativeMarking} min={0} step={0.25} onChange={e => setField("negativeMarking", Number(e.target.value))} className="h-9 bg-muted/20" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Total Marks</Label>
+              <div className="h-9 flex items-center px-3 rounded-md border border-border/40 bg-muted/10 font-mono font-bold text-sm text-primary">
+                {totalMarks}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Publish Status</Label>
+              <Select value={form.publishStatus} onValueChange={v => setField("publishStatus", v as "published" | "draft")}>
+                <SelectTrigger className="h-9 bg-muted/20"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="published">Published (live)</SelectItem>
+                  <SelectItem value="draft">Draft (hidden)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-end pb-1">
+              <div className="flex items-center gap-2">
+                <Switch checked={form.isPremium} onCheckedChange={v => setField("isPremium", v)} id="mt-premium" />
+                <Label htmlFor="mt-premium" className="text-sm font-semibold cursor-pointer">Premium only</Label>
+              </div>
             </div>
           </div>
 
@@ -207,26 +248,24 @@ export default function MockTestFormSheet({ open, onOpenChange, test }: Props) {
             <Textarea value={form.instructions} onChange={e => setField("instructions", e.target.value)} placeholder="Test instructions for students..." rows={3} className="bg-muted/20 resize-none" />
           </div>
 
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2">
-              <Switch checked={form.isPremium} onCheckedChange={v => setField("isPremium", v)} id="mt-premium" />
-              <Label htmlFor="mt-premium" className="text-sm font-semibold cursor-pointer">Premium only</Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <Switch checked={form.isActive} onCheckedChange={v => setField("isActive", v)} id="mt-active" />
-              <Label htmlFor="mt-active" className="text-sm font-semibold cursor-pointer">Active (live)</Label>
-            </div>
-          </div>
-
           <Separator className="border-border/40" />
 
           {/* Question Picker */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Question Selection</Label>
+              <div className="space-y-0.5">
+                <Label className={`text-xs font-bold uppercase tracking-wider ${qError ? "text-destructive" : "text-muted-foreground"}`}>
+                  Question Selection {qError && <span className="normal-case font-normal">— required</span>}
+                </Label>
+                {qError && (
+                  <p className="text-[11px] text-destructive flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" /> Select at least 1 question to continue
+                  </p>
+                )}
+              </div>
               {form.questionIds.length > 0 && (
-                <Badge variant="outline" className="text-[10px] font-bold border-primary/30 text-primary bg-primary/5">
-                  {form.questionIds.length} selected
+                <Badge variant="outline" className={`text-[10px] font-bold ${qError ? "border-destructive/30 text-destructive bg-destructive/5" : "border-primary/30 text-primary bg-primary/5"}`}>
+                  {form.questionIds.length} selected · {totalMarks} marks
                 </Badge>
               )}
             </div>
@@ -239,10 +278,10 @@ export default function MockTestFormSheet({ open, onOpenChange, test }: Props) {
                 className="pl-8 h-8 bg-muted/20 text-sm"
               />
             </div>
-            <div className="border border-border/40 rounded-lg max-h-60 overflow-y-auto bg-muted/5">
+            <div className={`border rounded-lg max-h-60 overflow-y-auto bg-muted/5 ${qError ? "border-destructive/40" : "border-border/40"}`}>
               {filteredQ.length === 0 ? (
                 <p className="p-4 text-center text-xs text-muted-foreground">
-                  {form.category ? "No questions found for this category." : "Select a category to browse questions."}
+                  {form.category ? "No questions found for this category." : "Select a category above to browse questions."}
                 </p>
               ) : (
                 filteredQ.map(q => (
@@ -262,7 +301,7 @@ export default function MockTestFormSheet({ open, onOpenChange, test }: Props) {
             </div>
             {form.questionIds.length > 0 && (
               <Button type="button" variant="ghost" size="sm" className="text-xs text-muted-foreground h-7"
-                onClick={() => setField("questionIds", [])}>
+                onClick={() => { setField("questionIds", []); setQError(true); }}>
                 Clear selection
               </Button>
             )}
