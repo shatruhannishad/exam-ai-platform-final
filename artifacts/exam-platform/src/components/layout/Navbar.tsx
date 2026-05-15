@@ -42,7 +42,7 @@ export function Navbar() {
         <div className="flex items-center">
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden mr-2 relative">
+              <Button variant="ghost" size="icon" className="md:hidden mr-2 relative" data-testid="btn-mobile-menu">
                 <AnimatePresence mode="wait" initial={false}>
                   {isOpen ? (
                     <motion.div
@@ -87,6 +87,7 @@ export function Navbar() {
                     <Link
                       key={link.href}
                       href={link.href}
+                      data-testid={`nav-mobile-${link.href.slice(1)}`}
                       className={`flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${
                         isActive
                           ? "bg-primary/10 text-primary"
@@ -138,10 +139,10 @@ export function Navbar() {
                 ) : (
                   <div className="flex flex-col gap-2">
                     <Link href="/login">
-                      <Button variant="outline" className="w-full" size="sm">Log in</Button>
+                      <Button variant="outline" className="w-full" size="sm" data-testid="btn-nav-login-mobile">Log in</Button>
                     </Link>
                     <Link href="/register">
-                      <Button className="w-full" size="sm">Sign up</Button>
+                      <Button className="w-full" size="sm" data-testid="btn-nav-signup-mobile">Sign up</Button>
                     </Link>
                   </div>
                 )}
@@ -149,7 +150,7 @@ export function Navbar() {
             </SheetContent>
           </Sheet>
 
-          <Link href="/" className="mr-6 flex items-center space-x-2">
+          <Link href="/" className="mr-6 flex items-center space-x-2" data-testid="nav-logo">
             <BrainCircuit className="h-6 w-6 text-primary" />
             <span className="hidden font-bold sm:inline-block">ExamAI</span>
           </Link>
@@ -159,6 +160,7 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                data-testid={`nav-${link.href.slice(1)}`}
                 className={`transition-colors hover:text-primary ${
                   location === link.href ? "text-primary font-bold" : "text-muted-foreground"
                 }`}
@@ -184,7 +186,7 @@ export function Navbar() {
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full" data-testid="btn-nav-user-menu">
                     <Avatar className="h-8 w-8 border border-border">
                       <AvatarImage src={user.photoURL || ''} alt={user.displayName || 'User'} />
                       <AvatarFallback className="bg-primary/10 text-primary">
@@ -236,10 +238,10 @@ export function Navbar() {
             ) : (
               <div className="flex items-center space-x-2">
                 <Link href="/login">
-                  <Button variant="ghost" size="sm" className="hidden sm:inline-flex">Log in</Button>
+                  <Button variant="ghost" size="sm" className="hidden sm:inline-flex" data-testid="btn-nav-login">Log in</Button>
                 </Link>
                 <Link href="/register">
-                  <Button size="sm">Sign up</Button>
+                  <Button size="sm" data-testid="btn-nav-signup">Sign up</Button>
                 </Link>
               </div>
             )}

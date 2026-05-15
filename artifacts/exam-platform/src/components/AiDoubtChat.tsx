@@ -310,6 +310,7 @@ export default function AiDoubtChat({ questionContext, storageKey = "default", b
         onClick={() => setOpen(v => !v)}
         className={`fixed right-4 ${bottomClass} z-[55] flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl shadow-lg shadow-indigo-500/30 px-3.5 py-3 font-bold text-xs uppercase tracking-widest transition-colors select-none`}
         aria-label="Open AI Doubt Solver"
+        data-testid="btn-ai-doubt-toggle"
       >
         <BrainCircuit className="h-5 w-5 shrink-0" />
         <span className="hidden sm:inline">Ask AI</span>
@@ -466,12 +467,14 @@ export default function AiDoubtChat({ questionContext, storageKey = "default", b
                   className="flex-1 bg-transparent resize-none text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none min-h-[24px] max-h-[96px] py-1 leading-normal"
                   style={{ overflowY: "auto" }}
                   disabled={solveDoubt.isPending}
+                  data-testid="input-ai-doubt"
                 />
                 <button
                   onClick={() => void handleSend()}
                   disabled={!input.trim() || solveDoubt.isPending}
                   className="shrink-0 w-8 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:bg-muted disabled:text-muted-foreground text-white flex items-center justify-center transition-colors mb-0.5"
                   aria-label="Send"
+                  data-testid="btn-ai-doubt-send"
                 >
                   {solveDoubt.isPending
                     ? <Loader2 className="h-4 w-4 animate-spin" />

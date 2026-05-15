@@ -40,6 +40,7 @@ export function BottomTabBar() {
               key={href}
               href={href}
               className="flex-1 flex flex-col items-center justify-center gap-1 relative min-w-0 active:bg-muted/30 transition-colors"
+              data-testid={`tab-${label.toLowerCase()}`}
             >
               {isActive && (
                 <motion.div

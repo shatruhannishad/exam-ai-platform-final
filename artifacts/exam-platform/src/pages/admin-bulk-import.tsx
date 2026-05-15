@@ -197,6 +197,7 @@ export default function AdminBulkImport() {
                       onChange={e => { setJson(e.target.value); setParseError(null); }}
                       placeholder="Paste JSON array here..."
                       className="font-mono text-xs min-h-[220px] resize-y bg-muted/10"
+                      data-testid="textarea-json-input"
                     />
 
                     {parseError && (
@@ -207,7 +208,7 @@ export default function AdminBulkImport() {
                     )}
 
                     <div className="flex gap-3">
-                      <Button onClick={handlePreview} disabled={!json.trim() || previewMut.isPending} className="flex-1 gap-2">
+                      <Button onClick={handlePreview} disabled={!json.trim() || previewMut.isPending} className="flex-1 gap-2" data-testid="btn-preview-import">
                         {previewMut.isPending ? <><RefreshCw className="h-4 w-4 animate-spin" /> Validating...</> : <><Eye className="h-4 w-4" /> Preview & Validate</>}
                       </Button>
                       <Button variant="outline" onClick={handleReset}>Clear</Button>
@@ -244,7 +245,7 @@ export default function AdminBulkImport() {
 
           {/* ─── STAGE 2: Preview ─── */}
           {stage === "preview" && preview && (
-            <motion.div key="preview" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-4">
+            <motion.div key="preview" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-4" data-testid="preview-results">
               {/* Summary bar */}
               <div className="flex flex-wrap gap-3 items-center">
                 <div className="flex gap-6 flex-1">
