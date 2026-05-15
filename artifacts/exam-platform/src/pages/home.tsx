@@ -1,4 +1,5 @@
 import { useGetPlatformStats, useGetExamCategories, useGetLeaderboard, useGetPremiumPlans } from "@workspace/api-client-react";
+import { ExamSearchBar } from "@/components/exam-search-bar";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { motion, useMotionValue, useSpring, useTransform, AnimatePresence } from "framer-motion";
@@ -8,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -264,8 +265,17 @@ function AnimatedStatCard({ icon, value, label, delay = 0 }: { icon: React.React
 }
 
 export default function Home() {
+  const [categorySearch, setCategorySearch] = useState("");
   const { data: stats, isLoading: statsLoading } = useGetPlatformStats();
   const { data: categories, isLoading: categoriesLoading } = useGetExamCategories();
+  const filteredCats = useMemo(() => {
+    if (!categories) return [];
+    if (!categorySearch.trim()) return categories.slice(0, 8);
+    const q = categorySearch.toLowerCase();
+    return categories.filter(
+      (c) => c.name.toLowerCase().includes(q) || (c.description ?? "").toLowerCase().includes(q),
+    );
+  }, [categories, categorySearch]);
   const { data: leaderboard, isLoading: leaderboardLoading } = useGetLeaderboard({ limit: 5 });
   const { data: plans, isLoading: plansLoading } = useGetPremiumPlans();
 
@@ -462,19 +472,30 @@ export default function Home() {
       {/* ── Categories Section ── */}
       <section className="py-24 bg-muted/30 border-y border-border/40">
         <div className="container max-w-screen-2xl">
-          <div className="flex justify-between items-end mb-12">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 mb-10">
             <div>
               <h2 className="text-3xl font-bold tracking-tight mb-2">Exam Categories</h2>
               <p className="text-muted-foreground text-lg">Targeted preparation material for India's toughest competitive exams.</p>
             </div>
-            <Link href="/exams">
-              <Button variant="ghost" className="hidden sm:flex" data-testid="btn-view-all-categories">
-                View All <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
+            <div className="flex items-center gap-3 shrink-0">
+              <ExamSearchBar
+                value={categorySearch}
+                onChange={setCategorySearch}
+                placeholder="Search categories..."
+                size="sm"
+                className="w-56"
+                data-testid="input-search-categories"
+              />
+              <Link href={categorySearch.trim() ? `/exams?q=${encodeURIComponent(categorySearch)}` : "/exams"}>
+                <Button variant="ghost" className="hidden sm:flex whitespace-nowrap" data-testid="btn-view-all-categories">
+                  View All <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
           </div>
 
           <motion.div
+            key={categorySearch}
             variants={containerVariants}
             initial="hidden"
             whileInView="visible"
@@ -485,7 +506,7 @@ export default function Home() {
               Array.from({ length: 8 }).map((_, i) => (
                 <Skeleton key={i} className="h-40 w-full rounded-xl" data-testid={`skeleton-category-${i}`} />
               ))
-            ) : categories && categories.length > 0 ? categories.slice(0, 8).map((cat) => (
+            ) : filteredCats.length > 0 ? filteredCats.map((cat) => (
               <motion.div key={cat.id} variants={itemVariants} whileHover={{ scale: 1.03 }} transition={{ duration: 0.15 }}>
                 <Link href={`/exams/${cat.slug}`}>
                   <Card className="group hover:shadow-lg transition-all duration-200 cursor-pointer glass-card border-border/50 hover:border-primary/50 hover:shadow-primary/10" data-testid={`card-category-${cat.slug}`}>
@@ -507,7 +528,15 @@ export default function Home() {
                   </Card>
                 </Link>
               </motion.div>
-            )) : (
+            )) : categorySearch.trim() ? (
+              <div className="col-span-4 py-12 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
+                <Activity className="h-8 w-8 text-muted-foreground/30 mx-auto mb-3" />
+                <p className="font-semibold text-foreground">No results for "{categorySearch}"</p>
+                <Link href={`/exams?q=${encodeURIComponent(categorySearch)}`}>
+                  <Button variant="link" className="mt-1 text-sm text-primary">Search in all exams</Button>
+                </Link>
+              </div>
+            ) : (
               <div className="col-span-4 py-16 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
                 <BookOpen className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
                 <p className="font-semibold text-foreground">No categories yet</p>

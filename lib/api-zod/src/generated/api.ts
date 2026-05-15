@@ -161,12 +161,28 @@ export const DeleteCategoryParams = zod.object({
 });
 
 /**
+ * @summary Get question count and difficulty breakdown for a category
+ */
+export const GetCategoryStatsQueryParams = zod.object({
+  category: zod.coerce.string(),
+});
+
+export const GetCategoryStatsResponse = zod.object({
+  category: zod.string(),
+  total: zod.number(),
+  easy: zod.number(),
+  medium: zod.number(),
+  hard: zod.number(),
+});
+
+/**
  * @summary Get available mock tests
  */
 export const getMockTestsQueryLimitDefault = 20;
 
 export const GetMockTestsQueryParams = zod.object({
   category: zod.coerce.string().nullish(),
+  search: zod.coerce.string().nullish(),
   isPremium: zod.coerce.boolean().nullish(),
   limit: zod.coerce.number().default(getMockTestsQueryLimitDefault),
 });

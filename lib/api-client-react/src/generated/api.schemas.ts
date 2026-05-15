@@ -38,6 +38,14 @@ export interface PlatformStats {
   premiumSubscribers: number;
 }
 
+export interface CategoryStats {
+  category: string;
+  total: number;
+  easy: number;
+  medium: number;
+  hard: number;
+}
+
 export interface ExamCategory {
   id: string;
   name: string;
@@ -656,11 +664,19 @@ export type GetLeaderboardParams = {
   examCategory?: string | null;
 };
 
+export type GetCategoryStatsParams = {
+  category: string;
+};
+
 export type GetMockTestsParams = {
   /**
    * @nullable
    */
   category?: string | null;
+  /**
+   * @nullable
+   */
+  search?: string | null;
   /**
    * @nullable
    */

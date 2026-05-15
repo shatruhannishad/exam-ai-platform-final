@@ -5,6 +5,7 @@ import {
   useGetMockTests, getGetMockTestsQueryKey,
   useGetNotes, getGetNotesQueryKey,
   useGetPracticeQuestions, getGetPracticeQuestionsQueryKey,
+  useGetCategoryStats, getGetCategoryStatsQueryKey,
 } from "@workspace/api-client-react";
 import { useParams, Link } from "wouter";
 import { useState } from "react";
@@ -400,6 +401,14 @@ export default function ExamDetail() {
     { query: { enabled: !hasSubs && !!slug && directTabType === "papers", queryKey: getGetNotesQueryKey(directNotesParams) } }
   );
 
+  // Difficulty stats for the currently-viewed context
+  const statsSlug = activeSubSlug || slug || "";
+  const statsParams = { category: statsSlug };
+  const { data: diffStats } = useGetCategoryStats(
+    statsParams,
+    { query: { enabled: !!statsSlug, queryKey: getGetCategoryStatsQueryKey(statsParams) } },
+  );
+
   if (!catIsLoading && !category) {
     return (
       <div className="container max-w-screen-2xl py-24 text-center">
@@ -466,6 +475,21 @@ export default function ExamDetail() {
             <span className="bg-muted/40 px-3 py-1.5 rounded-lg text-sm font-semibold text-muted-foreground">
               {category.questionsCount ?? 0} Questions
             </span>
+            {diffStats && diffStats.total > 0 && (
+              <>
+                <span className="w-px h-5 bg-border/50 hidden sm:block" />
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground hidden sm:block">Difficulty:</span>
+                <span className="bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 px-2.5 py-1 rounded-md text-xs font-bold">
+                  Easy {diffStats.easy}
+                </span>
+                <span className="bg-blue-500/10 border border-blue-500/25 text-blue-400 px-2.5 py-1 rounded-md text-xs font-bold">
+                  Med {diffStats.medium}
+                </span>
+                <span className="bg-red-500/10 border border-red-500/25 text-red-400 px-2.5 py-1 rounded-md text-xs font-bold">
+                  Hard {diffStats.hard}
+                </span>
+              </>
+            )}
             <Link href={`/practice/${slug}`}>
               <Button size="sm" className="font-bold ml-2" variant="outline">
                 <Dumbbell className="h-3.5 w-3.5 mr-2" /> Start Practice

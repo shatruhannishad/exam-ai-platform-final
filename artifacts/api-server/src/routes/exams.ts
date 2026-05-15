@@ -60,6 +60,29 @@ router.get("/exams/categories", async (_req, res): Promise<void> => {
   ));
 });
 
+router.get("/exams/category-stats", async (req, res): Promise<void> => {
+  const category = String(req.query["category"] ?? "");
+  if (!category) {
+    res.status(400).json({ error: "category is required" });
+    return;
+  }
+  const rows = await db
+    .select({ difficulty: questionsTable.difficulty, count: sql<number>`count(*)` })
+    .from(questionsTable)
+    .where(eq(questionsTable.category, category))
+    .groupBy(questionsTable.difficulty);
+
+  const counts: Record<string, number> = {};
+  for (const r of rows) counts[r.difficulty ?? "medium"] = Number(r.count);
+  res.json({
+    category,
+    total: Object.values(counts).reduce((a, b) => a + b, 0),
+    easy: counts["easy"] ?? 0,
+    medium: counts["medium"] ?? 0,
+    hard: counts["hard"] ?? 0,
+  });
+});
+
 router.get("/exams/categories/by-slug/:slug", async (req, res): Promise<void> => {
   const { slug } = req.params;
   const rows = await db
@@ -120,9 +143,10 @@ router.get("/exams/mock-tests", async (req, res): Promise<void> => {
     return;
   }
 
-  const { category, isPremium, limit } = parsed.data;
+  const { category, search, isPremium, limit } = parsed.data;
   const conditions = [];
   if (category) conditions.push(eq(mockTestsTable.category, category));
+  if (search) conditions.push(ilike(mockTestsTable.title, `%${search}%`));
   if (isPremium !== null && isPremium !== undefined) conditions.push(eq(mockTestsTable.isPremium, isPremium));
 
   const rows = await db

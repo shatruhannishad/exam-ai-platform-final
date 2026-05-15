@@ -166,6 +166,24 @@ paths:
       responses:
         "204":
           description: Deleted
+  /exams/category-stats:
+    get:
+      operationId: getCategoryStats
+      tags: [exams]
+      summary: Get question count and difficulty breakdown for a category
+      parameters:
+        - name: category
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Difficulty breakdown for the category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryStats"
   /exams/mock-tests:
     get:
       operationId: getMockTests
@@ -173,6 +191,10 @@ paths:
       summary: Get available mock tests
       parameters:
         - name: category
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: search
           in: query
           schema:
             type: ["string", "null"]
@@ -1151,6 +1173,21 @@ components:
         premiumSubscribers:
           type: integer
           description: Total number of students with an active premium plan
+
+    CategoryStats:
+      type: object
+      required: [category, total, easy, medium, hard]
+      properties:
+        category:
+          type: string
+        total:
+          type: integer
+        easy:
+          type: integer
+        medium:
+          type: integer
+        hard:
+          type: integer
 
     ExamCategory:
       type: object

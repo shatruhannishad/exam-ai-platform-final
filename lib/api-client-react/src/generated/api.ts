@@ -27,6 +27,7 @@ import type {
   BulkPreviewResult,
   BulkQuestionsInput,
   CategoryInput,
+  CategoryStats,
   CategoryUpdate,
   Coupon,
   CouponInput,
@@ -36,6 +37,7 @@ import type {
   ExamCategory,
   GetAdminRevenueParams,
   GetAllPurchasesParams,
+  GetCategoryStatsParams,
   GetLeaderboardParams,
   GetMockTestsParams,
   GetNotesParams,
@@ -759,6 +761,103 @@ export const useDeleteCategory = <
 > => {
   return useMutation(getDeleteCategoryMutationOptions(options));
 };
+
+/**
+ * @summary Get question count and difficulty breakdown for a category
+ */
+export const getGetCategoryStatsUrl = (params: GetCategoryStatsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/exams/category-stats?${stringifiedParams}`
+    : `/api/exams/category-stats`;
+};
+
+export const getCategoryStats = async (
+  params: GetCategoryStatsParams,
+  options?: RequestInit,
+): Promise<CategoryStats> => {
+  return customFetch<CategoryStats>(getGetCategoryStatsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCategoryStatsQueryKey = (
+  params?: GetCategoryStatsParams,
+) => {
+  return [`/api/exams/category-stats`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetCategoryStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCategoryStats>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetCategoryStatsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCategoryStats>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetCategoryStatsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getCategoryStats>>
+  > = ({ signal }) => getCategoryStats(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCategoryStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetCategoryStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCategoryStats>>
+>;
+export type GetCategoryStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get question count and difficulty breakdown for a category
+ */
+
+export function useGetCategoryStats<
+  TData = Awaited<ReturnType<typeof getCategoryStats>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetCategoryStatsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCategoryStats>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetCategoryStatsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get available mock tests
