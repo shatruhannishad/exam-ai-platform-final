@@ -22,8 +22,6 @@ const EXAMPLE = JSON.stringify([
     options: ["Venus", "Earth", "Mercury", "Mars"],
     correctAnswer: 2,
     category: "ssc-cgl",
-    subject: "Science",
-    difficulty: "easy",
   },
 ], null, 2);
 

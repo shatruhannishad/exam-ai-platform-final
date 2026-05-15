@@ -636,7 +636,7 @@ paths:
     post:
       operationId: bulkImportQuestions
       tags: [admin]
-      summary: Bulk import questions from JSON array (admin only)
+      summary: "Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to \"General\" and \"medium\" when omitted."
       requestBody:
         required: true
         content:
