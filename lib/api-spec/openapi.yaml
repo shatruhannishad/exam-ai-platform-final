@@ -913,11 +913,17 @@ paths:
     post:
       operationId: bulkImportQuestions
       tags: [admin]
-      summary: "Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to \"General\" and \"medium\" when omitted. Duplicate questions (by text match) are skipped and counted as failed. Pass `?dryRun=true` to validate and preview without writing to the database."
+      summary: "Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to \"General\" and \"medium\" when omitted. Duplicate questions (by text match) are reported in the errors list. Pass `?dryRun=true` to validate and preview without writing. Pass `?upsert=true` to update existing questions instead of skipping them."
       parameters:
         - name: dryRun
           in: query
           description: "When true, validate and check duplicates without inserting any rows. Returns a BulkPreviewResult instead of BulkImportResult."
+          schema:
+            type: boolean
+            default: false
+        - name: upsert
+          in: query
+          description: "When true, existing questions (matched by text) are updated with the incoming data instead of being reported as duplicates."
           schema:
             type: boolean
             default: false
@@ -2320,6 +2326,9 @@ components:
       properties:
         inserted:
           type: integer
+        upserted:
+          type: integer
+          description: "Number of existing questions updated (only non-zero when ?upsert=true)"
         failed:
           type: integer
         total:

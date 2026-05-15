@@ -974,9 +974,10 @@ export const PreviewBulkImportResponse = zod.object({
 });
 
 /**
- * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed. Pass `?dryRun=true` to validate and preview without writing to the database.
+ * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are reported in the errors list. Pass `?dryRun=true` to validate and preview without writing. Pass `?upsert=true` to update existing questions instead of skipping them.
  */
 export const bulkImportQuestionsQueryDryRunDefault = false;
+export const bulkImportQuestionsQueryUpsertDefault = false;
 
 export const BulkImportQuestionsQueryParams = zod.object({
   dryRun: zod.coerce
@@ -984,6 +985,12 @@ export const BulkImportQuestionsQueryParams = zod.object({
     .default(bulkImportQuestionsQueryDryRunDefault)
     .describe(
       "When true, validate and check duplicates without inserting any rows. Returns a BulkPreviewResult instead of BulkImportResult.",
+    ),
+  upsert: zod.coerce
+    .boolean()
+    .default(bulkImportQuestionsQueryUpsertDefault)
+    .describe(
+      "When true, existing questions (matched by text) are updated with the incoming data instead of being reported as duplicates.",
     ),
 });
 
@@ -1017,6 +1024,12 @@ export const BulkImportQuestionsBody = zod.object({
 export const BulkImportQuestionsResponse = zod.union([
   zod.object({
     inserted: zod.number(),
+    upserted: zod
+      .number()
+      .optional()
+      .describe(
+        "Number of existing questions updated (only non-zero when ?upsert=true)",
+      ),
     failed: zod.number(),
     total: zod.number(),
     duplicates: zod.number().optional(),

@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Upload, CheckCircle2, XCircle, FileJson, RefreshCw, Eye, ArrowLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import AdminShell from "@/components/AdminShell";
@@ -45,6 +47,7 @@ type PreviewResult = {
 
 type ImportResult = {
   inserted: number;
+  upserted?: number;
   failed: number;
   total: number;
   duplicates?: number;
@@ -70,6 +73,7 @@ export default function AdminBulkImport() {
   const [parseError, setParseError] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [upsertMode, setUpsertMode] = useState(false);
 
   const previewMut = usePreviewBulkImport();
   const importMut = useBulkImportQuestions();
@@ -102,8 +106,6 @@ export default function AdminBulkImport() {
       setParseError("Expected a JSON array of questions (or { questions: [...] }).");
       return null;
     }
-    console.log("[BulkImport] Parsed JSON:", arr);
-    console.log(`[BulkImport] Item count: ${arr.length}`);
     return arr;
   }
 
@@ -113,7 +115,6 @@ export default function AdminBulkImport() {
     if (!arr) return;
     try {
       const res = await previewMut.mutateAsync({ data: { questions: arr as never[] } });
-      console.log("[BulkImport] Preview result:", res);
       setPreview(res as PreviewResult);
       setStage("preview");
     } catch (e) {
@@ -129,8 +130,10 @@ export default function AdminBulkImport() {
     const arr = parseJson();
     if (!arr) return;
     try {
-      const res = await importMut.mutateAsync({ data: { questions: arr as never[] } });
-      console.log("[BulkImport] Import result:", res);
+      const res = await importMut.mutateAsync({
+        data: { questions: arr as never[] },
+        params: upsertMode ? { upsert: true } : undefined,
+      });
       setResult(res as ImportResult);
       setStage("result");
     } catch (e) {
@@ -148,6 +151,8 @@ export default function AdminBulkImport() {
     setResult(null);
     setStage("input");
   }
+
+  const successCount = (result?.inserted ?? 0) + (result?.upserted ?? 0);
 
   return (
     <AdminShell>
@@ -207,6 +212,24 @@ export default function AdminBulkImport() {
                       </motion.div>
                     )}
 
+                    {/* Upsert toggle */}
+                    <div className="flex items-center gap-3 rounded-lg border border-border/40 bg-muted/10 px-4 py-3">
+                      <Switch
+                        id="upsert-mode"
+                        checked={upsertMode}
+                        onCheckedChange={setUpsertMode}
+                        data-testid="switch-upsert-mode"
+                      />
+                      <div>
+                        <Label htmlFor="upsert-mode" className="text-xs font-semibold cursor-pointer">
+                          Update existing questions
+                        </Label>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          When on, duplicate questions are updated with new data instead of being skipped
+                        </p>
+                      </div>
+                    </div>
+
                     <div className="flex gap-3">
                       <Button onClick={handlePreview} disabled={!json.trim() || previewMut.isPending} className="flex-1 gap-2" data-testid="btn-preview-import">
                         {previewMut.isPending ? <><RefreshCw className="h-4 w-4 animate-spin" /> Validating...</> : <><Eye className="h-4 w-4" /> Preview & Validate</>}
@@ -258,8 +281,8 @@ export default function AdminBulkImport() {
                     <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Invalid</p>
                   </div>
                   <div className="text-center">
-                    <p className="text-2xl font-black font-mono text-amber-400">{preview.duplicateCount}</p>
-                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Duplicate</p>
+                    <p className={`text-2xl font-black font-mono ${upsertMode ? "text-blue-400" : "text-amber-400"}`}>{preview.duplicateCount}</p>
+                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{upsertMode ? "Will Update" : "Duplicate"}</p>
                   </div>
                   <div className="text-center">
                     <p className="text-2xl font-black font-mono">{preview.items.length}</p>
@@ -273,15 +296,24 @@ export default function AdminBulkImport() {
                   <Button
                     size="sm"
                     className="gap-2"
-                    disabled={preview.validCount === 0 || importMut.isPending}
+                    disabled={(preview.validCount === 0 && (!upsertMode || preview.duplicateCount === 0)) || importMut.isPending}
                     onClick={handleImport}
                   >
                     {importMut.isPending
                       ? <><RefreshCw className="h-3.5 w-3.5 animate-spin" /> Importing...</>
-                      : <><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Import ({preview.validCount} valid)</>}
+                      : upsertMode
+                        ? <><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Import ({preview.validCount + preview.duplicateCount} questions)</>
+                        : <><CheckCircle2 className="h-3.5 w-3.5" /> Confirm Import ({preview.validCount} valid)</>}
                   </Button>
                 </div>
               </div>
+
+              {upsertMode && preview.duplicateCount > 0 && (
+                <div className="flex items-center gap-2 text-xs text-blue-400 bg-blue-500/10 border border-blue-500/20 rounded-lg px-4 py-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>Upsert mode is on — {preview.duplicateCount} duplicate{preview.duplicateCount !== 1 ? "s" : ""} will be updated with the incoming data.</span>
+                </div>
+              )}
 
               {parseError && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-start gap-2 text-destructive text-sm">
@@ -309,7 +341,7 @@ export default function AdminBulkImport() {
                         <tr
                           key={item.index}
                           className={`border-b border-border/20 ${
-                            !item.valid ? "bg-destructive/5" : item.isDuplicate ? "bg-amber-500/5" : "bg-emerald-500/3"
+                            !item.valid ? "bg-destructive/5" : item.isDuplicate ? (upsertMode ? "bg-blue-500/5" : "bg-amber-500/5") : "bg-emerald-500/3"
                           }`}
                         >
                           <td className="px-4 py-2.5 font-mono text-muted-foreground">{item.index + 1}</td>
@@ -323,13 +355,19 @@ export default function AdminBulkImport() {
                               </p>
                             )}
                             {item.isDuplicate && (
-                              <p className="text-amber-400 mt-0.5 text-[10px]">Already exists in question bank</p>
+                              <p className={`mt-0.5 text-[10px] ${upsertMode ? "text-blue-400" : "text-amber-400"}`}>
+                                {upsertMode ? "Will be updated" : "Already exists in question bank"}
+                              </p>
                             )}
                           </td>
                           <td className="px-4 py-2.5 font-mono text-muted-foreground truncate max-w-[7rem]">{item.category}</td>
                           <td className="px-4 py-2.5 text-muted-foreground truncate max-w-[6rem]">{item.subject}</td>
                           <td className="px-4 py-2.5 text-muted-foreground">{item.difficulty}</td>
-                          <td className="px-4 py-2.5">{statusBadge(item)}</td>
+                          <td className="px-4 py-2.5">
+                            {item.isDuplicate && upsertMode
+                              ? <Badge className="text-[10px] bg-blue-500/15 text-blue-400 border-blue-500/30 font-semibold">Update</Badge>
+                              : statusBadge(item)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -355,11 +393,17 @@ export default function AdminBulkImport() {
                       <p className="text-3xl font-black font-mono text-emerald-400">{result.inserted}</p>
                       <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Inserted</p>
                     </div>
+                    {(result.upserted !== undefined && result.upserted > 0) && (
+                      <div>
+                        <p className="text-3xl font-black font-mono text-blue-400">{result.upserted}</p>
+                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Updated</p>
+                      </div>
+                    )}
                     <div>
                       <p className="text-3xl font-black font-mono text-destructive">{result.failed}</p>
                       <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Failed</p>
                     </div>
-                    {result.duplicates !== undefined && (
+                    {(result.duplicates !== undefined && result.duplicates > 0 && !upsertMode) && (
                       <div>
                         <p className="text-3xl font-black font-mono text-amber-400">{result.duplicates}</p>
                         <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Duplicates</p>
@@ -370,6 +414,12 @@ export default function AdminBulkImport() {
                       <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Total</p>
                     </div>
                   </div>
+                  {successCount > 0 && (
+                    <p className="text-xs text-muted-foreground mb-4">
+                      {result.inserted > 0 && <>{result.inserted} question{result.inserted !== 1 ? "s" : ""} added to the question bank. </>}
+                      {result.upserted !== undefined && result.upserted > 0 && <>{result.upserted} question{result.upserted !== 1 ? "s" : ""} updated.</>}
+                    </p>
+                  )}
                   {result.errors && result.errors.length > 0 && (
                     <div className="mt-2 max-h-48 overflow-y-auto rounded-md border border-destructive/20 bg-destructive/5 p-3 space-y-1">
                       {result.errors.map((err, i) => (

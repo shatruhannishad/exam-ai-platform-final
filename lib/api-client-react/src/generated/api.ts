@@ -3723,7 +3723,7 @@ export const usePreviewBulkImport = <
 };
 
 /**
- * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed. Pass `?dryRun=true` to validate and preview without writing to the database.
+ * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are reported in the errors list. Pass `?dryRun=true` to validate and preview without writing. Pass `?upsert=true` to update existing questions instead of skipping them.
  */
 export const getBulkImportQuestionsUrl = (
   params?: BulkImportQuestionsParams,
@@ -3804,7 +3804,7 @@ export type BulkImportQuestionsMutationBody = BodyType<BulkQuestionsInput>;
 export type BulkImportQuestionsMutationError = ErrorType<unknown>;
 
 /**
- * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed. Pass `?dryRun=true` to validate and preview without writing to the database.
+ * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are reported in the errors list. Pass `?dryRun=true` to validate and preview without writing. Pass `?upsert=true` to update existing questions instead of skipping them.
  */
 export const useBulkImportQuestions = <
   TError = ErrorType<unknown>,

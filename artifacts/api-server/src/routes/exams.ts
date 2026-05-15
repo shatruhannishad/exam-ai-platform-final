@@ -486,9 +486,10 @@ router.post("/exams/questions/bulk/preview", requireAdmin, async (req, res): Pro
   res.json(PreviewBulkImportResponse.parse({ items: previewItems, validCount, invalidCount, duplicateCount }));
 });
 
-// Bulk question import (supports ?dryRun=true for validation-only preview)
+// Bulk question import (supports ?dryRun=true for validation-only preview, ?upsert=true to update existing)
 router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<void> => {
   const dryRun = req.query["dryRun"] === "true" || req.query["dryRun"] === "1";
+  const upsertMode = req.query["upsert"] === "true" || req.query["upsert"] === "1";
 
   // Accept both { questions: [...] } wrapper and a bare array
   const rawItems: unknown[] = Array.isArray(req.body)
@@ -516,19 +517,28 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
   // Per-item Zod schema derived from the generated body schema
   const itemSchema = BulkImportQuestionsBody.shape.questions.element;
 
-  // Pre-validate all items and collect texts for batch duplicate check
+  // Pre-validate all items and collect unique texts for batch duplicate check
   const parsedItems = normalized.map((item, i) => {
     const result = itemSchema.safeParse(item);
     return { index: i, result };
   });
 
-  const validTexts = parsedItems
-    .filter(p => p.result.success)
-    .map(p => (p.result as { success: true; data: { text: string } }).data.text);
+  // Deduplicate within the batch itself: only the first occurrence of each text is checked against the DB
+  const seenInBatch = new Map<string, number>(); // text → first occurrence index
+  for (const { index: i, result } of parsedItems) {
+    if (result.success) {
+      const text = (result as { success: true; data: { text: string } }).data.text;
+      if (!seenInBatch.has(text)) {
+        seenInBatch.set(text, i);
+      }
+    }
+  }
 
-  const existingTexts = validTexts.length > 0
+  const uniqueTexts = Array.from(seenInBatch.keys());
+
+  const existingTexts = uniqueTexts.length > 0
     ? new Set(
-        (await db.select({ text: questionsTable.text }).from(questionsTable).where(inArray(questionsTable.text, validTexts)))
+        (await db.select({ text: questionsTable.text }).from(questionsTable).where(inArray(questionsTable.text, uniqueTexts)))
           .map(q => q.text)
       )
     : new Set<string>();
@@ -558,7 +568,8 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
         return { index: i, text: rawText, category: rawCategory, subject: rawSubject, difficulty: rawDifficulty, valid: false, errors: [messages], isDuplicate: false };
       }
       const q = parsed.data;
-      const isDuplicate = existingTexts.has(q.text);
+      // A question is a duplicate if it exists in the DB or appeared earlier in this batch
+      const isDuplicate = existingTexts.has(q.text) || seenInBatch.get(q.text) !== i;
       return { index: i, text: q.text, category: q.category, subject: q.subject ?? "General", difficulty: q.difficulty ?? "medium", valid: true, errors: [], isDuplicate };
     });
     const validCount = previewItems.filter(it => it.valid && !it.isDuplicate).length;
@@ -569,6 +580,7 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
   }
 
   let inserted = 0;
+  let upserted = 0;
   let failed = 0;
   let duplicates = 0;
   const errors: string[] = [];
@@ -583,17 +595,28 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
       continue;
     }
     const q = itemParsed.data;
-    if (existingTexts.has(q.text)) {
+
+    // Reject within-batch duplicates (non-first occurrences of a text)
+    if (seenInBatch.get(q.text) !== i) {
+      failed++;
+      duplicates++;
+      errors.push(`Question ${i + 1}: Duplicate within batch — this question text already appears earlier in this import`);
+      continue;
+    }
+
+    const isExisting = existingTexts.has(q.text);
+
+    if (isExisting && !upsertMode) {
       failed++;
       duplicates++;
       errors.push(`Question ${i + 1}: Duplicate — a question with this text already exists`);
       continue;
     }
+
     try {
       const itemSubject: string = q.subject ?? "General";
       const itemDifficulty: string = q.difficulty ?? "medium";
-      await db.insert(questionsTable).values({
-        id: randomUUID(),
+      const values = {
         text: q.text,
         category: q.category,
         options: q.options,
@@ -608,15 +631,26 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
         negativeMarks: q.negativeMarks,
         isPremium: q.isPremium,
         publishStatus: q.publishStatus,
-      });
-      inserted++;
+      };
+
+      if (isExisting) {
+        // upsertMode=true: update the existing row matched by text
+        await db
+          .update(questionsTable)
+          .set(values)
+          .where(eq(questionsTable.text, q.text));
+        upserted++;
+      } else {
+        await db.insert(questionsTable).values({ id: randomUUID(), ...values });
+        inserted++;
+      }
     } catch (e) {
       failed++;
       errors.push(`Question ${i + 1}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
-  res.json(BulkImportQuestionsResponse.parse({ inserted, failed, total: normalized.length, duplicates, errors }));
+  res.json(BulkImportQuestionsResponse.parse({ inserted, upserted, failed, total: normalized.length, duplicates, errors }));
 });
 
 router.post("/exams/mock-tests", requireAdmin, async (req, res): Promise<void> => {

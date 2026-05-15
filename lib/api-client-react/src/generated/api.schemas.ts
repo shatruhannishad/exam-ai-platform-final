@@ -382,6 +382,8 @@ export interface BulkPreviewResult {
 
 export interface BulkImportResult {
   inserted: number;
+  /** Number of existing questions updated (only non-zero when ?upsert=true) */
+  upserted?: number;
   failed: number;
   total: number;
   duplicates?: number;
@@ -1088,6 +1090,10 @@ export type BulkImportQuestionsParams = {
    * When true, validate and check duplicates without inserting any rows. Returns a BulkPreviewResult instead of BulkImportResult.
    */
   dryRun?: boolean;
+  /**
+   * When true, existing questions (matched by text) are updated with the incoming data instead of being reported as duplicates.
+   */
+  upsert?: boolean;
 };
 
 export type GetAdminRevenueParams = {
