@@ -1,4 +1,5 @@
 import { useGetMockTest, useSubmitResult, getGetMockTestQueryKey } from "@workspace/api-client-react";
+import { storeAchievementPopup } from "@/components/AchievementPopup";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
@@ -90,6 +91,17 @@ export default function Exam() {
           timeSpentPerQuestion: { ...timeSpentRef.current },
         }
       });
+      // Store achievement popup data in sessionStorage before navigating
+      if (result.newAchievements && result.newAchievements.length > 0) {
+        storeAchievementPopup(result.id, {
+          achievements: result.newAchievements,
+          xpGained: Math.floor(result.score * 10),
+          rank: result.rank,
+          score: result.score,
+          totalQuestions: result.totalQuestions,
+          accuracy: result.accuracy,
+        });
+      }
       toast({ title: "Operation Concluded", description: "Telemetry data uploaded." });
       setLocation(`/results/${result.id}`);
     } catch (error: unknown) {

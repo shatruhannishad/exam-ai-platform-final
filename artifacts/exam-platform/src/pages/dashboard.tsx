@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Trophy, Target, Flame, BrainCircuit, Activity, Clock, Crosshair, Medal } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, LineChart, Line, Legend } from 'recharts';
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { useFeatureAccess } from "@/lib/use-feature-access";
@@ -149,6 +149,45 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Progress History Chart */}
+          {stats.recentResults.length >= 2 && (
+            <Card className="glass-card border-border/50 shadow-md">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg uppercase tracking-wider font-bold flex items-center gap-2">
+                  <Activity className="h-5 w-5 text-primary" /> Progress History
+                </CardTitle>
+                <CardDescription className="text-muted-foreground/70 font-medium">Score % and accuracy across your last {Math.min(stats.recentResults.length, 10)} operations</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[240px] w-full mt-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={[...stats.recentResults].reverse().slice(0, 10).map((r, i) => ({
+                        test: `#${i + 1}`,
+                        score: Math.round((r.score / r.totalQuestions) * 100),
+                        accuracy: Math.round(r.accuracy),
+                        label: r.mockTestTitle || `Test ${i + 1}`,
+                      }))}
+                      margin={{ top: 8, right: 12, left: -20, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                      <XAxis dataKey="test" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11, fontWeight: 600 }} dy={8} />
+                      <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11, fontWeight: 600 }} tickFormatter={(v) => `${v}%`} />
+                      <Tooltip
+                        contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', fontWeight: 600, boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.15)' }}
+                        formatter={(value: number, name: string) => [`${value}%`, name === "score" ? "Score" : "Accuracy"]}
+                        labelFormatter={(label) => `Test ${label}`}
+                      />
+                      <Legend formatter={(v) => <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'hsl(var(--muted-foreground))' }}>{v === "score" ? "Score %" : "Accuracy %"}</span>} />
+                      <Line type="monotone" dataKey="score" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ r: 4, fill: 'hsl(var(--primary))', strokeWidth: 0 }} activeDot={{ r: 6 }} />
+                      <Line type="monotone" dataKey="accuracy" stroke="hsl(142 76% 52%)" strokeWidth={2} dot={{ r: 3, fill: 'hsl(142 76% 52%)', strokeWidth: 0 }} activeDot={{ r: 5 }} strokeDasharray="5 3" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="glass-card border-border/50 shadow-md">
             <CardHeader>

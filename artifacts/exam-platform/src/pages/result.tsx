@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-import { Trophy, Clock, Target, ArrowLeft, BrainCircuit, CheckCircle2, XCircle, MinusCircle, Crosshair, Lightbulb, Sparkles } from "lucide-react";
+import { Trophy, Clock, Target, ArrowLeft, BrainCircuit, CheckCircle2, XCircle, MinusCircle, Crosshair, Lightbulb, Sparkles, Zap, TrendingUp } from "lucide-react";
 import { motion } from "framer-motion";
+import { useState, useEffect } from "react";
+import { AchievementPopup, consumeAchievementPopup, type AchievementPopupPayload } from "@/components/AchievementPopup";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -33,12 +35,23 @@ const AI_TIPS = [
 export default function Result() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const [popupPayload, setPopupPayload] = useState<AchievementPopupPayload | null>(null);
 
   const { data: results, isLoading } = useListUserResults(user?.uid || 'demo-user', undefined, {
     query: { enabled: !!user, queryKey: getListUserResultsQueryKey(user?.uid || 'demo-user') }
   });
 
   const result = results?.find(r => r.id === id);
+
+  // Consume achievement popup from sessionStorage after result loads
+  useEffect(() => {
+    if (id && result) {
+      const payload = consumeAchievementPopup(id);
+      if (payload) setPopupPayload(payload);
+    }
+  }, [id, result]);
+
+  const xpGained = result ? Math.floor(result.score * 10) : 0;
 
   if (isLoading) {
     return (
@@ -83,8 +96,14 @@ export default function Result() {
     ? result.timeSpentPerSubject
     : null;
 
+  const scorePercent = Math.round((result.score / result.totalQuestions) * 100);
+  const rankPercentile = result.rank ? Math.max(1, 100 - Math.round((result.rank / 1000) * 100)) : null;
+
   return (
     <div className="container max-w-screen-xl py-8 space-y-8">
+      {/* Achievement popup overlay */}
+      <AchievementPopup payload={popupPayload} onClose={() => setPopupPayload(null)} />
+
       <div>
         <Link href="/dashboard" className="text-muted-foreground hover:text-primary flex items-center gap-2 text-xs font-bold uppercase tracking-widest mb-6 w-fit transition-colors" data-testid="link-back-dashboard">
           <ArrowLeft className="h-4 w-4" /> Abort to Base
@@ -131,10 +150,37 @@ export default function Result() {
                 </div>
               </div>
 
+              {/* XP Gained */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.4, type: "spring" }}
+                className="w-full bg-amber-500/10 border border-amber-500/25 rounded-xl p-3 flex items-center justify-between"
+              >
+                <div className="flex items-center gap-2">
+                  <Zap className="h-5 w-5 text-amber-400" />
+                  <span className="text-xs font-black uppercase tracking-widest text-amber-400/80">XP Gained</span>
+                </div>
+                <span className="font-black text-xl text-amber-400 font-mono">+{xpGained}</span>
+              </motion.div>
+
               {result.rank && (
                 <div className="bg-amber-500/10 text-amber-500 border border-amber-500/30 w-full rounded-xl p-4 text-center flex items-center justify-center gap-3 shadow-inner">
                   <Trophy className="h-6 w-6" />
-                  <span className="font-black text-lg uppercase tracking-wider font-mono">Rank #{result.rank}</span>
+                  <div>
+                    <span className="font-black text-lg uppercase tracking-wider font-mono">Rank #{result.rank}</span>
+                    {rankPercentile && (
+                      <p className="text-[10px] font-bold text-amber-400/70 uppercase tracking-widest mt-0.5">Top {rankPercentile}%</p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Rank improvement hint */}
+              {result.rank && result.rank <= 10 && (
+                <div className="w-full bg-primary/10 border border-primary/25 rounded-xl p-3 flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-primary" />
+                  <span className="text-xs font-bold text-primary">Elite — Top 10 globally</span>
                 </div>
               )}
             </CardContent>
@@ -245,6 +291,26 @@ export default function Result() {
             </Card>
           </div>
         </motion.div>
+      </motion.div>
+
+      {/* Performance Summary Bar */}
+      <motion.div variants={itemVariants} initial="hidden" animate="visible">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: "Score %", value: `${scorePercent}%`, color: scorePercent >= 70 ? "text-emerald-400" : scorePercent >= 50 ? "text-amber-400" : "text-destructive", icon: <Target className="h-4 w-4" /> },
+            { label: "XP Earned", value: `+${xpGained}`, color: "text-amber-400", icon: <Zap className="h-4 w-4" /> },
+            { label: "Time Used", value: formatTime(result.timeTaken), color: "text-blue-400", icon: <Clock className="h-4 w-4" /> },
+            { label: "Rank", value: result.rank ? `#${result.rank}` : "—", color: "text-primary", icon: <Trophy className="h-4 w-4" /> },
+          ].map((stat) => (
+            <div key={stat.label} className="flex items-center gap-3 bg-muted/20 border border-border/30 rounded-xl p-4">
+              <div className={`${stat.color} opacity-70`}>{stat.icon}</div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{stat.label}</p>
+                <p className={`text-xl font-black font-mono ${stat.color}`}>{stat.value}</p>
+              </div>
+            </div>
+          ))}
+        </div>
       </motion.div>
 
       {/* Time Spent Per Subject */}
