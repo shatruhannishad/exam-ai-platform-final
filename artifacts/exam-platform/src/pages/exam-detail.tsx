@@ -8,7 +8,7 @@ import {
   useGetCategoryStats, getGetCategoryStatsQueryKey,
 } from "@workspace/api-client-react";
 import { useParams, Link } from "wouter";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { PageMeta } from "@/components/PageMeta";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -17,8 +17,9 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ChevronRight, Clock, FileText, Lock, Activity,
-  Dumbbell, ArrowRight, BookOpen, Archive, Download,
+  Dumbbell, ArrowRight, BookOpen, Archive, Download, Search, X,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { CategoryIcon } from "@/lib/icon-map";
 
 const containerVariants = {
@@ -322,9 +323,12 @@ function PapersPanel({
 }
 
 // ─── Main ExamDetail Page ────────────────────────────────────────────────────
+const TAB_FILTER_THRESHOLD = 6;
+
 export default function ExamDetail() {
   const { slug } = useParams<{ slug: string }>();
   const [activeTab, setActiveTab] = useState(0);
+  const [tabSearch, setTabSearch] = useState("");
 
   const { data: allCategories, isLoading: catLoading } = useGetExamCategories();
   const categoryFromList = allCategories?.find((c) => c.slug === slug);
@@ -351,8 +355,20 @@ export default function ExamDetail() {
 
   const sortedSubs = subcategories ? sortSubcategories(slug ?? "", subcategories) : undefined;
   const hasSubs = (sortedSubs?.length ?? 0) > 0;
-  const activeSub = hasSubs ? sortedSubs![activeTab] : null;
+
+  const showTabFilter = (sortedSubs?.length ?? 0) > TAB_FILTER_THRESHOLD;
+  const visibleSubs = useMemo(() => {
+    if (!sortedSubs) return sortedSubs;
+    if (!tabSearch.trim()) return sortedSubs;
+    const q = tabSearch.toLowerCase();
+    return sortedSubs.filter((s) => s.name.toLowerCase().includes(q));
+  }, [sortedSubs, tabSearch]);
+
+  const tabsToRender = visibleSubs ?? sortedSubs;
+  const safeActiveTab = Math.min(activeTab, Math.max((tabsToRender?.length ?? 1) - 1, 0));
+  const activeSub = hasSubs ? (tabsToRender?.[safeActiveTab] ?? null) : null;
   const activeSubSlug = activeSub?.slug ?? slug ?? "";
+  const tabFilterEmpty = hasSubs && !!tabSearch.trim() && (visibleSubs?.length ?? 0) === 0;
 
   // For tab panels (has subcategories)
   const tabType = activeSub ? getTabType(activeSub.slug) : "mock-tests";
@@ -516,19 +532,50 @@ export default function ExamDetail() {
           {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-9 w-32 rounded-lg shrink-0" />)}
         </div>
       ) : hasSubs ? (
-        <div className="border-b border-border/40 overflow-x-auto">
-          <div className="flex gap-1 min-w-max pb-0">
-            {sortedSubs!.map((sub, idx) => (
-              <button key={sub.id} onClick={() => setActiveTab(idx)}
-                className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
-                  activeTab === idx
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}>
-                <CategoryIcon name={sub.icon} fallback={sub.name.charAt(0)} className="h-3.5 w-3.5 shrink-0" />
-                {sub.name}
-              </button>
-            ))}
+        <div className="space-y-2">
+          {/* Tab search — only shown when there are many subcategories */}
+          {showTabFilter && (
+            <div className="relative w-full max-w-xs group">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground transition-colors group-focus-within:text-primary" />
+              <Input
+                value={tabSearch}
+                onChange={(e) => { setTabSearch(e.target.value); setActiveTab(0); }}
+                placeholder="Filter sections..."
+                className="h-9 pl-9 pr-8 text-sm bg-card/60 backdrop-blur-sm border-border/50 focus:border-primary/60"
+                data-testid="input-filter-tabs"
+              />
+              {tabSearch && (
+                <button
+                  onClick={() => { setTabSearch(""); setActiveTab(0); }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="Clear filter"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="border-b border-border/40 overflow-x-auto">
+            {tabsToRender && tabsToRender.length > 0 ? (
+              <div className="flex gap-1 min-w-max pb-0">
+                {tabsToRender.map((sub, idx) => (
+                  <button key={sub.id} onClick={() => setActiveTab(idx)}
+                    className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
+                      safeActiveTab === idx
+                        ? "border-primary text-primary"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
+                    }`}>
+                    <CategoryIcon name={sub.icon} fallback={sub.name.charAt(0)} className="h-3.5 w-3.5 shrink-0" />
+                    {sub.name}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground py-3 px-1">
+                No sections match "{tabSearch}".
+              </p>
+            )}
           </div>
         </div>
       ) : null}
@@ -566,7 +613,13 @@ export default function ExamDetail() {
         )}
 
         {/* ── Render by type ── */}
-        {!hasSubs ? (
+        {tabFilterEmpty ? (
+          <div className="py-16 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
+            <Search className="h-8 w-8 text-muted-foreground/30 mx-auto mb-3" />
+            <p className="text-sm font-semibold text-muted-foreground">No sections match "{tabSearch}".</p>
+            <p className="text-xs text-muted-foreground mt-1">Try a different keyword or clear the filter.</p>
+          </div>
+        ) : !hasSubs ? (
           // Direct section page — detect panel type from the slug
           directTabType === "practice" ? (
             <PracticePanel tests={directTests} loading={directTestsLoading} categorySlug={slug ?? ""} parentSlug={parentCategory?.slug ?? ""} />
