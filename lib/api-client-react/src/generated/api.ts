@@ -53,6 +53,8 @@ import type {
   DoubtInput,
   ErrorResponse,
   ExamCategory,
+  GenerateAIQuestionsBody,
+  GenerateAIQuestionsResponse,
   GetAdminRevenueParams,
   GetAllPurchasesParams,
   GetCategoryStatsParams,
@@ -6193,6 +6195,92 @@ export const useUpdateAdminTicket = <
   TContext
 > => {
   return useMutation(getUpdateAdminTicketMutationOptions(options));
+};
+
+/**
+ * @summary Generate MCQ questions using Gemini AI (admin only)
+ */
+export const getGenerateAIQuestionsUrl = () => {
+  return `/api/admin/ai/generate-questions`;
+};
+
+export const generateAIQuestions = async (
+  generateAIQuestionsBody: GenerateAIQuestionsBody,
+  options?: RequestInit,
+): Promise<GenerateAIQuestionsResponse> => {
+  return customFetch<GenerateAIQuestionsResponse>(getGenerateAIQuestionsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generateAIQuestionsBody),
+  });
+};
+
+export const getGenerateAIQuestionsMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateAIQuestions>>,
+    TError,
+    { data: BodyType<GenerateAIQuestionsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateAIQuestions>>,
+  TError,
+  { data: BodyType<GenerateAIQuestionsBody> },
+  TContext
+> => {
+  const mutationKey = ["generateAIQuestions"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateAIQuestions>>,
+    { data: BodyType<GenerateAIQuestionsBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateAIQuestions(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateAIQuestionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateAIQuestions>>
+>;
+export type GenerateAIQuestionsMutationBody = BodyType<GenerateAIQuestionsBody>;
+export type GenerateAIQuestionsMutationError = ErrorType<void>;
+
+/**
+ * @summary Generate MCQ questions using Gemini AI (admin only)
+ */
+export const useGenerateAIQuestions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateAIQuestions>>,
+    TError,
+    { data: BodyType<GenerateAIQuestionsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateAIQuestions>>,
+  TError,
+  { data: BodyType<GenerateAIQuestionsBody> },
+  TContext
+> => {
+  return useMutation(getGenerateAIQuestionsMutationOptions(options));
 };
 
 /**

@@ -1517,6 +1517,29 @@ paths:
         "404":
           description: Not found
 
+  /admin/ai/generate-questions:
+    post:
+      operationId: generateAIQuestions
+      tags: [admin]
+      summary: Generate MCQ questions using Gemini AI (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateAIQuestionsBody"
+      responses:
+        "200":
+          description: Generated questions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateAIQuestionsResponse"
+        "400":
+          description: Invalid request
+        "502":
+          description: AI generation failed
+
   /ai/doubt:
     post:
       operationId: solveDoubt
@@ -3137,6 +3160,75 @@ components:
             $ref: "#/components/schemas/SupportTicket"
         total:
           type: integer
+
+    GenerateAIQuestionsBody:
+      type: object
+      required: [subject, topic, category, difficulty, language, count]
+      properties:
+        subject:
+          type: string
+        topic:
+          type: string
+        category:
+          type: string
+        examName:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        language:
+          type: string
+          enum: [en, hi]
+        tags:
+          type: array
+          items:
+            type: string
+        count:
+          type: integer
+          minimum: 1
+          maximum: 20
+
+    GenerateAIQuestionsResponse:
+      type: object
+      required: [questions, failed]
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/GeneratedQuestion"
+        failed:
+          type: integer
+
+    GeneratedQuestion:
+      type: object
+      required: [text, options, correctAnswer, subject, difficulty, language]
+      properties:
+        text:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+          minItems: 4
+          maxItems: 4
+        correctAnswer:
+          type: integer
+          minimum: 0
+          maximum: 3
+        subject:
+          type: string
+        topic:
+          type: ["string", "null"]
+        difficulty:
+          type: string
+        language:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        explanation:
+          type: ["string", "null"]
 
     AdminTicketUpdate:
       type: object

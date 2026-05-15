@@ -13,6 +13,7 @@ import adminCouponsRouter from "./admin-coupons";
 import adminUsersRouter from "./admin-users";
 import adminBannersRouter from "./admin-banners";
 import adminTicketsRouter from "./admin-tickets";
+import adminAiQuestionsRouter from "./admin-ai-questions";
 import achievementsRouter from "./achievements";
 import aiRouter from "./ai";
 import goalsRouter from "./goals";
@@ -36,6 +37,7 @@ router.use(adminCouponsRouter);
 router.use(adminUsersRouter);
 router.use(adminBannersRouter);
 router.use(adminTicketsRouter);
+router.use(adminAiQuestionsRouter);
 router.use(aiRouter);
 router.use(goalsRouter);
 

@@ -855,6 +855,65 @@ export interface AdminTicketsPage {
   total: number;
 }
 
+export type GenerateAIQuestionsBodyDifficulty =
+  (typeof GenerateAIQuestionsBodyDifficulty)[keyof typeof GenerateAIQuestionsBodyDifficulty];
+
+export const GenerateAIQuestionsBodyDifficulty = {
+  easy: "easy",
+  medium: "medium",
+  hard: "hard",
+} as const;
+
+export type GenerateAIQuestionsBodyLanguage =
+  (typeof GenerateAIQuestionsBodyLanguage)[keyof typeof GenerateAIQuestionsBodyLanguage];
+
+export const GenerateAIQuestionsBodyLanguage = {
+  en: "en",
+  hi: "hi",
+} as const;
+
+export interface GenerateAIQuestionsBody {
+  subject: string;
+  topic: string;
+  category: string;
+  examName?: string;
+  difficulty: GenerateAIQuestionsBodyDifficulty;
+  language: GenerateAIQuestionsBodyLanguage;
+  tags?: string[];
+  /**
+   * @minimum 1
+   * @maximum 20
+   */
+  count: number;
+}
+
+export interface GeneratedQuestion {
+  text: string;
+  /**
+   * @minItems 4
+   * @maxItems 4
+   */
+  options: string[];
+  /**
+   * @minimum 0
+   * @maximum 3
+   */
+  correctAnswer: number;
+  subject: string;
+  /** @nullable */
+  topic?: string | null;
+  difficulty: string;
+  language: string;
+  tags?: string[];
+  /** @nullable */
+  explanation?: string | null;
+}
+
+export interface GenerateAIQuestionsResponse {
+  questions: GeneratedQuestion[];
+  failed: number;
+}
+
 export type AdminTicketUpdateStatus =
   (typeof AdminTicketUpdateStatus)[keyof typeof AdminTicketUpdateStatus];
 

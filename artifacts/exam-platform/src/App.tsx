@@ -36,6 +36,7 @@ const AdminCoupons = lazy(() => import("@/pages/admin-coupons"));
 const AdminUsers = lazy(() => import("@/pages/admin-users"));
 const AdminBanners = lazy(() => import("@/pages/admin-banners"));
 const AdminTickets = lazy(() => import("@/pages/admin-tickets"));
+const AdminAIGenerator = lazy(() => import("@/pages/admin-ai-generator"));
 const SubscriptionPage = lazy(() => import("@/pages/subscription"));
 const ExamDetail = lazy(() => import("@/pages/exam-detail"));
 const CategoryPage = lazy(() => import("@/pages/category"));
@@ -163,6 +164,13 @@ function Router() {
           <ProtectedRoute requireAdmin>
             <AdminErrorBoundary>
               <AdminBanners />
+            </AdminErrorBoundary>
+          </ProtectedRoute>
+        </Route>
+        <Route path="/admin/ai-generator">
+          <ProtectedRoute requireAdmin>
+            <AdminErrorBoundary>
+              <AdminAIGenerator />
             </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>

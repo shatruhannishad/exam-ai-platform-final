@@ -13,6 +13,7 @@ import {
   Users,
   Megaphone,
   Inbox,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +26,7 @@ const links = [
   { href: "/admin/notes", label: "Notes / PDFs", icon: BookOpen },
   { href: "/admin/pricing", label: "Pricing", icon: Tag },
   { href: "/admin/bulk-import", label: "Bulk Import", icon: Upload },
+  { href: "/admin/ai-generator", label: "AI Generator", icon: Sparkles },
   { href: "/admin/purchases", label: "Purchases", icon: ShoppingBag },
   { href: "/admin/revenue", label: "Revenue", icon: BarChart2 },
   { href: "/admin/coupons", label: "Coupons", icon: Tag },

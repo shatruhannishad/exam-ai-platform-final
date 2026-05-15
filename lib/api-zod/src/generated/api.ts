@@ -1675,6 +1675,51 @@ export const UpdateAdminTicketResponse = zod.object({
 });
 
 /**
+ * @summary Generate MCQ questions using Gemini AI (admin only)
+ */
+export const generateAIQuestionsBodyCountMax = 20;
+
+export const GenerateAIQuestionsBody = zod.object({
+  subject: zod.string(),
+  topic: zod.string(),
+  category: zod.string(),
+  examName: zod.string().optional(),
+  difficulty: zod.enum(["easy", "medium", "hard"]),
+  language: zod.enum(["en", "hi"]),
+  tags: zod.array(zod.string()).optional(),
+  count: zod.number().min(1).max(generateAIQuestionsBodyCountMax),
+});
+
+export const generateAIQuestionsResponseQuestionsItemOptionsMin = 4;
+export const generateAIQuestionsResponseQuestionsItemOptionsMax = 4;
+
+export const generateAIQuestionsResponseQuestionsItemCorrectAnswerMin = 0;
+export const generateAIQuestionsResponseQuestionsItemCorrectAnswerMax = 3;
+
+export const GenerateAIQuestionsResponse = zod.object({
+  questions: zod.array(
+    zod.object({
+      text: zod.string(),
+      options: zod
+        .array(zod.string())
+        .min(generateAIQuestionsResponseQuestionsItemOptionsMin)
+        .max(generateAIQuestionsResponseQuestionsItemOptionsMax),
+      correctAnswer: zod
+        .number()
+        .min(generateAIQuestionsResponseQuestionsItemCorrectAnswerMin)
+        .max(generateAIQuestionsResponseQuestionsItemCorrectAnswerMax),
+      subject: zod.string(),
+      topic: zod.string().nullish(),
+      difficulty: zod.string(),
+      language: zod.string(),
+      tags: zod.array(zod.string()).optional(),
+      explanation: zod.string().nullish(),
+    }),
+  ),
+  failed: zod.number(),
+});
+
+/**
  * @summary Submit a doubt question and get an AI-powered answer
  */
 export const SolveDoubtBody = zod.object({
