@@ -318,10 +318,29 @@ export interface BulkQuestionsInput {
   questions: QuestionInput[];
 }
 
+export interface BulkPreviewItem {
+  index: number;
+  text: string;
+  category: string;
+  subject: string;
+  difficulty: string;
+  valid: boolean;
+  errors: string[];
+  isDuplicate: boolean;
+}
+
+export interface BulkPreviewResult {
+  items: BulkPreviewItem[];
+  validCount: number;
+  invalidCount: number;
+  duplicateCount: number;
+}
+
 export interface BulkImportResult {
   inserted: number;
   failed: number;
   total: number;
+  duplicates?: number;
   errors?: string[];
 }
 

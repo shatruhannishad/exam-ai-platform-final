@@ -738,7 +738,55 @@ export const GetUserPurchasesResponseItem = zod.object({
 export const GetUserPurchasesResponse = zod.array(GetUserPurchasesResponseItem);
 
 /**
- * @summary Bulk import questions from JSON array (admin only)
+ * @summary Dry-run bulk import — validate and check duplicates without writing to DB (admin only)
+ */
+export const PreviewBulkImportBody = zod.object({
+  questions: zod.array(
+    zod
+      .object({
+        text: zod
+          .string()
+          .describe("Question text. Also accepted as `question`."),
+        options: zod.array(zod.string()),
+        correctAnswer: zod.number(),
+        explanation: zod.string().optional(),
+        subject: zod.string().optional(),
+        category: zod.string(),
+        difficulty: zod.string().optional(),
+        tags: zod.array(zod.string()).optional(),
+        topic: zod.string().optional(),
+        language: zod.string().optional(),
+        marks: zod.number().optional(),
+        negativeMarks: zod.number().optional(),
+        isPremium: zod.boolean().optional(),
+        publishStatus: zod.string().optional(),
+      })
+      .describe(
+        'The `question` field is accepted as an alias for `text` (backend normalizes before validation). `subject` and `difficulty` default to \"General\" and \"medium\" when omitted.',
+      ),
+  ),
+});
+
+export const PreviewBulkImportResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      index: zod.number(),
+      text: zod.string(),
+      category: zod.string(),
+      subject: zod.string(),
+      difficulty: zod.string(),
+      valid: zod.boolean(),
+      errors: zod.array(zod.string()),
+      isDuplicate: zod.boolean(),
+    }),
+  ),
+  validCount: zod.number(),
+  invalidCount: zod.number(),
+  duplicateCount: zod.number(),
+});
+
+/**
+ * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed.
  */
 export const BulkImportQuestionsBody = zod.object({
   questions: zod.array(
@@ -771,6 +819,7 @@ export const BulkImportQuestionsResponse = zod.object({
   inserted: zod.number(),
   failed: zod.number(),
   total: zod.number(),
+  duplicates: zod.number().optional(),
   errors: zod.array(zod.string()).optional(),
 });
 

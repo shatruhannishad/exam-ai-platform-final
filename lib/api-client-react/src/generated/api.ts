@@ -23,6 +23,7 @@ import type {
   BulkDeleteQuestionsInput,
   BulkDeleteQuestionsResult,
   BulkImportResult,
+  BulkPreviewResult,
   BulkQuestionsInput,
   CategoryInput,
   CategoryUpdate,
@@ -2706,7 +2707,93 @@ export function useGetUserPurchases<
 }
 
 /**
- * @summary Bulk import questions from JSON array (admin only)
+ * @summary Dry-run bulk import — validate and check duplicates without writing to DB (admin only)
+ */
+export const getPreviewBulkImportUrl = () => {
+  return `/api/exams/questions/bulk/preview`;
+};
+
+export const previewBulkImport = async (
+  bulkQuestionsInput: BulkQuestionsInput,
+  options?: RequestInit,
+): Promise<BulkPreviewResult> => {
+  return customFetch<BulkPreviewResult>(getPreviewBulkImportUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(bulkQuestionsInput),
+  });
+};
+
+export const getPreviewBulkImportMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof previewBulkImport>>,
+    TError,
+    { data: BodyType<BulkQuestionsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof previewBulkImport>>,
+  TError,
+  { data: BodyType<BulkQuestionsInput> },
+  TContext
+> => {
+  const mutationKey = ["previewBulkImport"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof previewBulkImport>>,
+    { data: BodyType<BulkQuestionsInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return previewBulkImport(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PreviewBulkImportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof previewBulkImport>>
+>;
+export type PreviewBulkImportMutationBody = BodyType<BulkQuestionsInput>;
+export type PreviewBulkImportMutationError = ErrorType<void>;
+
+/**
+ * @summary Dry-run bulk import — validate and check duplicates without writing to DB (admin only)
+ */
+export const usePreviewBulkImport = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof previewBulkImport>>,
+    TError,
+    { data: BodyType<BulkQuestionsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof previewBulkImport>>,
+  TError,
+  { data: BodyType<BulkQuestionsInput> },
+  TContext
+> => {
+  return useMutation(getPreviewBulkImportMutationOptions(options));
+};
+
+/**
+ * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed.
  */
 export const getBulkImportQuestionsUrl = () => {
   return `/api/exams/questions/bulk`;
@@ -2769,7 +2856,7 @@ export type BulkImportQuestionsMutationBody = BodyType<BulkQuestionsInput>;
 export type BulkImportQuestionsMutationError = ErrorType<unknown>;
 
 /**
- * @summary Bulk import questions from JSON array (admin only)
+ * @summary Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to "General" and "medium" when omitted. Duplicate questions (by text match) are skipped and counted as failed.
  */
 export const useBulkImportQuestions = <
   TError = ErrorType<unknown>,

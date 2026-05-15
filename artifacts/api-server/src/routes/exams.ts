@@ -36,6 +36,8 @@ import {
   BulkImportQuestionsBody,
   BulkImportQuestionsResponse,
   BulkDeleteQuestionsBody,
+  PreviewBulkImportBody,
+  PreviewBulkImportResponse,
 } from "@workspace/api-zod";
 import { randomUUID } from "crypto";
 
@@ -330,6 +332,105 @@ router.delete("/exams/categories/:id", requireAdmin, async (req, res): Promise<v
   res.sendStatus(204);
 });
 
+// Bulk import preview (dry-run) — MUST be registered before /exams/questions/bulk
+router.post("/exams/questions/bulk/preview", requireAdmin, async (req, res): Promise<void> => {
+  const rawItems: unknown[] = Array.isArray(req.body)
+    ? req.body
+    : Array.isArray((req.body as { questions?: unknown[] }).questions)
+      ? (req.body as { questions: unknown[] }).questions
+      : [];
+
+  if (rawItems.length === 0) {
+    res.status(400).json({ error: "Expected a non-empty array of questions (or { questions: [...] })" });
+    return;
+  }
+
+  const normalized: Record<string, unknown>[] = rawItems.map((item: unknown) => {
+    const obj = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+    return {
+      ...obj,
+      text: obj["text"] ?? obj["question"],
+      subject: obj["subject"] ?? "General",
+      difficulty: obj["difficulty"] ?? "medium",
+    };
+  });
+
+  const itemSchema = PreviewBulkImportBody.shape.questions.element;
+
+  type PreviewItem = {
+    index: number;
+    text: string;
+    category: string;
+    subject: string;
+    difficulty: string;
+    valid: boolean;
+    errors: string[];
+    isDuplicate: boolean;
+  };
+
+  const previewItems: PreviewItem[] = [];
+  const validTexts: string[] = [];
+  const validItemIndices: number[] = [];
+
+  for (let i = 0; i < normalized.length; i++) {
+    const itemParsed = itemSchema.safeParse(normalized[i]);
+    const rawText = String(normalized[i]["text"] ?? "");
+    const rawCategory = String(normalized[i]["category"] ?? "");
+    const rawSubject = String(normalized[i]["subject"] ?? "");
+    const rawDifficulty = String(normalized[i]["difficulty"] ?? "");
+
+    if (!itemParsed.success) {
+      const messages = itemParsed.error.issues
+        .map(issue => `${issue.path.join(".") || "value"}: ${issue.message}`)
+        .join("; ");
+      previewItems.push({
+        index: i,
+        text: rawText,
+        category: rawCategory,
+        subject: rawSubject,
+        difficulty: rawDifficulty,
+        valid: false,
+        errors: [messages],
+        isDuplicate: false,
+      });
+    } else {
+      const q = itemParsed.data;
+      validTexts.push(q.text);
+      validItemIndices.push(i);
+      previewItems.push({
+        index: i,
+        text: q.text,
+        category: q.category,
+        subject: q.subject ?? "General",
+        difficulty: q.difficulty ?? "medium",
+        valid: true,
+        errors: [],
+        isDuplicate: false,
+      });
+    }
+  }
+
+  // Batch duplicate check against existing questions
+  if (validTexts.length > 0) {
+    const existing = await db
+      .select({ text: questionsTable.text })
+      .from(questionsTable)
+      .where(inArray(questionsTable.text, validTexts));
+    const existingSet = new Set(existing.map(q => q.text));
+    for (const idx of validItemIndices) {
+      if (existingSet.has(previewItems[idx].text)) {
+        previewItems[idx].isDuplicate = true;
+      }
+    }
+  }
+
+  const validCount = previewItems.filter(it => it.valid && !it.isDuplicate).length;
+  const invalidCount = previewItems.filter(it => !it.valid).length;
+  const duplicateCount = previewItems.filter(it => it.isDuplicate).length;
+
+  res.json(PreviewBulkImportResponse.parse({ items: previewItems, validCount, invalidCount, duplicateCount }));
+});
+
 // Bulk question import
 router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<void> => {
   // Accept both { questions: [...] } wrapper and a bare array
@@ -358,12 +459,29 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
   // Per-item Zod schema derived from the generated body schema
   const itemSchema = BulkImportQuestionsBody.shape.questions.element;
 
+  // Pre-validate all items and collect texts for batch duplicate check
+  const parsedItems = normalized.map((item, i) => {
+    const result = itemSchema.safeParse(item);
+    return { index: i, result };
+  });
+
+  const validTexts = parsedItems
+    .filter(p => p.result.success)
+    .map(p => (p.result as { success: true; data: { text: string } }).data.text);
+
+  const existingTexts = validTexts.length > 0
+    ? new Set(
+        (await db.select({ text: questionsTable.text }).from(questionsTable).where(inArray(questionsTable.text, validTexts)))
+          .map(q => q.text)
+      )
+    : new Set<string>();
+
   let inserted = 0;
   let failed = 0;
+  let duplicates = 0;
   const errors: string[] = [];
 
-  for (let i = 0; i < normalized.length; i++) {
-    const itemParsed = itemSchema.safeParse(normalized[i]);
+  for (const { index: i, result: itemParsed } of parsedItems) {
     if (!itemParsed.success) {
       failed++;
       const messages = itemParsed.error.issues
@@ -372,8 +490,14 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
       errors.push(`Question ${i + 1}: ${messages}`);
       continue;
     }
+    const q = itemParsed.data;
+    if (existingTexts.has(q.text)) {
+      failed++;
+      duplicates++;
+      errors.push(`Question ${i + 1}: Duplicate — a question with this text already exists`);
+      continue;
+    }
     try {
-      const q = itemParsed.data;
       const itemSubject: string = q.subject ?? "General";
       const itemDifficulty: string = q.difficulty ?? "medium";
       await db.insert(questionsTable).values({
@@ -400,7 +524,7 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
     }
   }
 
-  res.json(BulkImportQuestionsResponse.parse({ inserted, failed, total: normalized.length, errors }));
+  res.json(BulkImportQuestionsResponse.parse({ inserted, failed, total: normalized.length, duplicates, errors }));
 });
 
 router.post("/exams/mock-tests", requireAdmin, async (req, res): Promise<void> => {

@@ -632,11 +632,32 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/PurchasedNote"
+  /exams/questions/bulk/preview:
+    post:
+      operationId: previewBulkImport
+      tags: [admin]
+      summary: "Dry-run bulk import — validate and check duplicates without writing to DB (admin only)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkQuestionsInput"
+      responses:
+        "200":
+          description: Per-item preview with validation and duplicate status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkPreviewResult"
+        "400":
+          description: Empty or malformed input
+
   /exams/questions/bulk:
     post:
       operationId: bulkImportQuestions
       tags: [admin]
-      summary: "Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to \"General\" and \"medium\" when omitted."
+      summary: "Bulk import questions from JSON (admin only). Accepts a bare array [...] or wrapped { questions: [...] }. The `question` field is accepted as an alias for `text`. `subject` and `difficulty` are optional and default to \"General\" and \"medium\" when omitted. Duplicate questions (by text match) are skipped and counted as failed."
       requestBody:
         required: true
         content:
@@ -1478,6 +1499,44 @@ components:
           items:
             $ref: "#/components/schemas/QuestionInput"
 
+    BulkPreviewItem:
+      type: object
+      required: [index, text, category, subject, difficulty, valid, errors, isDuplicate]
+      properties:
+        index:
+          type: integer
+        text:
+          type: string
+        category:
+          type: string
+        subject:
+          type: string
+        difficulty:
+          type: string
+        valid:
+          type: boolean
+        errors:
+          type: array
+          items:
+            type: string
+        isDuplicate:
+          type: boolean
+
+    BulkPreviewResult:
+      type: object
+      required: [items, validCount, invalidCount, duplicateCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BulkPreviewItem"
+        validCount:
+          type: integer
+        invalidCount:
+          type: integer
+        duplicateCount:
+          type: integer
+
     BulkImportResult:
       type: object
       required: [inserted, failed, total]
@@ -1487,6 +1546,8 @@ components:
         failed:
           type: integer
         total:
+          type: integer
+        duplicates:
           type: integer
         errors:
           type: array
