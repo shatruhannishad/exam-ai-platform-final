@@ -9,3 +9,5 @@ export * from "./users";
 export * from "./pdfPurchases";
 export * from "./coupons";
 export * from "./subscriptions";
+export * from "./noteProgress";
+export * from "./noteBookmarks";

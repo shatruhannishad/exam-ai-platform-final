@@ -578,6 +578,48 @@ export interface CouponUpdate {
   maxUses?: number;
 }
 
+export interface TrackNoteViewInput {
+  /** @nullable */
+  userId?: string | null;
+}
+
+export interface TrackNoteViewResponse {
+  viewCount: number;
+}
+
+export interface NoteProgress {
+  id: string;
+  userId: string;
+  noteId: string;
+  lastPage: number;
+  totalPages: number;
+  updatedAt: string;
+}
+
+export interface UpsertNoteProgressInput {
+  userId: string;
+  noteId: string;
+  lastPage: number;
+  totalPages: number;
+}
+
+export interface NoteBookmark {
+  id: string;
+  userId: string;
+  noteId: string;
+  page: number;
+  /** @nullable */
+  label?: string | null;
+  createdAt: string;
+}
+
+export interface AddNoteBookmarkInput {
+  userId: string;
+  noteId: string;
+  page: number;
+  label?: string;
+}
+
 export interface UserSyncInput {
   uid: string;
   email: string;

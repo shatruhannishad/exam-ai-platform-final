@@ -1,10 +1,11 @@
-import { useGetNotes, useGetExamCategories } from "@workspace/api-client-react";
-import { useState } from "react";
+import { useGetNotes, useGetExamCategories, useGetNoteProgress, useTrackNoteView } from "@workspace/api-client-react";
+import { useState, useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Lock, Search, Download, FileText, Video } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Lock, Search, Download, FileText, Video, BookOpen, Clock, Play } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion } from "framer-motion";
@@ -12,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { useFeatureAccess } from "@/lib/use-feature-access";
 import { useAuth } from "@/lib/auth-context";
+import { PdfViewer } from "@/components/PdfViewer";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -26,26 +28,42 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 }
 };
 
-function NoteDownloadButton({ noteId, fileURL, isPremium }: { noteId: string; fileURL?: string | null; isPremium: boolean }) {
+interface NoteOpenButtonProps {
+  noteId: string;
+  title: string;
+  fileURL?: string | null;
+  isPremium: boolean;
+  onOpen: (noteId: string, title: string, fileURL: string, startPage?: number) => void;
+  startPage?: number;
+  progressPct?: number;
+}
+
+function NoteOpenButton({ noteId, title, fileURL, isPremium, onOpen, startPage, progressPct }: NoteOpenButtonProps) {
   const { canAccess } = useFeatureAccess("premium-notes");
   const { user } = useAuth();
   const { toast } = useToast();
+
+  const handleOpen = () => {
+    if (fileURL) {
+      onOpen(noteId, title, fileURL, startPage);
+    } else {
+      toast({ title: "No file available", description: "This note does not have a PDF attached yet." });
+    }
+  };
 
   if (!isPremium) {
     return (
       <Button
         className="w-full font-bold"
         variant="default"
-        onClick={() => {
-          if (fileURL) {
-            window.open(fileURL, "_blank", "noopener,noreferrer");
-          } else {
-            toast({ title: "Download Started", description: "Your file is being downloaded." });
-          }
-        }}
-        data-testid={`btn-download-${noteId}`}
+        onClick={handleOpen}
+        data-testid={`btn-open-${noteId}`}
       >
-        <Download className="h-4 w-4 mr-2" /> Download Resource
+        {progressPct && progressPct > 0 ? (
+          <><Play className="h-4 w-4 mr-2" /> Continue Reading</>
+        ) : (
+          <><BookOpen className="h-4 w-4 mr-2" /> Read PDF</>
+        )}
       </Button>
     );
   }
@@ -53,7 +71,7 @@ function NoteDownloadButton({ noteId, fileURL, isPremium }: { noteId: string; fi
   if (!user) {
     return (
       <Link href="/login" className="w-full">
-        <Button className="w-full font-bold" variant="secondary" data-testid={`btn-download-${noteId}`}>
+        <Button className="w-full font-bold" variant="secondary" data-testid={`btn-open-${noteId}`}>
           <Lock className="h-4 w-4 mr-2" /> Sign in to Unlock
         </Button>
       </Link>
@@ -63,8 +81,8 @@ function NoteDownloadButton({ noteId, fileURL, isPremium }: { noteId: string; fi
   if (!canAccess) {
     return (
       <Link href="/subscription" className="w-full">
-        <Button className="w-full font-bold" variant="secondary" data-testid={`btn-download-${noteId}`}>
-          <Lock className="h-4 w-4 mr-2" /> Unlock to Download
+        <Button className="w-full font-bold" variant="secondary" data-testid={`btn-open-${noteId}`}>
+          <Lock className="h-4 w-4 mr-2" /> Unlock to Read
         </Button>
       </Link>
     );
@@ -74,16 +92,14 @@ function NoteDownloadButton({ noteId, fileURL, isPremium }: { noteId: string; fi
     <Button
       className="w-full font-bold"
       variant="default"
-      onClick={() => {
-        if (fileURL) {
-          window.open(fileURL, "_blank", "noopener,noreferrer");
-        } else {
-          toast({ title: "Download Started", description: "Your file is being downloaded." });
-        }
-      }}
-      data-testid={`btn-download-${noteId}`}
+      onClick={handleOpen}
+      data-testid={`btn-open-${noteId}`}
     >
-      <Download className="h-4 w-4 mr-2" /> Download Resource
+      {progressPct && progressPct > 0 ? (
+        <><Play className="h-4 w-4 mr-2" /> Continue Reading</>
+      ) : (
+        <><BookOpen className="h-4 w-4 mr-2" /> Read PDF</>
+      )}
     </Button>
   );
 }
@@ -141,15 +157,145 @@ function EmptyNotes({ hasSearch }: { hasSearch: boolean }) {
   );
 }
 
+interface ContinueReadingCardProps {
+  noteId: string;
+  title: string;
+  category: string;
+  fileURL: string;
+  lastPage: number;
+  totalPages: number;
+  progressPct: number;
+  onOpen: (noteId: string, title: string, fileURL: string, startPage?: number) => void;
+}
+
+function ContinueReadingCard({ noteId, title, category, fileURL, lastPage, totalPages, progressPct, onOpen }: ContinueReadingCardProps) {
+  return (
+    <Card
+      className="min-w-[240px] max-w-[260px] shrink-0 glass-card border-border/50 hover:border-primary/50 cursor-pointer group transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+      onClick={() => onOpen(noteId, title, fileURL, lastPage)}
+      data-testid={`continue-reading-${noteId}`}
+    >
+      <CardContent className="p-4">
+        <div className="flex items-start gap-2 mb-3">
+          <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+            <BookOpen className="h-4 w-4 text-primary" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold line-clamp-2 leading-tight">{title}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{category}</p>
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <Progress value={progressPct} className="h-1.5" />
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-muted-foreground">Page {lastPage} of {totalPages}</span>
+            <span className="text-xs font-semibold text-primary">{progressPct}%</span>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface RecentlyViewedCardProps {
+  noteId: string;
+  title: string;
+  category: string;
+  fileURL: string;
+  updatedAt: string;
+  onOpen: (noteId: string, title: string, fileURL: string, startPage?: number) => void;
+  lastPage?: number;
+}
+
+function RecentlyViewedCard({ noteId, title, category, fileURL, updatedAt, onOpen, lastPage }: RecentlyViewedCardProps) {
+  const relativeTime = useMemo(() => {
+    const diff = Date.now() - new Date(updatedAt).getTime();
+    const hours = Math.floor(diff / 3_600_000);
+    if (hours < 1) return "Just now";
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+  }, [updatedAt]);
+
+  return (
+    <Card
+      className="min-w-[200px] max-w-[220px] shrink-0 glass-card border-border/50 hover:border-primary/50 cursor-pointer group transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+      onClick={() => onOpen(noteId, title, fileURL, lastPage)}
+      data-testid={`recently-viewed-${noteId}`}
+    >
+      <CardContent className="p-3">
+        <div className="h-7 w-7 rounded-md bg-muted/50 flex items-center justify-center mb-2">
+          <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+        </div>
+        <p className="text-xs font-semibold line-clamp-2 leading-tight mb-1">{title}</p>
+        <p className="text-[11px] text-muted-foreground">{category}</p>
+        <div className="flex items-center gap-1 mt-2">
+          <Clock className="h-3 w-3 text-muted-foreground/60" />
+          <span className="text-[11px] text-muted-foreground/70">{relativeTime}</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface ViewerState {
+  noteId: string;
+  title: string;
+  fileURL: string;
+  startPage: number;
+}
+
 export default function Notes() {
   const [category, setCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [viewer, setViewer] = useState<ViewerState | null>(null);
+
+  const { user } = useAuth();
+  const { toast } = useToast();
 
   const { data: categories } = useGetExamCategories();
   const { data: notes, isLoading } = useGetNotes({
     category: category !== "all" ? category : undefined,
     search: search || undefined
   });
+
+  const { data: progressList = [] } = useGetNoteProgress(
+    user?.uid ?? "",
+    { query: { enabled: !!user, queryKey: ["noteProgress", user?.uid] } }
+  );
+
+  const { mutate: trackView } = useTrackNoteView();
+
+  const progressMap = useMemo(() => {
+    return new Map(progressList.map((p) => [p.noteId, p]));
+  }, [progressList]);
+
+  const continueReading = useMemo(() => {
+    if (!notes || progressList.length === 0) return [];
+    return progressList
+      .filter((p) => p.totalPages > 0 && p.lastPage < p.totalPages)
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+      .slice(0, 3)
+      .map((p) => {
+        const note = notes.find((n) => n.id === p.noteId);
+        if (!note || !note.fileURL) return null;
+        return { ...p, note };
+      })
+      .filter(Boolean) as Array<{ noteId: string; lastPage: number; totalPages: number; updatedAt: string; note: NonNullable<typeof notes>[0] }>;
+  }, [notes, progressList]);
+
+  const recentlyViewed = useMemo(() => {
+    if (!notes || progressList.length === 0) return [];
+    return progressList
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+      .slice(0, 5)
+      .map((p) => {
+        const note = notes.find((n) => n.id === p.noteId);
+        if (!note || !note.fileURL) return null;
+        return { ...p, note };
+      })
+      .filter(Boolean) as Array<{ noteId: string; lastPage: number; totalPages: number; updatedAt: string; note: NonNullable<typeof notes>[0] }>;
+  }, [notes, progressList]);
 
   const hasFilters = search.trim().length > 0 || category !== "all";
 
@@ -160,6 +306,23 @@ export default function Notes() {
       default: return <FileText className="h-4 w-4 mr-1" />;
     }
   };
+
+  function handleOpenNote(noteId: string, title: string, fileURL: string, startPage = 1) {
+    setViewer({ noteId, title, fileURL, startPage });
+    trackView({ id: noteId, data: { userId: user?.uid ?? null } });
+  }
+
+  if (viewer) {
+    return (
+      <PdfViewer
+        noteId={viewer.noteId}
+        title={viewer.title}
+        fileURL={viewer.fileURL}
+        initialPage={viewer.startPage}
+        onClose={() => setViewer(null)}
+      />
+    );
+  }
 
   return (
     <div className="container max-w-screen-2xl py-12 space-y-8">
@@ -193,6 +356,56 @@ export default function Notes() {
         </div>
       </div>
 
+      {user && continueReading.length > 0 && (
+        <section className="space-y-3" data-testid="continue-reading-section">
+          <h2 className="text-base font-semibold flex items-center gap-2">
+            <Play className="h-4 w-4 text-primary" />
+            Continue Reading
+          </h2>
+          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin">
+            {continueReading.map(({ noteId, lastPage, totalPages, note }) => {
+              const progressPct = totalPages > 0 ? Math.round((lastPage / totalPages) * 100) : 0;
+              return (
+                <ContinueReadingCard
+                  key={noteId}
+                  noteId={noteId}
+                  title={note.title}
+                  category={note.category}
+                  fileURL={note.fileURL!}
+                  lastPage={lastPage}
+                  totalPages={totalPages}
+                  progressPct={progressPct}
+                  onOpen={handleOpenNote}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {user && recentlyViewed.length > 0 && (
+        <section className="space-y-3" data-testid="recently-viewed-section">
+          <h2 className="text-base font-semibold flex items-center gap-2">
+            <Clock className="h-4 w-4 text-muted-foreground" />
+            Recently Viewed
+          </h2>
+          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin">
+            {recentlyViewed.map(({ noteId, lastPage, updatedAt, note }) => (
+              <RecentlyViewedCard
+                key={noteId}
+                noteId={noteId}
+                title={note.title}
+                category={note.category}
+                fileURL={note.fileURL!}
+                updatedAt={updatedAt}
+                lastPage={lastPage}
+                onOpen={handleOpenNote}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {Array.from({ length: 8 }).map((_, i) => (
@@ -206,36 +419,66 @@ export default function Notes() {
           animate="visible"
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
         >
-          {notes.map((note) => (
-            <motion.div key={note.id} variants={itemVariants}>
-              <Card className="flex flex-col h-full group hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 glass-card border-border/50 hover:border-primary/50" data-testid={`card-note-${note.id}`}>
-                <CardHeader>
-                  <div className="flex justify-between items-start mb-3 gap-2">
-                    <Badge variant="outline" className="uppercase text-[10px] tracking-wider font-semibold border-border/50 flex items-center bg-muted/30">
-                      {getFileIcon(note.fileType)}
-                      {note.fileType}
-                    </Badge>
-                    {note.isPremium && <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-[10px] uppercase font-bold tracking-wider"><Lock className="h-3 w-3 mr-1" /> PRO</Badge>}
-                  </div>
-                  <CardTitle className="line-clamp-2 text-lg leading-tight">{note.title}</CardTitle>
-                  <CardDescription className="line-clamp-2 mt-2 text-sm">{note.description}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex-1 pb-4">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground border-t border-border/30 pt-4">
-                    <span className="bg-muted/50 px-2 py-1 rounded-md">{note.category}</span>
-                    {note.subject && <span className="bg-muted/50 px-2 py-1 rounded-md">{note.subject}</span>}
-                  </div>
-                </CardContent>
-                <CardFooter className="pt-0">
-                  <NoteDownloadButton
-                    noteId={note.id}
-                    fileURL={note.fileURL}
-                    isPremium={note.isPremium}
-                  />
-                </CardFooter>
-              </Card>
-            </motion.div>
-          ))}
+          {notes.map((note) => {
+            const progress = progressMap.get(note.id);
+            const progressPct = progress && progress.totalPages > 0
+              ? Math.round((progress.lastPage / progress.totalPages) * 100)
+              : 0;
+
+            return (
+              <motion.div key={note.id} variants={itemVariants}>
+                <Card className="flex flex-col h-full group hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 glass-card border-border/50 hover:border-primary/50" data-testid={`card-note-${note.id}`}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start mb-3 gap-2">
+                      <Badge variant="outline" className="uppercase text-[10px] tracking-wider font-semibold border-border/50 flex items-center bg-muted/30">
+                        {getFileIcon(note.fileType)}
+                        {note.fileType}
+                      </Badge>
+                      {note.isPremium && <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-[10px] uppercase font-bold tracking-wider"><Lock className="h-3 w-3 mr-1" /> PRO</Badge>}
+                    </div>
+                    <CardTitle className="line-clamp-2 text-lg leading-tight">{note.title}</CardTitle>
+                    <CardDescription className="line-clamp-2 mt-2 text-sm">{note.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex-1 pb-4">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground border-t border-border/30 pt-4">
+                      <span className="bg-muted/50 px-2 py-1 rounded-md">{note.category}</span>
+                      {note.subject && <span className="bg-muted/50 px-2 py-1 rounded-md">{note.subject}</span>}
+                    </div>
+                    {progressPct > 0 && (
+                      <div className="mt-3 space-y-1">
+                        <Progress value={progressPct} className="h-1.5" />
+                        <p className="text-[11px] text-muted-foreground">{progressPct}% read</p>
+                      </div>
+                    )}
+                  </CardContent>
+                  <CardFooter className="pt-0 gap-2 flex-col">
+                    <NoteOpenButton
+                      noteId={note.id}
+                      title={note.title}
+                      fileURL={note.fileURL}
+                      isPremium={note.isPremium}
+                      onOpen={handleOpenNote}
+                      startPage={progress?.lastPage}
+                      progressPct={progressPct}
+                    />
+                    {note.fileURL && !note.isPremium && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full text-xs h-7"
+                        onClick={() => {
+                          window.open(note.fileURL!, "_blank", "noopener,noreferrer");
+                          trackView({ id: note.id, data: { userId: user?.uid ?? null } });
+                        }}
+                      >
+                        <Download className="h-3 w-3 mr-1" /> Download
+                      </Button>
+                    )}
+                  </CardFooter>
+                </Card>
+              </motion.div>
+            );
+          })}
         </motion.div>
       ) : (
         <EmptyNotes hasSearch={hasFilters} />

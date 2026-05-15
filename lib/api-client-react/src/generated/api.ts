@@ -19,6 +19,7 @@ import type {
 import type {
   ActivateTrialInput,
   ActivateTrialResponse,
+  AddNoteBookmarkInput,
   AdminPurchasesPage,
   BulkDeleteQuestionsInput,
   BulkDeleteQuestionsResult,
@@ -49,7 +50,9 @@ import type {
   MockTestInput,
   MockTestUpdate,
   Note,
+  NoteBookmark,
   NoteInput,
+  NoteProgress,
   PaymentOrder,
   PlatformStats,
   PremiumPlan,
@@ -66,6 +69,9 @@ import type {
   SubscriptionRecord,
   SubscriptionVerifyResponse,
   TopContentStats,
+  TrackNoteViewInput,
+  TrackNoteViewResponse,
+  UpsertNoteProgressInput,
   UserDashboardStats,
   UserProfile,
   UserSyncInput,
@@ -2444,6 +2450,534 @@ export const useDeleteNote = <
   TContext
 > => {
   return useMutation(getDeleteNoteMutationOptions(options));
+};
+
+/**
+ * @summary Track a note open/download event (increments view count)
+ */
+export const getTrackNoteViewUrl = (id: string) => {
+  return `/api/notes/${id}/track`;
+};
+
+export const trackNoteView = async (
+  id: string,
+  trackNoteViewInput: TrackNoteViewInput,
+  options?: RequestInit,
+): Promise<TrackNoteViewResponse> => {
+  return customFetch<TrackNoteViewResponse>(getTrackNoteViewUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(trackNoteViewInput),
+  });
+};
+
+export const getTrackNoteViewMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof trackNoteView>>,
+    TError,
+    { id: string; data: BodyType<TrackNoteViewInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof trackNoteView>>,
+  TError,
+  { id: string; data: BodyType<TrackNoteViewInput> },
+  TContext
+> => {
+  const mutationKey = ["trackNoteView"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof trackNoteView>>,
+    { id: string; data: BodyType<TrackNoteViewInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return trackNoteView(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TrackNoteViewMutationResult = NonNullable<
+  Awaited<ReturnType<typeof trackNoteView>>
+>;
+export type TrackNoteViewMutationBody = BodyType<TrackNoteViewInput>;
+export type TrackNoteViewMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Track a note open/download event (increments view count)
+ */
+export const useTrackNoteView = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof trackNoteView>>,
+    TError,
+    { id: string; data: BodyType<TrackNoteViewInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof trackNoteView>>,
+  TError,
+  { id: string; data: BodyType<TrackNoteViewInput> },
+  TContext
+> => {
+  return useMutation(getTrackNoteViewMutationOptions(options));
+};
+
+/**
+ * @summary Get reading progress for all notes for a user
+ */
+export const getGetNoteProgressUrl = (userId: string) => {
+  return `/api/notes/progress/${userId}`;
+};
+
+export const getNoteProgress = async (
+  userId: string,
+  options?: RequestInit,
+): Promise<NoteProgress[]> => {
+  return customFetch<NoteProgress[]>(getGetNoteProgressUrl(userId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetNoteProgressQueryKey = (userId: string) => {
+  return [`/api/notes/progress/${userId}`] as const;
+};
+
+export const getGetNoteProgressQueryOptions = <
+  TData = Awaited<ReturnType<typeof getNoteProgress>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getNoteProgress>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetNoteProgressQueryKey(userId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getNoteProgress>>> = ({
+    signal,
+  }) => getNoteProgress(userId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!userId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getNoteProgress>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetNoteProgressQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getNoteProgress>>
+>;
+export type GetNoteProgressQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get reading progress for all notes for a user
+ */
+
+export function useGetNoteProgress<
+  TData = Awaited<ReturnType<typeof getNoteProgress>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getNoteProgress>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetNoteProgressQueryOptions(userId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Upsert reading progress (last page) for a note
+ */
+export const getUpsertNoteProgressUrl = () => {
+  return `/api/notes/progress`;
+};
+
+export const upsertNoteProgress = async (
+  upsertNoteProgressInput: UpsertNoteProgressInput,
+  options?: RequestInit,
+): Promise<NoteProgress> => {
+  return customFetch<NoteProgress>(getUpsertNoteProgressUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(upsertNoteProgressInput),
+  });
+};
+
+export const getUpsertNoteProgressMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof upsertNoteProgress>>,
+    TError,
+    { data: BodyType<UpsertNoteProgressInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof upsertNoteProgress>>,
+  TError,
+  { data: BodyType<UpsertNoteProgressInput> },
+  TContext
+> => {
+  const mutationKey = ["upsertNoteProgress"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof upsertNoteProgress>>,
+    { data: BodyType<UpsertNoteProgressInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return upsertNoteProgress(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpsertNoteProgressMutationResult = NonNullable<
+  Awaited<ReturnType<typeof upsertNoteProgress>>
+>;
+export type UpsertNoteProgressMutationBody = BodyType<UpsertNoteProgressInput>;
+export type UpsertNoteProgressMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Upsert reading progress (last page) for a note
+ */
+export const useUpsertNoteProgress = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof upsertNoteProgress>>,
+    TError,
+    { data: BodyType<UpsertNoteProgressInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof upsertNoteProgress>>,
+  TError,
+  { data: BodyType<UpsertNoteProgressInput> },
+  TContext
+> => {
+  return useMutation(getUpsertNoteProgressMutationOptions(options));
+};
+
+/**
+ * @summary Get bookmarks for a user and note
+ */
+export const getGetNoteBookmarksUrl = (userId: string, noteId: string) => {
+  return `/api/notes/bookmarks/${userId}/${noteId}`;
+};
+
+export const getNoteBookmarks = async (
+  userId: string,
+  noteId: string,
+  options?: RequestInit,
+): Promise<NoteBookmark[]> => {
+  return customFetch<NoteBookmark[]>(getGetNoteBookmarksUrl(userId, noteId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetNoteBookmarksQueryKey = (userId: string, noteId: string) => {
+  return [`/api/notes/bookmarks/${userId}/${noteId}`] as const;
+};
+
+export const getGetNoteBookmarksQueryOptions = <
+  TData = Awaited<ReturnType<typeof getNoteBookmarks>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  noteId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getNoteBookmarks>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetNoteBookmarksQueryKey(userId, noteId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getNoteBookmarks>>
+  > = ({ signal }) =>
+    getNoteBookmarks(userId, noteId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(userId && noteId),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getNoteBookmarks>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetNoteBookmarksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getNoteBookmarks>>
+>;
+export type GetNoteBookmarksQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get bookmarks for a user and note
+ */
+
+export function useGetNoteBookmarks<
+  TData = Awaited<ReturnType<typeof getNoteBookmarks>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  noteId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getNoteBookmarks>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetNoteBookmarksQueryOptions(userId, noteId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add a bookmark to a note page
+ */
+export const getAddNoteBookmarkUrl = () => {
+  return `/api/notes/bookmarks`;
+};
+
+export const addNoteBookmark = async (
+  addNoteBookmarkInput: AddNoteBookmarkInput,
+  options?: RequestInit,
+): Promise<NoteBookmark> => {
+  return customFetch<NoteBookmark>(getAddNoteBookmarkUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(addNoteBookmarkInput),
+  });
+};
+
+export const getAddNoteBookmarkMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addNoteBookmark>>,
+    TError,
+    { data: BodyType<AddNoteBookmarkInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addNoteBookmark>>,
+  TError,
+  { data: BodyType<AddNoteBookmarkInput> },
+  TContext
+> => {
+  const mutationKey = ["addNoteBookmark"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addNoteBookmark>>,
+    { data: BodyType<AddNoteBookmarkInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return addNoteBookmark(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddNoteBookmarkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addNoteBookmark>>
+>;
+export type AddNoteBookmarkMutationBody = BodyType<AddNoteBookmarkInput>;
+export type AddNoteBookmarkMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add a bookmark to a note page
+ */
+export const useAddNoteBookmark = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addNoteBookmark>>,
+    TError,
+    { data: BodyType<AddNoteBookmarkInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof addNoteBookmark>>,
+  TError,
+  { data: BodyType<AddNoteBookmarkInput> },
+  TContext
+> => {
+  return useMutation(getAddNoteBookmarkMutationOptions(options));
+};
+
+/**
+ * @summary Remove a bookmark from a note page
+ */
+export const getDeleteNoteBookmarkUrl = (
+  userId: string,
+  noteId: string,
+  page: number,
+) => {
+  return `/api/notes/bookmarks/${userId}/${noteId}/${page}`;
+};
+
+export const deleteNoteBookmark = async (
+  userId: string,
+  noteId: string,
+  page: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteNoteBookmarkUrl(userId, noteId, page), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteNoteBookmarkMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteNoteBookmark>>,
+    TError,
+    { userId: string; noteId: string; page: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteNoteBookmark>>,
+  TError,
+  { userId: string; noteId: string; page: number },
+  TContext
+> => {
+  const mutationKey = ["deleteNoteBookmark"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteNoteBookmark>>,
+    { userId: string; noteId: string; page: number }
+  > = (props) => {
+    const { userId, noteId, page } = props ?? {};
+
+    return deleteNoteBookmark(userId, noteId, page, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteNoteBookmarkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteNoteBookmark>>
+>;
+
+export type DeleteNoteBookmarkMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove a bookmark from a note page
+ */
+export const useDeleteNoteBookmark = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteNoteBookmark>>,
+    TError,
+    { userId: string; noteId: string; page: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteNoteBookmark>>,
+  TError,
+  { userId: string; noteId: string; page: number },
+  TContext
+> => {
+  return useMutation(getDeleteNoteBookmarkMutationOptions(options));
 };
 
 /**

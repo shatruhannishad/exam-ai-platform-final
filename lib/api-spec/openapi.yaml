@@ -574,6 +574,141 @@ paths:
         "204":
           description: Deleted
 
+  /notes/{id}/track:
+    post:
+      operationId: trackNoteView
+      tags: [exams]
+      summary: Track a note open/download event (increments view count)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrackNoteViewInput"
+      responses:
+        "200":
+          description: Tracked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackNoteViewResponse"
+
+  /notes/progress/{userId}:
+    get:
+      operationId: getNoteProgress
+      tags: [exams]
+      summary: Get reading progress for all notes for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Note progress list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NoteProgress"
+
+  /notes/progress:
+    patch:
+      operationId: upsertNoteProgress
+      tags: [exams]
+      summary: Upsert reading progress (last page) for a note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertNoteProgressInput"
+      responses:
+        "200":
+          description: Updated progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteProgress"
+
+  /notes/bookmarks/{userId}/{noteId}:
+    get:
+      operationId: getNoteBookmarks
+      tags: [exams]
+      summary: Get bookmarks for a user and note
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bookmarks list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NoteBookmark"
+
+  /notes/bookmarks:
+    post:
+      operationId: addNoteBookmark
+      tags: [exams]
+      summary: Add a bookmark to a note page
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddNoteBookmarkInput"
+      responses:
+        "201":
+          description: Created bookmark
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteBookmark"
+
+  /notes/bookmarks/{userId}/{noteId}/{page}:
+    delete:
+      operationId: deleteNoteBookmark
+      tags: [exams]
+      summary: Remove a bookmark from a note page
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
   /payments/create-order:
     post:
       operationId: createPaymentOrder
@@ -1972,6 +2107,79 @@ components:
           type: boolean
         maxUses:
           type: integer
+
+    TrackNoteViewInput:
+      type: object
+      properties:
+        userId:
+          type: ["string", "null"]
+
+    TrackNoteViewResponse:
+      type: object
+      required: [viewCount]
+      properties:
+        viewCount:
+          type: integer
+
+    NoteProgress:
+      type: object
+      required: [id, userId, noteId, lastPage, totalPages, updatedAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        noteId:
+          type: string
+        lastPage:
+          type: integer
+        totalPages:
+          type: integer
+        updatedAt:
+          type: string
+
+    UpsertNoteProgressInput:
+      type: object
+      required: [userId, noteId, lastPage, totalPages]
+      properties:
+        userId:
+          type: string
+        noteId:
+          type: string
+        lastPage:
+          type: integer
+        totalPages:
+          type: integer
+
+    NoteBookmark:
+      type: object
+      required: [id, userId, noteId, page, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        noteId:
+          type: string
+        page:
+          type: integer
+        label:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    AddNoteBookmarkInput:
+      type: object
+      required: [userId, noteId, page]
+      properties:
+        userId:
+          type: string
+        noteId:
+          type: string
+        page:
+          type: integer
+        label:
+          type: string
 
     UserSyncInput:
       type: object

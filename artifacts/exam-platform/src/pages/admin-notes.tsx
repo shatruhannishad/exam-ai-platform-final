@@ -41,7 +41,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Search, Edit, Trash2, MoreVertical, FileText, ShieldAlert, File, HardDrive } from "lucide-react";
+import { Plus, Search, Edit, Trash2, MoreVertical, FileText, ShieldAlert, File, HardDrive, Eye } from "lucide-react";
 import PdfUploader from "@/components/PdfUploader";
 import type { PdfMetadata } from "@/lib/cloudinary-storage";
 
@@ -244,6 +244,7 @@ export default function AdminNotes() {
                   <TableHead className="text-xs font-bold uppercase tracking-widest py-4">File</TableHead>
                   <TableHead className="text-xs font-bold uppercase tracking-widest py-4">Access</TableHead>
                   <TableHead className="text-xs font-bold uppercase tracking-widest py-4">Price</TableHead>
+                  <TableHead className="text-xs font-bold uppercase tracking-widest py-4">Views</TableHead>
                   <TableHead className="text-right text-xs font-bold uppercase tracking-widest py-4">Controls</TableHead>
                 </TableRow>
               </TableHeader>
@@ -256,6 +257,7 @@ export default function AdminNotes() {
                       <TableCell><Skeleton className="h-5 w-20" /></TableCell>
                       <TableCell><Skeleton className="h-5 w-16" /></TableCell>
                       <TableCell><Skeleton className="h-5 w-12" /></TableCell>
+                      <TableCell><Skeleton className="h-5 w-10" /></TableCell>
                       <TableCell><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
                     </TableRow>
                   ))
@@ -302,6 +304,12 @@ export default function AdminNotes() {
                         )}
                       </TableCell>
                       <TableCell className="font-mono text-sm">{note.price != null ? `₹${note.price}` : "—"}</TableCell>
+                      <TableCell>
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground font-mono">
+                          <Eye className="h-3 w-3" />
+                          {note.downloadCount ?? 0}
+                        </span>
+                      </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -330,7 +338,7 @@ export default function AdminNotes() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-32 text-center text-muted-foreground bg-muted/5">
+                    <TableCell colSpan={7} className="h-32 text-center text-muted-foreground bg-muted/5">
                       <div className="flex flex-col items-center justify-center">
                         <ShieldAlert className="h-8 w-8 mb-2 opacity-30" />
                         <span className="text-xs font-bold uppercase tracking-widest">No materials found</span>

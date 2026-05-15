@@ -690,6 +690,94 @@ export const DeleteNoteParams = zod.object({
 });
 
 /**
+ * @summary Track a note open/download event (increments view count)
+ */
+export const TrackNoteViewParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const TrackNoteViewBody = zod.object({
+  userId: zod.string().nullish(),
+});
+
+export const TrackNoteViewResponse = zod.object({
+  viewCount: zod.number(),
+});
+
+/**
+ * @summary Get reading progress for all notes for a user
+ */
+export const GetNoteProgressParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetNoteProgressResponseItem = zod.object({
+  id: zod.string(),
+  userId: zod.string(),
+  noteId: zod.string(),
+  lastPage: zod.number(),
+  totalPages: zod.number(),
+  updatedAt: zod.string(),
+});
+export const GetNoteProgressResponse = zod.array(GetNoteProgressResponseItem);
+
+/**
+ * @summary Upsert reading progress (last page) for a note
+ */
+export const UpsertNoteProgressBody = zod.object({
+  userId: zod.string(),
+  noteId: zod.string(),
+  lastPage: zod.number(),
+  totalPages: zod.number(),
+});
+
+export const UpsertNoteProgressResponse = zod.object({
+  id: zod.string(),
+  userId: zod.string(),
+  noteId: zod.string(),
+  lastPage: zod.number(),
+  totalPages: zod.number(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Get bookmarks for a user and note
+ */
+export const GetNoteBookmarksParams = zod.object({
+  userId: zod.coerce.string(),
+  noteId: zod.coerce.string(),
+});
+
+export const GetNoteBookmarksResponseItem = zod.object({
+  id: zod.string(),
+  userId: zod.string(),
+  noteId: zod.string(),
+  page: zod.number(),
+  label: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const GetNoteBookmarksResponse = zod.array(GetNoteBookmarksResponseItem);
+
+/**
+ * @summary Add a bookmark to a note page
+ */
+export const AddNoteBookmarkBody = zod.object({
+  userId: zod.string(),
+  noteId: zod.string(),
+  page: zod.number(),
+  label: zod.string().optional(),
+});
+
+/**
+ * @summary Remove a bookmark from a note page
+ */
+export const DeleteNoteBookmarkParams = zod.object({
+  userId: zod.coerce.string(),
+  noteId: zod.coerce.string(),
+  page: zod.coerce.number(),
+});
+
+/**
  * @summary Create Razorpay order for PDF purchase
  */
 export const CreatePaymentOrderBody = zod.object({
