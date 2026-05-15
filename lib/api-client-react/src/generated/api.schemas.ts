@@ -852,6 +852,19 @@ export interface AdminTicketUpdate {
   adminNote?: string | null;
 }
 
+export type DoubtChatMessageRole =
+  (typeof DoubtChatMessageRole)[keyof typeof DoubtChatMessageRole];
+
+export const DoubtChatMessageRole = {
+  user: "user",
+  assistant: "assistant",
+} as const;
+
+export interface DoubtChatMessage {
+  role: DoubtChatMessageRole;
+  content: string;
+}
+
 export interface DoubtInput {
   userId: string;
   question: string;
@@ -859,11 +872,14 @@ export interface DoubtInput {
   subject?: string | null;
   /** @nullable */
   context?: string | null;
+  chatHistory?: DoubtChatMessage[];
 }
 
 export interface DoubtAnswer {
   answer: string;
   explanation: string;
+  hints?: string[];
+  shortcuts?: string[];
   relatedTopics: string[];
   confidence: number;
 }

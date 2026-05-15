@@ -1,5 +1,6 @@
 import { useGetMockTest, useSubmitResult, getGetMockTestQueryKey } from "@workspace/api-client-react";
 import { storeAchievementPopup } from "@/components/AchievementPopup";
+import AiDoubtChat from "@/components/AiDoubtChat";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
@@ -609,6 +610,16 @@ export default function Exam() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AiDoubtChat
+        questionContext={{
+          questionText: currentQuestion.text,
+          subject: currentQuestion.subject,
+          options: currentQuestion.options,
+        }}
+        storageKey={`exam-${id ?? "demo"}`}
+        bottomOffset="bottom-6"
+      />
     </div>
   );
 }

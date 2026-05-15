@@ -3040,6 +3040,16 @@ components:
         adminNote:
           type: ["string", "null"]
 
+    DoubtChatMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+
     DoubtInput:
       type: object
       required: [userId, question]
@@ -3052,6 +3062,10 @@ components:
           type: ["string", "null"]
         context:
           type: ["string", "null"]
+        chatHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/DoubtChatMessage"
 
     DoubtAnswer:
       type: object
@@ -3061,6 +3075,14 @@ components:
           type: string
         explanation:
           type: string
+        hints:
+          type: array
+          items:
+            type: string
+        shortcuts:
+          type: array
+          items:
+            type: string
         relatedTopics:
           type: array
           items:

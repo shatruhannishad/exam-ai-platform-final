@@ -1604,11 +1604,21 @@ export const SolveDoubtBody = zod.object({
   question: zod.string(),
   subject: zod.string().nullish(),
   context: zod.string().nullish(),
+  chatHistory: zod
+    .array(
+      zod.object({
+        role: zod.enum(["user", "assistant"]),
+        content: zod.string(),
+      }),
+    )
+    .optional(),
 });
 
 export const SolveDoubtResponse = zod.object({
   answer: zod.string(),
   explanation: zod.string(),
+  hints: zod.array(zod.string()).optional(),
+  shortcuts: zod.array(zod.string()).optional(),
   relatedTopics: zod.array(zod.string()),
   confidence: zod.number(),
 });

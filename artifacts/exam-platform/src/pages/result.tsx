@@ -10,6 +10,7 @@ import { Trophy, Clock, Target, ArrowLeft, BrainCircuit, CheckCircle2, XCircle, 
 import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 import { AchievementPopup, consumeAchievementPopup, type AchievementPopupPayload } from "@/components/AchievementPopup";
+import AiDoubtChat from "@/components/AiDoubtChat";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -416,6 +417,10 @@ export default function Result() {
           </Card>
         </motion.div>
       )}
+
+      <AiDoubtChat
+        storageKey={`result-${id ?? "demo"}`}
+      />
     </div>
   );
 }
