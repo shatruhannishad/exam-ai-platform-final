@@ -30,6 +30,32 @@ const DIFF_COLORS: Record<string, string> = {
   easy: "border-emerald-500/30 text-emerald-500 bg-emerald-500/10",
 };
 
+/**
+ * Explicit tab order for known parent categories.
+ * Slugs listed here are sorted by their index; unlisted slugs sort after.
+ */
+const TAB_ORDER: Record<string, string[]> = {
+  "cg-teacher-2026": [
+    "mock-tests",
+    "practice-sets",
+    "hindi-pedagogy",
+    "hindi-grammar",
+    "cg-gk",
+    "reasoning",
+    "previous-year-papers",
+  ],
+};
+
+function sortSubcategories<T extends { slug: string }>(parentSlug: string, subs: T[]): T[] {
+  const order = TAB_ORDER[parentSlug];
+  if (!order) return subs;
+  const rank = (slug: string) => {
+    const i = order.indexOf(slug);
+    return i === -1 ? order.length : i;
+  };
+  return [...subs].sort((a, b) => rank(a.slug) - rank(b.slug));
+}
+
 /** Determine how a subcategory tab should render its content */
 function getTabType(slug: string): "mock-tests" | "practice" | "topic" | "papers" {
   if (slug.includes("mock-test") || slug.includes("mock_test")) return "mock-tests";
@@ -303,8 +329,9 @@ export default function ExamDetail() {
     { query: { enabled: !!slug, queryKey: getGetSubcategoriesQueryKey(subcatParams) } }
   );
 
-  const hasSubs = (subcategories?.length ?? 0) > 0;
-  const activeSub = hasSubs ? subcategories![activeTab] : null;
+  const sortedSubs = subcategories ? sortSubcategories(slug ?? "", subcategories) : undefined;
+  const hasSubs = (sortedSubs?.length ?? 0) > 0;
+  const activeSub = hasSubs ? sortedSubs![activeTab] : null;
   const activeSubSlug = activeSub?.slug ?? slug ?? "";
   const tabType = activeSub ? getTabType(activeSub.slug) : "mock-tests";
 
@@ -405,7 +432,7 @@ export default function ExamDetail() {
       ) : hasSubs ? (
         <div className="border-b border-border/40 overflow-x-auto">
           <div className="flex gap-1 min-w-max pb-0">
-            {subcategories!.map((sub, idx) => (
+            {sortedSubs!.map((sub, idx) => (
               <button key={sub.id} onClick={() => setActiveTab(idx)}
                 className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
                   activeTab === idx
