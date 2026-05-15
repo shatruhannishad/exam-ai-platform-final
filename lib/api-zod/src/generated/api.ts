@@ -1512,16 +1512,20 @@ export const UpdateAdminUserResponse = zod.object({
 /**
  * @summary List all banners (admin only)
  */
+export const listBannersResponseSortOrderDefault = 0;
+
 export const ListBannersResponseItem = zod.object({
   id: zod.string(),
   title: zod.string(),
   message: zod.string(),
+  imageUrl: zod.string().nullish(),
   colour: zod.string(),
   ctaUrl: zod.string().nullish(),
   ctaLabel: zod.string().nullish(),
   startsAt: zod.string().nullish(),
   endsAt: zod.string().nullish(),
   isActive: zod.boolean(),
+  sortOrder: zod.number().default(listBannersResponseSortOrderDefault),
   createdAt: zod.string(),
 });
 export const ListBannersResponse = zod.array(ListBannersResponseItem);
@@ -1532,12 +1536,14 @@ export const ListBannersResponse = zod.array(ListBannersResponseItem);
 export const CreateBannerBody = zod.object({
   title: zod.string(),
   message: zod.string(),
+  imageUrl: zod.string().nullish(),
   colour: zod.string().optional(),
-  ctaUrl: zod.string().optional(),
-  ctaLabel: zod.string().optional(),
+  ctaUrl: zod.string().nullish(),
+  ctaLabel: zod.string().nullish(),
   startsAt: zod.string().nullish(),
   endsAt: zod.string().nullish(),
   isActive: zod.boolean().optional(),
+  sortOrder: zod.number().optional(),
 });
 
 /**
@@ -1550,24 +1556,30 @@ export const UpdateBannerParams = zod.object({
 export const UpdateBannerBody = zod.object({
   title: zod.string().optional(),
   message: zod.string().optional(),
+  imageUrl: zod.string().nullish(),
   colour: zod.string().optional(),
   ctaUrl: zod.string().nullish(),
   ctaLabel: zod.string().nullish(),
   startsAt: zod.string().nullish(),
   endsAt: zod.string().nullish(),
   isActive: zod.boolean().optional(),
+  sortOrder: zod.number().optional(),
 });
+
+export const updateBannerResponseSortOrderDefault = 0;
 
 export const UpdateBannerResponse = zod.object({
   id: zod.string(),
   title: zod.string(),
   message: zod.string(),
+  imageUrl: zod.string().nullish(),
   colour: zod.string(),
   ctaUrl: zod.string().nullish(),
   ctaLabel: zod.string().nullish(),
   startsAt: zod.string().nullish(),
   endsAt: zod.string().nullish(),
   isActive: zod.boolean(),
+  sortOrder: zod.number().default(updateBannerResponseSortOrderDefault),
   createdAt: zod.string(),
 });
 
@@ -1581,16 +1593,20 @@ export const DeleteBannerParams = zod.object({
 /**
  * @summary Get currently active banners (public)
  */
+export const getActiveBannersResponseSortOrderDefault = 0;
+
 export const GetActiveBannersResponseItem = zod.object({
   id: zod.string(),
   title: zod.string(),
   message: zod.string(),
+  imageUrl: zod.string().nullish(),
   colour: zod.string(),
   ctaUrl: zod.string().nullish(),
   ctaLabel: zod.string().nullish(),
   startsAt: zod.string().nullish(),
   endsAt: zod.string().nullish(),
   isActive: zod.boolean(),
+  sortOrder: zod.number().default(getActiveBannersResponseSortOrderDefault),
   createdAt: zod.string(),
 });
 export const GetActiveBannersResponse = zod.array(GetActiveBannersResponseItem);

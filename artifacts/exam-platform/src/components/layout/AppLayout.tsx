@@ -33,7 +33,7 @@ function AnnouncementBanners() {
 
   if (!banners || banners.length === 0) return null;
 
-  const visible = banners.filter(b => !dismissed.has(b.id));
+  const visible = banners.filter(b => !dismissed.has(b.id) && !b.imageUrl);
   if (visible.length === 0) return null;
 
   return (

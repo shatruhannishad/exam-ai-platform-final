@@ -29,6 +29,25 @@ function cloudinarySign(params: Record<string, string | number>): string {
     .digest("hex");
 }
 
+router.get("/admin/cloudinary-image-signature", (req, res): void => {
+  if (!CLOUDINARY_API_SECRET || !CLOUDINARY_API_KEY || !CLOUDINARY_CLOUD_NAME) {
+    res.status(503).json({ error: "Cloudinary not configured" });
+    return;
+  }
+  const { public_id } = req.query as { public_id?: string };
+  if (!public_id) {
+    res.status(400).json({ error: "public_id is required" });
+    return;
+  }
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = "examai-banners";
+  const resource_type = "image";
+  const signParams: Record<string, string | number> = { folder, public_id, resource_type, timestamp };
+  const sorted = Object.keys(signParams).sort().map(k => `${k}=${signParams[k]}`).join("&");
+  const signature = createHash("sha1").update(sorted + CLOUDINARY_API_SECRET).digest("hex");
+  res.json({ signature, timestamp, apiKey: CLOUDINARY_API_KEY, cloudName: CLOUDINARY_CLOUD_NAME, folder, resource_type });
+});
+
 router.get("/admin/cloudinary-signature", (req, res): void => {
   if (!CLOUDINARY_API_SECRET || !CLOUDINARY_API_KEY || !CLOUDINARY_CLOUD_NAME) {
     res.status(503).json({ error: "Cloudinary not configured" });

@@ -3,6 +3,7 @@ import {
   Newspaper, ClipboardList, Scroll, Languages, Trophy, Target, Activity,
   Shield, Users, Star, FileText, Clock, Lock, ChevronRight, Layers,
   BarChart2, Type, Zap, Flame, Award, Leaf,
+  Landmark, Train, Swords, MapPin,
 } from "lucide-react";
 import type { LucideProps } from "lucide-react";
 
@@ -35,6 +36,10 @@ const ICON_MAP: Record<string, React.ComponentType<LucideProps>> = {
   Flame,
   Award,
   Leaf,
+  Landmark,
+  Train,
+  Swords,
+  MapPin,
 };
 
 interface CategoryIconProps extends LucideProps {

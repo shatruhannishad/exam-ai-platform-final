@@ -3013,7 +3013,7 @@ components:
 
     Banner:
       type: object
-      required: [id, title, message, colour, isActive, createdAt]
+      required: [id, title, message, colour, isActive, sortOrder, createdAt]
       properties:
         id:
           type: string
@@ -3021,6 +3021,8 @@ components:
           type: string
         message:
           type: string
+        imageUrl:
+          type: ["string", "null"]
         colour:
           type: string
         ctaUrl:
@@ -3033,6 +3035,9 @@ components:
           type: ["string", "null"]
         isActive:
           type: boolean
+        sortOrder:
+          type: integer
+          default: 0
         createdAt:
           type: string
 
@@ -3044,18 +3049,22 @@ components:
           type: string
         message:
           type: string
+        imageUrl:
+          type: ["string", "null"]
         colour:
           type: string
         ctaUrl:
-          type: string
+          type: ["string", "null"]
         ctaLabel:
-          type: string
+          type: ["string", "null"]
         startsAt:
           type: ["string", "null"]
         endsAt:
           type: ["string", "null"]
         isActive:
           type: boolean
+        sortOrder:
+          type: integer
 
     BannerUpdate:
       type: object
@@ -3064,6 +3073,8 @@ components:
           type: string
         message:
           type: string
+        imageUrl:
+          type: ["string", "null"]
         colour:
           type: string
         ctaUrl:
@@ -3076,6 +3087,8 @@ components:
           type: ["string", "null"]
         isActive:
           type: boolean
+        sortOrder:
+          type: integer
 
     SupportTicket:
       type: object

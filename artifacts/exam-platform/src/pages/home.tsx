@@ -1,10 +1,10 @@
-import { useGetPlatformStats, useGetExamCategories, useGetLeaderboard, useGetPremiumPlans } from "@workspace/api-client-react";
+import { useGetPlatformStats, useGetExamCategories, useGetLeaderboard, useGetPremiumPlans, useGetActiveBanners } from "@workspace/api-client-react";
 import { PageMeta } from "@/components/PageMeta";
 import { ExamSearchBar } from "@/components/exam-search-bar";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { motion, useMotionValue, useSpring, useTransform, AnimatePresence } from "framer-motion";
-import { ArrowRight, Trophy, BookOpen, Target, CheckCircle2, Shield, Activity, Crown, Download, Users, Lock, Star, ChevronLeft, ChevronRight, Smartphone } from "lucide-react";
+import { ArrowRight, Trophy, BookOpen, Target, CheckCircle2, Shield, Activity, Crown, Download, Users, Lock, Star, ChevronLeft, ChevronRight, Smartphone, ExternalLink } from "lucide-react";
 import { CategoryIcon } from "@/lib/icon-map";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -265,6 +265,105 @@ function AnimatedStatCard({ icon, value, label, delay = 0 }: { icon: React.React
   );
 }
 
+const BANNER_GRADIENT: Record<string, string> = {
+  blue:    "from-blue-900 via-indigo-900 to-blue-800",
+  violet:  "from-violet-900 via-purple-900 to-violet-800",
+  emerald: "from-emerald-900 via-teal-900 to-emerald-800",
+  amber:   "from-amber-900 via-orange-900 to-amber-800",
+  rose:    "from-rose-900 via-pink-900 to-rose-800",
+  slate:   "from-slate-800 via-slate-900 to-slate-800",
+};
+
+function HomeBannerCarousel() {
+  const { data: rawBanners } = useGetActiveBanners();
+  const imageBanners = rawBanners?.filter(b => b.imageUrl) ?? [];
+  const count = imageBanners.length;
+  const [active, setActive] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const next = useCallback(() => setActive(p => (p + 1) % Math.max(count, 1)), [count]);
+  const prev = useCallback(() => setActive(p => (p - 1 + Math.max(count, 1)) % Math.max(count, 1)), [count]);
+
+  useEffect(() => {
+    if (count <= 1) return;
+    timerRef.current = setInterval(next, 5000);
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [count, next]);
+
+  if (count === 0) return null;
+
+  const b = imageBanners[active % count];
+  const gradient = BANNER_GRADIENT[b.colour] ?? BANNER_GRADIENT["blue"];
+
+  return (
+    <section className="relative w-full">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={b.id}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.4 }}
+          className={`relative w-full overflow-hidden ${!b.imageUrl ? `bg-gradient-to-r ${gradient}` : ""}`}
+          style={b.imageUrl
+            ? { backgroundImage: `url(${b.imageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
+            : {}}
+        >
+          {b.imageUrl && <div className={`absolute inset-0 bg-gradient-to-r ${gradient} opacity-70`} />}
+
+          <div className="relative z-10 container max-w-screen-2xl py-10 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <h2 className="text-2xl md:text-3xl font-extrabold text-white leading-tight">{b.title}</h2>
+              <p className="text-sm md:text-base text-white/70 leading-relaxed">{b.message}</p>
+            </div>
+            {b.ctaLabel && (
+              <div className="shrink-0">
+                {b.ctaUrl ? (
+                  <Link href={b.ctaUrl}>
+                    <Button size="lg" className="bg-white/20 hover:bg-white/30 text-white border border-white/30 font-bold backdrop-blur-sm gap-2">
+                      {b.ctaLabel} <ExternalLink className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                ) : (
+                  <Button size="lg" className="bg-white/20 hover:bg-white/30 text-white border border-white/30 font-bold backdrop-blur-sm">
+                    {b.ctaLabel}
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {count > 1 && (
+            <>
+              <button
+                onClick={prev}
+                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-black/30 border border-white/20 flex items-center justify-center hover:bg-black/50 transition-colors"
+              >
+                <ChevronLeft className="h-4 w-4 text-white" />
+              </button>
+              <button
+                onClick={next}
+                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-black/30 border border-white/20 flex items-center justify-center hover:bg-black/50 transition-colors"
+              >
+                <ChevronRight className="h-4 w-4 text-white" />
+              </button>
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
+                {imageBanners.map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActive(i)}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${i === active ? "w-5 bg-white" : "w-1.5 bg-white/40"}`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </section>
+  );
+}
+
 export default function Home() {
   const [categorySearch, setCategorySearch] = useState("");
   const { data: stats, isLoading: statsLoading } = useGetPlatformStats();
@@ -287,6 +386,9 @@ export default function Home() {
         description="ExamAI — India's AI-powered competitive exam preparation platform. Practice with mock tests, smart analytics, and curated study material."
         ogTitle="ExamAI — AI-Powered Exam Preparation for India"
       />
+      {/* ── Banner Carousel ── */}
+      <HomeBannerCarousel />
+
       {/* ── Hero Section ── */}
       <section className="relative overflow-hidden pt-24 pb-16 md:pb-24 hero-gradient-animated min-h-[90vh] flex flex-col justify-center">
         {/* Grid overlay */}

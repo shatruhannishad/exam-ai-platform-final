@@ -769,6 +769,8 @@ export interface Banner {
   id: string;
   title: string;
   message: string;
+  /** @nullable */
+  imageUrl?: string | null;
   colour: string;
   /** @nullable */
   ctaUrl?: string | null;
@@ -779,25 +781,15 @@ export interface Banner {
   /** @nullable */
   endsAt?: string | null;
   isActive: boolean;
+  sortOrder: number;
   createdAt: string;
 }
 
 export interface BannerInput {
   title: string;
   message: string;
-  colour?: string;
-  ctaUrl?: string;
-  ctaLabel?: string;
   /** @nullable */
-  startsAt?: string | null;
-  /** @nullable */
-  endsAt?: string | null;
-  isActive?: boolean;
-}
-
-export interface BannerUpdate {
-  title?: string;
-  message?: string;
+  imageUrl?: string | null;
   colour?: string;
   /** @nullable */
   ctaUrl?: string | null;
@@ -808,6 +800,25 @@ export interface BannerUpdate {
   /** @nullable */
   endsAt?: string | null;
   isActive?: boolean;
+  sortOrder?: number;
+}
+
+export interface BannerUpdate {
+  title?: string;
+  message?: string;
+  /** @nullable */
+  imageUrl?: string | null;
+  colour?: string;
+  /** @nullable */
+  ctaUrl?: string | null;
+  /** @nullable */
+  ctaLabel?: string | null;
+  /** @nullable */
+  startsAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+  isActive?: boolean;
+  sortOrder?: number;
 }
 
 export type SupportTicketStatus =
