@@ -29,6 +29,7 @@ import AdminBulkImport from "@/pages/admin-bulk-import";
 import AdminPurchasesPage from "@/pages/admin-purchases";
 import AdminCoupons from "@/pages/admin-coupons";
 import SubscriptionPage from "@/pages/subscription";
+import ExamDetail from "@/pages/exam-detail";
 import CategoryPage from "@/pages/category";
 import Practice from "@/pages/practice";
 import NotFound from "@/pages/not-found";
@@ -40,6 +41,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/exams" component={Exams} />
+      <Route path="/exams/:slug" component={ExamDetail} />
       <Route path="/mock-tests" component={MockTests} />
       <Route path="/notes" component={Notes} />
       <Route path="/leaderboard" component={Leaderboard} />

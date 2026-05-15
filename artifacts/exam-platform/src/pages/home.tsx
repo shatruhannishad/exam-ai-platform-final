@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { motion, useMotionValue, useSpring, useTransform, AnimatePresence } from "framer-motion";
 import { ArrowRight, Trophy, BookOpen, Target, CheckCircle2, Shield, Activity, Crown, Download, Users, Lock, Star, ChevronLeft, ChevronRight, Smartphone } from "lucide-react";
+import { CategoryIcon } from "@/lib/icon-map";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -483,13 +484,13 @@ export default function Home() {
                 <Skeleton key={i} className="h-40 w-full rounded-xl" data-testid={`skeleton-category-${i}`} />
               ))
             ) : categories && categories.length > 0 ? categories.slice(0, 8).map((cat) => (
-              <motion.div key={cat.id} variants={itemVariants}>
-                <Link href={`/mock-tests?category=${cat.slug}`}>
-                  <Card className="group hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer glass-card border-border/50 hover:border-primary/50" data-testid={`card-category-${cat.slug}`}>
+              <motion.div key={cat.id} variants={itemVariants} whileHover={{ scale: 1.03 }} transition={{ duration: 0.15 }}>
+                <Link href={`/exams/${cat.slug}`}>
+                  <Card className="group hover:shadow-lg transition-all duration-200 cursor-pointer glass-card border-border/50 hover:border-primary/50 hover:shadow-primary/10" data-testid={`card-category-${cat.slug}`}>
                     <CardHeader className="p-6">
                       <div className="flex items-center gap-4">
-                        <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary text-xl font-bold shrink-0">
-                          {cat.icon || cat.name.charAt(0)}
+                        <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                          <CategoryIcon name={cat.icon} fallback={cat.name.charAt(0)} className="h-6 w-6" />
                         </div>
                         <div>
                           <CardTitle className="text-lg line-clamp-1">{cat.name}</CardTitle>
