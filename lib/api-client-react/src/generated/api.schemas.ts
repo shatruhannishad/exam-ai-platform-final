@@ -130,7 +130,11 @@ export interface MockTestDetail {
   questions: Question[];
 }
 
+/**
+ * The `question` field is accepted as an alias for `text` (backend normalizes before validation). `subject` and `difficulty` default to "General" and "medium" when omitted.
+ */
 export interface QuestionInput {
+  /** Question text. Also accepted as `question`. */
   text: string;
   options: string[];
   correctAnswer: number;

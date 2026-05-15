@@ -313,22 +313,26 @@ export const ListQuestionsResponse = zod.object({
 /**
  * @summary Create a new question (admin only)
  */
-export const CreateQuestionBody = zod.object({
-  text: zod.string(),
-  options: zod.array(zod.string()),
-  correctAnswer: zod.number(),
-  explanation: zod.string().optional(),
-  subject: zod.string(),
-  category: zod.string(),
-  difficulty: zod.string(),
-  tags: zod.array(zod.string()).optional(),
-  topic: zod.string().optional(),
-  language: zod.string().optional(),
-  marks: zod.number().optional(),
-  negativeMarks: zod.number().optional(),
-  isPremium: zod.boolean().optional(),
-  publishStatus: zod.string().optional(),
-});
+export const CreateQuestionBody = zod
+  .object({
+    text: zod.string().describe("Question text. Also accepted as `question`."),
+    options: zod.array(zod.string()),
+    correctAnswer: zod.number(),
+    explanation: zod.string().optional(),
+    subject: zod.string(),
+    category: zod.string(),
+    difficulty: zod.string(),
+    tags: zod.array(zod.string()).optional(),
+    topic: zod.string().optional(),
+    language: zod.string().optional(),
+    marks: zod.number().optional(),
+    negativeMarks: zod.number().optional(),
+    isPremium: zod.boolean().optional(),
+    publishStatus: zod.string().optional(),
+  })
+  .describe(
+    'The `question` field is accepted as an alias for `text` (backend normalizes before validation). `subject` and `difficulty` default to \"General\" and \"medium\" when omitted.',
+  );
 
 /**
  * @summary Get a single question
@@ -738,22 +742,28 @@ export const GetUserPurchasesResponse = zod.array(GetUserPurchasesResponseItem);
  */
 export const BulkImportQuestionsBody = zod.object({
   questions: zod.array(
-    zod.object({
-      text: zod.string(),
-      options: zod.array(zod.string()),
-      correctAnswer: zod.number(),
-      explanation: zod.string().optional(),
-      subject: zod.string(),
-      category: zod.string(),
-      difficulty: zod.string(),
-      tags: zod.array(zod.string()).optional(),
-      topic: zod.string().optional(),
-      language: zod.string().optional(),
-      marks: zod.number().optional(),
-      negativeMarks: zod.number().optional(),
-      isPremium: zod.boolean().optional(),
-      publishStatus: zod.string().optional(),
-    }),
+    zod
+      .object({
+        text: zod
+          .string()
+          .describe("Question text. Also accepted as `question`."),
+        options: zod.array(zod.string()),
+        correctAnswer: zod.number(),
+        explanation: zod.string().optional(),
+        subject: zod.string(),
+        category: zod.string(),
+        difficulty: zod.string(),
+        tags: zod.array(zod.string()).optional(),
+        topic: zod.string().optional(),
+        language: zod.string().optional(),
+        marks: zod.number().optional(),
+        negativeMarks: zod.number().optional(),
+        isPremium: zod.boolean().optional(),
+        publishStatus: zod.string().optional(),
+      })
+      .describe(
+        'The `question` field is accepted as an alias for `text` (backend normalizes before validation). `subject` and `difficulty` default to \"General\" and \"medium\" when omitted.',
+      ),
   ),
 });
 

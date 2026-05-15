@@ -329,30 +329,73 @@ router.delete("/exams/categories/:id", requireAdmin, async (req, res): Promise<v
 
 // Bulk question import
 router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<void> => {
-  const parsed = BulkImportQuestionsBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+  // Accept both { questions: [...] } wrapper and a bare array
+  const rawItems: unknown[] = Array.isArray(req.body)
+    ? req.body
+    : Array.isArray((req.body as { questions?: unknown[] }).questions)
+      ? ((req.body as { questions: unknown[] }).questions)
+      : [];
+
+  if (rawItems.length === 0) {
+    res.status(400).json({ error: "Expected a non-empty array of questions (or { questions: [...] })" });
     return;
   }
+
+  // Normalise each item: map question→text alias, apply defaults for subject/difficulty
+  const normalized = rawItems.map((item: unknown) => {
+    const obj = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+    return {
+      ...obj,
+      text: obj["text"] ?? obj["question"],
+      subject: obj["subject"] ?? "General",
+      difficulty: obj["difficulty"] ?? "medium",
+    };
+  });
+
+  // Per-item Zod schema derived from the generated body schema
+  const itemSchema = BulkImportQuestionsBody.shape.questions.element;
+
   let inserted = 0;
   let failed = 0;
   const errors: string[] = [];
-  for (const q of parsed.data.questions) {
+
+  for (let i = 0; i < normalized.length; i++) {
+    const itemParsed = itemSchema.safeParse(normalized[i]);
+    if (!itemParsed.success) {
+      failed++;
+      const messages = itemParsed.error.issues
+        .map(issue => `${issue.path.join(".") || "value"}: ${issue.message}`)
+        .join("; ");
+      errors.push(`Question ${i + 1}: ${messages}`);
+      continue;
+    }
     try {
+      const q = itemParsed.data;
       await db.insert(questionsTable).values({
         id: randomUUID(),
-        ...q,
+        text: q.text,
+        category: q.category,
         options: q.options,
+        correctAnswer: q.correctAnswer,
+        subject: q.subject,
+        difficulty: q.difficulty,
         tags: q.tags ?? [],
         explanation: q.explanation ?? null,
+        topic: q.topic ?? null,
+        language: q.language,
+        marks: q.marks,
+        negativeMarks: q.negativeMarks,
+        isPremium: q.isPremium,
+        publishStatus: q.publishStatus,
       });
       inserted++;
     } catch (e) {
       failed++;
-      errors.push(e instanceof Error ? e.message : String(e));
+      errors.push(`Question ${i + 1}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  res.json(BulkImportQuestionsResponse.parse({ inserted, failed, total: parsed.data.questions.length, errors }));
+
+  res.json(BulkImportQuestionsResponse.parse({ inserted, failed, total: normalized.length, errors }));
 });
 
 router.post("/exams/mock-tests", requireAdmin, async (req, res): Promise<void> => {

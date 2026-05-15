@@ -1146,10 +1146,12 @@ components:
 
     QuestionInput:
       type: object
-      required: [text, options, correctAnswer, subject, category, difficulty]
+      description: "The `question` field is accepted as an alias for `text` (backend normalizes before validation). `subject` and `difficulty` default to \"General\" and \"medium\" when omitted."
+      required: [text, options, correctAnswer, category, subject, difficulty]
       properties:
         text:
           type: string
+          description: "Question text. Also accepted as `question`."
         options:
           type: array
           items:

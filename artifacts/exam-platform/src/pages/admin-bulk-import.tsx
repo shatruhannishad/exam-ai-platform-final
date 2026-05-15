@@ -10,14 +10,20 @@ import AdminShell from "@/components/AdminShell";
 
 const EXAMPLE = JSON.stringify([
   {
-    text: "The capital of India is?",
+    question: "The capital of India is?",
     options: ["Mumbai", "Delhi", "Kolkata", "Chennai"],
     correctAnswer: 1,
-    subject: "General Knowledge",
     category: "ssc-cgl",
-    difficulty: "easy",
     explanation: "New Delhi is the capital of India.",
     tags: ["geography", "india"],
+  },
+  {
+    question: "Which planet is closest to the Sun?",
+    options: ["Venus", "Earth", "Mercury", "Mars"],
+    correctAnswer: 2,
+    category: "ssc-cgl",
+    subject: "Science",
+    difficulty: "easy",
   },
 ], null, 2);
 
@@ -55,11 +61,22 @@ export default function AdminBulkImport() {
       setParseError("Expected a JSON array of questions.");
       return;
     }
+    console.log("[BulkImport] Parsed JSON:", parsed);
+    console.log(`[BulkImport] Item count: ${parsed.length}`);
     try {
       const res = await importMut.mutateAsync({ data: { questions: parsed as never[] } });
+      console.log("[BulkImport] Result:", res);
       setResult(res);
     } catch (e) {
-      setParseError(e instanceof Error ? e.message : "Import failed");
+      let message = e instanceof Error ? e.message : "Import failed";
+      // Attempt to extract structured error from HTTP response body
+      if (e instanceof Error && (e as { response?: unknown }).response) {
+        try {
+          const body = await (e as unknown as { response: Response }).response.json() as { error?: string };
+          if (body.error) message = body.error;
+        } catch { /* fallback to e.message */ }
+      }
+      setParseError(message);
     }
   }
 
@@ -99,8 +116,9 @@ export default function AdminBulkImport() {
               />
 
               {parseError && (
-                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2 text-destructive text-sm">
-                  <XCircle className="h-4 w-4 shrink-0" /> {parseError}
+                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="flex items-start gap-2 text-destructive text-sm">
+                  <XCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span className="break-words">{parseError}</span>
                 </motion.div>
               )}
 
@@ -128,7 +146,7 @@ export default function AdminBulkImport() {
                           : <XCircle className="h-6 w-6 text-amber-400" />}
                         <h3 className="font-bold text-lg">Import {result.failed === 0 ? "Successful" : "Partial"}</h3>
                       </div>
-                      <div className="grid grid-cols-3 gap-4 text-center">
+                      <div className="grid grid-cols-3 gap-4 text-center mb-4">
                         <div>
                           <p className="text-2xl font-black font-mono text-emerald-400">{result.inserted}</p>
                           <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Inserted</p>
@@ -143,9 +161,9 @@ export default function AdminBulkImport() {
                         </div>
                       </div>
                       {result.errors && result.errors.length > 0 && (
-                        <div className="mt-4 space-y-1">
-                          {result.errors.slice(0, 5).map((err, i) => (
-                            <p key={i} className="text-xs text-destructive font-mono">{err}</p>
+                        <div className="mt-2 max-h-40 overflow-y-auto rounded-md border border-destructive/20 bg-destructive/5 p-3 space-y-1">
+                          {result.errors.map((err, i) => (
+                            <p key={i} className="text-xs text-destructive font-mono leading-relaxed">{err}</p>
                           ))}
                         </div>
                       )}
@@ -159,14 +177,24 @@ export default function AdminBulkImport() {
               <CardHeader className="border-b border-border/30 pb-4">
                 <CardTitle className="text-xs uppercase tracking-widest text-muted-foreground">Expected JSON Schema</CardTitle>
               </CardHeader>
-              <CardContent className="pt-4">
-                <pre className="text-[11px] text-muted-foreground font-mono overflow-auto max-h-[340px] bg-muted/10 rounded-lg p-4">
+              <CardContent className="pt-4 space-y-3">
+                <div className="rounded-md border border-border/30 bg-muted/10 px-3 py-2 space-y-1">
+                  <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Flexible field names</p>
+                  <ul className="text-[11px] text-muted-foreground space-y-0.5">
+                    <li><span className="font-mono text-primary">question</span> or <span className="font-mono text-primary">text</span> — question text (required)</li>
+                    <li><span className="font-mono text-primary">options</span> — array of 4 strings (required)</li>
+                    <li><span className="font-mono text-primary">correctAnswer</span> — 0-based index (required)</li>
+                    <li><span className="font-mono text-primary">category</span> — exam slug (required)</li>
+                    <li><span className="font-mono text-primary">subject</span>, <span className="font-mono text-primary">difficulty</span> — optional (default to "General", "medium")</li>
+                  </ul>
+                </div>
+                <pre className="text-[11px] text-muted-foreground font-mono overflow-auto max-h-[280px] bg-muted/10 rounded-lg p-4">
                   {EXAMPLE}
                 </pre>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="mt-3 text-xs"
+                  className="text-xs"
                   onClick={() => { setJson(EXAMPLE); setParseError(null); setResult(null); }}
                 >
                   Load example
