@@ -1,11 +1,13 @@
 import { ReactNode, useState } from "react";
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
+import { BottomTabBar } from "./BottomTabBar";
 import { useAuth } from "@/lib/auth-context";
 import { AlertTriangle, X, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useGetActiveBanners } from "@workspace/api-client-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 const COLOUR_BAR: Record<string, string> = {
   blue: "bg-blue-500/10 border-blue-500/30 text-blue-300",
@@ -109,15 +111,30 @@ function ExpiryBanner() {
 }
 
 export function AppLayout({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  const isExamPage = location.startsWith("/exam/");
+
   return (
     <div className="relative flex min-h-screen flex-col bg-background">
       <Navbar />
       <AnnouncementBanners />
       <ExpiryBanner />
-      <main className="flex-1">
-        {children}
+      <main className={`flex-1 ${isExamPage ? "" : "pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-0"}`}>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={location}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className="min-h-full"
+          >
+            {children}
+          </motion.div>
+        </AnimatePresence>
       </main>
       <Footer />
+      <BottomTabBar />
     </div>
   );
 }

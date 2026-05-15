@@ -9,7 +9,11 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Clock, Flag, ChevronLeft, ChevronRight, Maximize, Minimize, ShieldAlert, AlertTriangle } from "lucide-react";
+import {
+  Clock, Flag, ChevronLeft, ChevronRight,
+  Maximize, Minimize, ShieldAlert, AlertTriangle,
+  LayoutGrid, X,
+} from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   AlertDialog,
@@ -21,6 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function Exam() {
   const { id } = useParams<{ id: string }>();
@@ -46,6 +51,7 @@ export default function Exam() {
   const [showFullscreenWarning, setShowFullscreenWarning] = useState(false);
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
+  const [showMobileGrid, setShowMobileGrid] = useState(false);
 
   const currentQIdxRef = useRef(0);
   const timeSpentRef = useRef<Record<string, number>>({});
@@ -91,7 +97,6 @@ export default function Exam() {
           timeSpentPerQuestion: { ...timeSpentRef.current },
         }
       });
-      // Store achievement popup data in sessionStorage before navigating
       if (result.newAchievements && result.newAchievements.length > 0) {
         storeAchievementPopup(result.id, {
           achievements: result.newAchievements,
@@ -171,6 +176,7 @@ export default function Exam() {
     if (!test) return;
     const clamped = Math.max(0, Math.min(test.totalQuestions - 1, idx));
     setCurrentQuestionIndex(clamped);
+    setShowMobileGrid(false);
     if (test.questions[clamped]) {
       setActiveSection(test.questions[clamped].subject);
     }
@@ -250,9 +256,9 @@ export default function Exam() {
 
   if (isLoading || !test || !initialized) {
     return (
-      <div className="container max-w-screen-2xl py-8 flex flex-col md:flex-row gap-6 h-[calc(100vh-4rem)]">
-        <Skeleton className="flex-1 rounded-xl glass-card" />
-        <Skeleton className="w-full md:w-80 rounded-xl glass-card shrink-0" />
+      <div className="container max-w-screen-2xl py-4 md:py-8 flex flex-col md:flex-row gap-4 md:gap-6 h-[calc(100dvh-4rem)]">
+        <Skeleton className="flex-1 rounded-xl" />
+        <Skeleton className="hidden md:block w-80 rounded-xl shrink-0" />
       </div>
     );
   }
@@ -271,16 +277,30 @@ export default function Exam() {
   const answeredCount = answers.filter(a => a !== null).length;
   const isTimeCritical = timeLeft < 60;
 
+  const getQuestionButtonClass = (i: number) => {
+    const ans = answers[i];
+    const mark = markedForReview[i];
+    const isActive = i === currentQuestionIndex;
+    const isVisited = visited[i];
+
+    if (isActive) return "border-blue-500 text-blue-500 bg-blue-500/10 font-bold ring-2 ring-blue-500/30";
+    if (ans !== null && mark) return "bg-primary text-primary-foreground border-primary relative overflow-hidden font-bold shadow-md shadow-primary/20";
+    if (ans !== null) return "bg-emerald-500/15 text-emerald-500 border-emerald-500/40 font-bold";
+    if (mark) return "bg-orange-500/10 text-orange-500 border-orange-500/30 font-bold";
+    if (isVisited) return "bg-slate-500/10 text-slate-400 border-slate-500/25 font-medium";
+    return "bg-card border-border hover:bg-muted/50 text-muted-foreground";
+  };
+
   return (
-    <div className="container max-w-screen-2xl py-6 h-[calc(100vh-4rem)] flex flex-col">
+    <div className="container max-w-screen-2xl py-3 md:py-6 h-[calc(100dvh-3.5rem)] flex flex-col">
       {/* Fullscreen warning overlay */}
       {showFullscreenWarning && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-          <div className="glass-card border-2 border-destructive/50 rounded-2xl p-10 max-w-md text-center shadow-2xl">
-            <AlertTriangle className="h-14 w-14 text-destructive mx-auto mb-4" />
-            <h2 className="text-2xl font-extrabold tracking-tight text-destructive mb-2 uppercase">Fullscreen Exited</h2>
-            <p className="text-muted-foreground font-medium mb-6">You have exited fullscreen mode. Return to fullscreen to continue the exam without interruption.</p>
-            <div className="flex gap-3 justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="glass-card border-2 border-destructive/50 rounded-2xl p-8 md:p-10 max-w-md w-full text-center shadow-2xl">
+            <AlertTriangle className="h-12 w-12 md:h-14 md:w-14 text-destructive mx-auto mb-4" />
+            <h2 className="text-xl md:text-2xl font-extrabold tracking-tight text-destructive mb-2 uppercase">Fullscreen Exited</h2>
+            <p className="text-muted-foreground font-medium mb-6 text-sm md:text-base">You have exited fullscreen mode. Return to fullscreen to continue the exam without interruption.</p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button onClick={() => { toggleFullscreen(); setShowFullscreenWarning(false); }} className="font-bold uppercase tracking-widest text-xs h-11 px-6 shadow-md">
                 <Maximize className="h-4 w-4 mr-2" /> Re-enter Fullscreen
               </Button>
@@ -293,28 +313,42 @@ export default function Exam() {
       )}
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-center mb-4 glass-card bg-card/60 border-border/50 rounded-xl p-4 shadow-md shrink-0">
-        <div>
-          <h1 className="text-xl font-extrabold tracking-tight uppercase line-clamp-1">{test.title}</h1>
-          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">{test.category} • {test.totalQuestions} Targets</p>
+      <div className="flex items-center justify-between mb-3 glass-card bg-card/60 border-border/50 rounded-xl px-4 py-3 shadow-md shrink-0 gap-3">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-base md:text-xl font-extrabold tracking-tight uppercase line-clamp-1">{test.title}</h1>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5 hidden sm:block">
+            {test.category} • {test.totalQuestions} Questions
+          </p>
         </div>
-        <div className="flex items-center gap-3 mt-4 md:mt-0 w-full md:w-auto">
-          <div className={`flex items-center gap-2 text-xl font-black px-5 py-2 rounded-lg font-mono border justify-center ${isTimeCritical ? 'bg-destructive/10 text-destructive border-destructive/30 animate-pulse' : 'bg-card border-border/50 text-foreground shadow-inner'}`}>
-            <Clock className={`h-5 w-5 ${isTimeCritical ? 'text-destructive' : 'text-muted-foreground'}`} />
+        <div className="flex items-center gap-2 shrink-0">
+          <div className={`flex items-center gap-1.5 text-base md:text-xl font-black px-3 md:px-5 py-2 rounded-lg font-mono border ${isTimeCritical ? 'bg-destructive/10 text-destructive border-destructive/30 animate-pulse' : 'bg-card border-border/50 text-foreground shadow-inner'}`}>
+            <Clock className={`h-4 w-4 ${isTimeCritical ? 'text-destructive' : 'text-muted-foreground'}`} />
             {formatTime(timeLeft)}
           </div>
-          <Button variant="outline" size="icon" onClick={toggleFullscreen} className="shrink-0 h-11 w-11 border-border/50" title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={toggleFullscreen}
+            className="hidden md:flex shrink-0 h-11 w-11 border-border/50"
+            title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+          >
             {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
           </Button>
-          <Button variant="default" className="font-bold tracking-widest uppercase shrink-0 text-xs" onClick={() => setShowSubmitConfirm(true)} disabled={isSubmitting} data-testid="btn-init-submit">
-            Abort & Submit
+          <Button
+            variant="default"
+            className="font-bold tracking-widest uppercase shrink-0 text-[10px] h-9 md:h-10 px-3 md:px-4"
+            onClick={() => setShowSubmitConfirm(true)}
+            disabled={isSubmitting}
+            data-testid="btn-init-submit"
+          >
+            <span className="hidden sm:inline">Abort &amp; </span>Submit
           </Button>
         </div>
       </div>
 
       {/* Section tabs */}
       {hasMultipleSections && (
-        <div className="flex gap-2 mb-4 overflow-x-auto shrink-0 pb-1">
+        <div className="flex gap-2 mb-3 overflow-x-auto shrink-0 pb-1">
           {sections.map(section => (
             <button
               key={section}
@@ -323,7 +357,7 @@ export default function Exam() {
                 const firstIdx = test.questions.findIndex(q => q.subject === section);
                 if (firstIdx !== -1) setCurrentQuestionIndex(firstIdx);
               }}
-              className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest border whitespace-nowrap transition-colors ${effectiveSection === section ? 'bg-primary text-primary-foreground border-primary shadow-md' : 'bg-card border-border/50 text-muted-foreground hover:bg-muted/40'}`}
+              className={`px-3 md:px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest border whitespace-nowrap transition-colors ${effectiveSection === section ? 'bg-primary text-primary-foreground border-primary shadow-md' : 'bg-card border-border/50 text-muted-foreground hover:bg-muted/40'}`}
             >
               {section}
               <span className="ml-2 opacity-60">
@@ -335,63 +369,115 @@ export default function Exam() {
         </div>
       )}
 
-      <div className="flex flex-col lg:flex-row gap-6 flex-1 min-h-0">
+      <div className="flex flex-col lg:flex-row gap-4 md:gap-6 flex-1 min-h-0">
         {/* Main Question Area */}
-        <Card className="flex-1 flex flex-col min-h-[400px] glass-card border-border/50 shadow-lg">
-          <CardHeader className="border-b border-border/40 pb-4 bg-muted/5 shrink-0">
-            <div className="flex justify-between items-center">
+        <Card className="flex-1 flex flex-col min-h-0 glass-card border-border/50 shadow-lg">
+          <CardHeader className="border-b border-border/40 pb-3 md:pb-4 bg-muted/5 shrink-0">
+            <div className="flex justify-between items-center gap-2">
               <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-                Target <span className="text-foreground text-lg ml-2">{currentQuestionIndex + 1} / {test.totalQuestions}</span>
+                Q <span className="text-foreground text-lg ml-1">{currentQuestionIndex + 1}</span>
+                <span className="text-muted-foreground">/{test.totalQuestions}</span>
                 {hasMultipleSections && currentQuestion && (
                   <span className="ml-3 text-xs text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md">{currentQuestion.subject}</span>
                 )}
               </CardTitle>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground hidden sm:block">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground hidden lg:block">
                   [←→] Nav  [1-4] Select  [M] Flag  [S] Skip
                 </span>
-                <Button variant="outline" size="sm" onClick={toggleReview} className={`font-bold tracking-wider uppercase text-[10px] h-8 transition-colors ${isMarked ? 'bg-orange-500/10 text-orange-500 border-orange-500/30 hover:bg-orange-500/20' : 'hover:bg-muted/50'}`} data-testid="btn-mark-review">
-                  <Flag className={`h-3.5 w-3.5 mr-2 ${isMarked ? 'fill-orange-500/50' : ''}`} />
-                  {isMarked ? 'Flagged' : 'Flag for Review'}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={toggleReview}
+                  className={`font-bold tracking-wider uppercase text-[10px] h-8 transition-colors ${isMarked ? 'bg-orange-500/10 text-orange-500 border-orange-500/30 hover:bg-orange-500/20' : 'hover:bg-muted/50'}`}
+                  data-testid="btn-mark-review"
+                >
+                  <Flag className={`h-3.5 w-3.5 mr-1.5 ${isMarked ? 'fill-orange-500/50' : ''}`} />
+                  <span className="hidden sm:inline">{isMarked ? 'Flagged' : 'Flag'}</span>
+                  <span className="sm:hidden">{isMarked ? 'Flagged' : 'Flag'}</span>
                 </Button>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="flex-1 overflow-y-auto p-6 md:p-10 bg-background/30">
-            <div className="text-xl md:text-2xl mb-12 leading-relaxed font-medium text-foreground max-w-4xl">
-              {currentQuestion.text}
-            </div>
-
-            <RadioGroup
-              value={answers[currentQuestionIndex]?.toString() || ""}
-              onValueChange={handleAnswer}
-              className="space-y-4 max-w-4xl"
-            >
-              {currentQuestion.options.map((opt, i) => (
-                <div key={i} className={`flex items-center space-x-4 rounded-xl border-2 p-5 cursor-pointer transition-all duration-200 ${answers[currentQuestionIndex] === i ? 'border-primary bg-primary/5 shadow-md shadow-primary/5' : 'border-border/50 bg-card hover:bg-muted/30 hover:border-border'}`}>
-                  <RadioGroupItem value={i.toString()} id={`r${i}`} className={`w-5 h-5 ${answers[currentQuestionIndex] === i ? 'border-primary' : ''}`} />
-                  <Label htmlFor={`r${i}`} className="flex-1 cursor-pointer text-base md:text-lg font-medium leading-snug">{opt}</Label>
+          <CardContent className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-10 bg-background/30">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentQuestionIndex}
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.15, ease: "easeOut" }}
+              >
+                <div className="text-lg md:text-xl lg:text-2xl mb-8 md:mb-12 leading-relaxed font-medium text-foreground max-w-4xl">
+                  {currentQuestion.text}
                 </div>
-              ))}
-            </RadioGroup>
+
+                <RadioGroup
+                  value={answers[currentQuestionIndex]?.toString() || ""}
+                  onValueChange={handleAnswer}
+                  className="space-y-3 md:space-y-4 max-w-4xl"
+                >
+                  {currentQuestion.options.map((opt, i) => (
+                    <div
+                      key={i}
+                      className={`flex items-center space-x-3 md:space-x-4 rounded-xl border-2 px-4 py-4 md:p-5 cursor-pointer transition-all duration-200 active:scale-[0.99] ${answers[currentQuestionIndex] === i ? 'border-primary bg-primary/5 shadow-md shadow-primary/5' : 'border-border/50 bg-card hover:bg-muted/30 hover:border-border'}`}
+                      onClick={() => handleAnswer(i.toString())}
+                    >
+                      <RadioGroupItem value={i.toString()} id={`r${i}`} className={`w-5 h-5 shrink-0 ${answers[currentQuestionIndex] === i ? 'border-primary' : ''}`} />
+                      <Label htmlFor={`r${i}`} className="flex-1 cursor-pointer text-base md:text-lg font-medium leading-snug">
+                        {opt}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </motion.div>
+            </AnimatePresence>
           </CardContent>
-          <CardFooter className="border-t border-border/40 p-4 bg-muted/5 flex justify-between shrink-0">
-            <div className="flex gap-3">
-              <Button variant="outline" className="font-bold uppercase tracking-wider text-xs h-10" onClick={() => goToQuestion(currentQuestionIndex - 1)} disabled={currentQuestionIndex === 0} data-testid="btn-prev-q">
+          <CardFooter className="border-t border-border/40 p-3 md:p-4 bg-muted/5 flex justify-between shrink-0 gap-2">
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="font-bold uppercase tracking-wider text-[10px] h-10 md:h-10 px-3 md:px-4"
+                onClick={() => goToQuestion(currentQuestionIndex - 1)}
+                disabled={currentQuestionIndex === 0}
+                data-testid="btn-prev-q"
+              >
                 <ChevronLeft className="h-4 w-4 mr-1" /> Prev
               </Button>
-              <Button variant="ghost" className="font-bold uppercase tracking-wider text-xs h-10 text-muted-foreground hover:text-destructive hover:bg-destructive/10" onClick={clearAnswer} disabled={!isAnswered} data-testid="btn-clear-q">
+              <Button
+                variant="ghost"
+                className="font-bold uppercase tracking-wider text-[10px] h-10 text-muted-foreground hover:text-destructive hover:bg-destructive/10 hidden sm:inline-flex"
+                onClick={clearAnswer}
+                disabled={!isAnswered}
+                data-testid="btn-clear-q"
+              >
                 Clear
               </Button>
             </div>
-            <Button className="font-bold uppercase tracking-wider text-xs h-10 shadow-md" onClick={() => goToQuestion(currentQuestionIndex + 1)} disabled={currentQuestionIndex === test.totalQuestions - 1} data-testid="btn-next-q">
-              Next Target <ChevronRight className="h-4 w-4 ml-1" />
-            </Button>
+            <div className="flex items-center gap-2">
+              {/* Mobile grid toggle */}
+              <Button
+                variant="outline"
+                className="lg:hidden font-bold tracking-wider uppercase text-[10px] h-10 gap-1.5 border-primary/30 text-primary hover:bg-primary/10"
+                onClick={() => setShowMobileGrid(true)}
+              >
+                <LayoutGrid className="h-4 w-4" />
+                <span>{answeredCount}/{test.totalQuestions}</span>
+              </Button>
+              <Button
+                className="font-bold uppercase tracking-wider text-[10px] h-10 shadow-md px-3 md:px-4"
+                onClick={() => goToQuestion(currentQuestionIndex + 1)}
+                disabled={currentQuestionIndex === test.totalQuestions - 1}
+                data-testid="btn-next-q"
+              >
+                Next <ChevronRight className="h-4 w-4 ml-1" />
+              </Button>
+            </div>
           </CardFooter>
         </Card>
 
-        {/* Navigation Sidebar */}
-        <Card className="w-full lg:w-80 shrink-0 flex flex-col h-[300px] lg:h-full glass-card border-border/50 shadow-lg">
+        {/* Desktop Navigation Sidebar */}
+        <Card className="hidden lg:flex w-80 shrink-0 flex-col h-full glass-card border-border/50 shadow-lg">
           <CardHeader className="pb-4 border-b border-border/40 bg-muted/5 shrink-0">
             <div className="flex justify-between items-center">
               <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Grid Matrix</CardTitle>
@@ -402,40 +488,20 @@ export default function Exam() {
             <ScrollArea className="h-full">
               <div className="p-5">
                 <div className="grid grid-cols-5 gap-3">
-                  {filteredIndices.map(i => {
-                    const ans = answers[i];
-                    const mark = markedForReview[i];
-                    const isActive = i === currentQuestionIndex;
-                    const isVisited = visited[i];
-
-                    let bgClass = "bg-card border-border hover:bg-muted/50 text-muted-foreground";
-                    if (isActive) {
-                      bgClass = "border-blue-500 text-blue-500 bg-blue-500/10 font-bold ring-2 ring-blue-500/30";
-                    } else if (ans !== null && mark) {
-                      bgClass = "bg-primary text-primary-foreground border-primary relative overflow-hidden font-bold shadow-md shadow-primary/20";
-                    } else if (ans !== null) {
-                      bgClass = "bg-emerald-500/15 text-emerald-500 border-emerald-500/40 font-bold";
-                    } else if (mark) {
-                      bgClass = "bg-orange-500/10 text-orange-500 border-orange-500/30 font-bold";
-                    } else if (isVisited) {
-                      bgClass = "bg-slate-500/10 text-slate-400 border-slate-500/25 font-medium";
-                    }
-
-                    return (
-                      <Button
-                        key={i}
-                        variant="outline"
-                        className={`h-11 w-full p-0 font-mono text-sm transition-all duration-200 ${bgClass}`}
-                        onClick={() => goToQuestion(i)}
-                        data-testid={`btn-nav-q-${i}`}
-                      >
-                        {i + 1}
-                        {ans !== null && mark && (
-                          <div className="absolute top-0 right-0 w-3 h-3 bg-orange-500" style={{ clipPath: 'polygon(100% 0, 0 0, 100% 100%)' }} />
-                        )}
-                      </Button>
-                    );
-                  })}
+                  {filteredIndices.map(i => (
+                    <Button
+                      key={i}
+                      variant="outline"
+                      className={`h-11 w-full p-0 font-mono text-sm transition-all duration-200 ${getQuestionButtonClass(i)}`}
+                      onClick={() => goToQuestion(i)}
+                      data-testid={`btn-nav-q-${i}`}
+                    >
+                      {i + 1}
+                      {answers[i] !== null && markedForReview[i] && (
+                        <div className="absolute top-0 right-0 w-3 h-3 bg-orange-500" style={{ clipPath: 'polygon(100% 0, 0 0, 100% 100%)' }} />
+                      )}
+                    </Button>
+                  ))}
                 </div>
               </div>
             </ScrollArea>
@@ -451,8 +517,82 @@ export default function Exam() {
         </Card>
       </div>
 
+      {/* Mobile Grid Overlay */}
+      <AnimatePresence>
+        {showMobileGrid && (
+          <>
+            <motion.div
+              key="backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+              onClick={() => setShowMobileGrid(false)}
+            />
+            <motion.div
+              key="sheet"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 400, damping: 35 }}
+              className="fixed inset-x-0 bottom-0 z-50 lg:hidden bg-background border-t border-border/50 rounded-t-2xl shadow-2xl"
+              style={{ maxHeight: "72dvh" }}
+            >
+              <div className="flex justify-between items-center px-5 py-4 border-b border-border/40 shrink-0">
+                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Grid Matrix</span>
+                <span className="text-xs font-bold text-foreground bg-muted px-2 py-1 rounded-md">{answeredCount} / {test.totalQuestions}</span>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShowMobileGrid(false)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+
+              {/* Section tabs in mobile grid */}
+              {hasMultipleSections && (
+                <div className="flex gap-2 overflow-x-auto px-4 pt-3 pb-0">
+                  {sections.map(section => (
+                    <button
+                      key={section}
+                      onClick={() => setActiveSection(section)}
+                      className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest border whitespace-nowrap transition-colors ${effectiveSection === section ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border/50 text-muted-foreground'}`}
+                    >
+                      {section}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="overflow-y-auto p-4" style={{ maxHeight: "calc(72dvh - 120px)" }}>
+                <div className="grid grid-cols-6 gap-2 mb-4">
+                  {filteredIndices.map(i => (
+                    <Button
+                      key={i}
+                      variant="outline"
+                      className={`h-11 w-full p-0 font-mono text-sm transition-all duration-150 active:scale-95 ${getQuestionButtonClass(i)}`}
+                      onClick={() => goToQuestion(i)}
+                    >
+                      {i + 1}
+                      {answers[i] !== null && markedForReview[i] && (
+                        <div className="absolute top-0 right-0 w-3 h-3 bg-orange-500" style={{ clipPath: 'polygon(100% 0, 0 0, 100% 100%)' }} />
+                      )}
+                    </Button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border-t border-border/30 pt-3">
+                  <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-sm bg-emerald-500/15 border border-emerald-500/40" /> Answered</div>
+                  <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-sm bg-orange-500/15 border border-orange-500/30" /> Flagged</div>
+                  <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-sm bg-slate-500/10 border border-slate-500/25" /> Skipped</div>
+                  <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-sm bg-blue-500/10 border border-blue-500" /> Current</div>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
       <AlertDialog open={showSubmitConfirm} onOpenChange={setShowSubmitConfirm}>
-        <AlertDialogContent className="glass-card border-border/50">
+        <AlertDialogContent className="glass-card border-border/50 mx-4 max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
               <ShieldAlert className="h-6 w-6 text-primary" /> End Operation?
@@ -461,9 +601,11 @@ export default function Exam() {
               You have answered {answeredCount} out of {test.totalQuestions} questions. Are you sure you want to submit? This action cannot be reversed.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="mt-6">
+          <AlertDialogFooter className="mt-6 flex-col sm:flex-row gap-2">
             <AlertDialogCancel className="font-bold uppercase tracking-wider text-xs">Resume</AlertDialogCancel>
-            <AlertDialogAction onClick={handleSubmit} className="font-bold uppercase tracking-wider text-xs" data-testid="btn-confirm-submit">Confirm Submit</AlertDialogAction>
+            <AlertDialogAction onClick={handleSubmit} className="font-bold uppercase tracking-wider text-xs" data-testid="btn-confirm-submit">
+              Confirm Submit
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
