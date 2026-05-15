@@ -20,10 +20,14 @@ export const HealthCheckResponse = zod.object({
  * @summary Get global leaderboard
  */
 export const getLeaderboardQueryLimitDefault = 10;
+export const getLeaderboardQueryPeriodDefault = `all`;
 
 export const GetLeaderboardQueryParams = zod.object({
   limit: zod.coerce.number().default(getLeaderboardQueryLimitDefault),
   examCategory: zod.coerce.string().nullish(),
+  period: zod
+    .enum(["all", "weekly", "monthly"])
+    .default(getLeaderboardQueryPeriodDefault),
 });
 
 export const GetLeaderboardResponseItem = zod.object({
@@ -37,6 +41,16 @@ export const GetLeaderboardResponseItem = zod.object({
   streak: zod.number().optional(),
   isPremium: zod.boolean().optional(),
   examCategory: zod.string().nullish(),
+  rankChange: zod
+    .number()
+    .nullish()
+    .describe(
+      "Positive means rank improved (moved up), negative means rank dropped, null means no previous data",
+    ),
+  achievements: zod
+    .array(zod.string())
+    .optional()
+    .describe("List of achievement IDs earned by this user"),
 });
 export const GetLeaderboardResponse = zod.array(GetLeaderboardResponseItem);
 
@@ -511,8 +525,55 @@ export const ListUserResultsResponseItem = zod.object({
     )
     .optional(),
   createdAt: zod.string(),
+  newAchievements: zod
+    .array(
+      zod.object({
+        id: zod.string(),
+        title: zod.string(),
+        description: zod.string(),
+        icon: zod.string(),
+      }),
+    )
+    .optional()
+    .describe("Achievements newly earned from this result submission"),
 });
 export const ListUserResultsResponse = zod.array(ListUserResultsResponseItem);
+
+/**
+ * @summary Get earned achievements for a user
+ */
+export const GetUserAchievementsParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetUserAchievementsResponseItem = zod.object({
+  id: zod.string(),
+  userId: zod.string(),
+  achievementId: zod.string(),
+  earnedAt: zod.string(),
+});
+export const GetUserAchievementsResponse = zod.array(
+  GetUserAchievementsResponseItem,
+);
+
+/**
+ * @summary Check and grant new achievements for a user after a test result
+ */
+export const CheckAchievementsBody = zod.object({
+  userId: zod.string(),
+  resultId: zod.string(),
+});
+
+export const CheckAchievementsResponse = zod.object({
+  newAchievements: zod.array(
+    zod.object({
+      id: zod.string(),
+      title: zod.string(),
+      description: zod.string(),
+      icon: zod.string(),
+    }),
+  ),
+});
 
 /**
  * @summary Sync Firebase user with backend — call after every login
@@ -1122,6 +1183,17 @@ export const GetUserDashboardStatsResponse = zod.object({
         )
         .optional(),
       createdAt: zod.string(),
+      newAchievements: zod
+        .array(
+          zod.object({
+            id: zod.string(),
+            title: zod.string(),
+            description: zod.string(),
+            icon: zod.string(),
+          }),
+        )
+        .optional()
+        .describe("Achievements newly earned from this result submission"),
     }),
   ),
   weeklyActivity: zod.array(

@@ -8,6 +8,7 @@ import {
   ListUserResultsResponse,
 } from "@workspace/api-zod";
 import { randomUUID } from "crypto";
+import { checkAndGrantAchievements } from "./achievements";
 
 const router: IRouter = Router();
 
@@ -99,25 +100,39 @@ router.post("/exams/results", async (req, res): Promise<void> => {
     })
     .returning();
 
-  // Update leaderboard
+  // Snapshot current rank before updating, then update leaderboard
   const xpGained = Math.floor(score * 10);
   const existing = await db.select().from(leaderboardTable).where(eq(leaderboardTable.userId, userId));
   if (existing.length > 0) {
+    // Compute current rank before update to snapshot as previousRank
+    const allByXp = await db
+      .select({ userId: leaderboardTable.userId })
+      .from(leaderboardTable)
+      .orderBy(leaderboardTable.xp);
+    const sortedDesc = allByXp.reverse();
+    const currentRankIdx = sortedDesc.findIndex((r) => r.userId === userId);
+    const currentRank = currentRankIdx >= 0 ? currentRankIdx + 1 : null;
+
     await db
       .update(leaderboardTable)
       .set({
         xp: existing[0].xp + xpGained,
         testsAttempted: existing[0].testsAttempted + 1,
         accuracy: ((existing[0].accuracy * existing[0].testsAttempted) + accuracy) / (existing[0].testsAttempted + 1),
+        previousRank: currentRank ?? existing[0].previousRank,
       })
       .where(eq(leaderboardTable.userId, userId));
   }
+
+  // Check and grant achievements
+  const newAchievements = await checkAndGrantAchievements(userId, result.id);
 
   res.status(201).json({
     ...result,
     subjectWise: result.subjectWise,
     timeSpentPerSubject: result.timeSpentPerSubject as Array<{ subject: string; timeSpent: number }>,
     createdAt: result.createdAt.toISOString(),
+    newAchievements,
   });
 });
 

@@ -10,6 +10,7 @@ import usersRouter from "./users";
 import paymentsRouter from "./payments";
 import adminRouter from "./admin";
 import adminCouponsRouter from "./admin-coupons";
+import achievementsRouter from "./achievements";
 
 const router: IRouter = Router();
 
@@ -20,6 +21,7 @@ router.use(examsRouter);
 router.use(resultsRouter);
 router.use(notesRouter);
 router.use(premiumRouter);
+router.use(achievementsRouter);
 router.use(usersRouter);
 router.use(paymentsRouter);
 router.use(adminRouter);

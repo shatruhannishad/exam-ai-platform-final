@@ -22,6 +22,36 @@ export interface LeaderboardEntry {
   isPremium?: boolean;
   /** @nullable */
   examCategory?: string | null;
+  /**
+   * Positive means rank improved (moved up), negative means rank dropped, null means no previous data
+   * @nullable
+   */
+  rankChange?: number | null;
+  /** List of achievement IDs earned by this user */
+  achievements?: string[];
+}
+
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+}
+
+export interface UserAchievement {
+  id: string;
+  userId: string;
+  achievementId: string;
+  earnedAt: string;
+}
+
+export interface CheckAchievementsInput {
+  userId: string;
+  resultId: string;
+}
+
+export interface CheckAchievementsResponse {
+  newAchievements: Achievement[];
 }
 
 export interface PlatformStats {
@@ -238,6 +268,8 @@ export interface QuizResult {
   timeSpentPerQuestion?: QuizResultTimeSpentPerQuestion;
   timeSpentPerSubject?: SubjectTimeSpent[];
   createdAt: string;
+  /** Achievements newly earned from this result submission */
+  newAchievements?: Achievement[];
 }
 
 export interface Note {
@@ -662,7 +694,17 @@ export type GetLeaderboardParams = {
    * @nullable
    */
   examCategory?: string | null;
+  period?: GetLeaderboardPeriod;
 };
+
+export type GetLeaderboardPeriod =
+  (typeof GetLeaderboardPeriod)[keyof typeof GetLeaderboardPeriod];
+
+export const GetLeaderboardPeriod = {
+  all: "all",
+  weekly: "weekly",
+  monthly: "monthly",
+} as const;
 
 export type GetCategoryStatsParams = {
   category: string;

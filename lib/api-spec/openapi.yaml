@@ -52,6 +52,12 @@ paths:
           in: query
           schema:
             type: ["string", "null"]
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [all, weekly, monthly]
+            default: all
       responses:
         "200":
           description: Leaderboard entries
@@ -440,6 +446,46 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/QuizResult"
+  /users/achievements/{userId}:
+    get:
+      operationId: getUserAchievements
+      tags: [users]
+      summary: Get earned achievements for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of earned achievements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserAchievement"
+
+  /users/achievements/check:
+    post:
+      operationId: checkAchievements
+      tags: [users]
+      summary: Check and grant new achievements for a user after a test result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckAchievementsInput"
+      responses:
+        "200":
+          description: Newly earned achievements
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckAchievementsResponse"
+
   /users/sync:
     post:
       operationId: syncUser
@@ -1149,6 +1195,58 @@ components:
           type: boolean
         examCategory:
           type: ["string", "null"]
+        rankChange:
+          type: ["integer", "null"]
+          description: Positive means rank improved (moved up), negative means rank dropped, null means no previous data
+        achievements:
+          type: array
+          items:
+            type: string
+          description: List of achievement IDs earned by this user
+
+    Achievement:
+      type: object
+      required: [id, title, description, icon]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+
+    UserAchievement:
+      type: object
+      required: [id, userId, achievementId, earnedAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        achievementId:
+          type: string
+        earnedAt:
+          type: string
+
+    CheckAchievementsInput:
+      type: object
+      required: [userId, resultId]
+      properties:
+        userId:
+          type: string
+        resultId:
+          type: string
+
+    CheckAchievementsResponse:
+      type: object
+      required: [newAchievements]
+      properties:
+        newAchievements:
+          type: array
+          items:
+            $ref: "#/components/schemas/Achievement"
 
     PlatformStats:
       type: object
@@ -1515,6 +1613,11 @@ components:
             $ref: "#/components/schemas/SubjectTimeSpent"
         createdAt:
           type: string
+        newAchievements:
+          type: array
+          items:
+            $ref: "#/components/schemas/Achievement"
+          description: Achievements newly earned from this result submission
 
     SubjectScore:
       type: object

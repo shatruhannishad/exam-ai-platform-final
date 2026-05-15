@@ -13,6 +13,7 @@ export const leaderboardTable = pgTable("leaderboard", {
   streak: integer("streak").notNull().default(0),
   isPremium: boolean("is_premium").notNull().default(false),
   examCategory: text("exam_category"),
+  previousRank: integer("previous_rank"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 

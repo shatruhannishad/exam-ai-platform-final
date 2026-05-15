@@ -1,15 +1,16 @@
 import { useAuth } from "@/lib/auth-context";
-import { useGetUserDashboardStats, getGetUserDashboardStatsQueryKey } from "@workspace/api-client-react";
+import { useGetUserDashboardStats, getGetUserDashboardStatsQueryKey, useGetUserAchievements, getGetUserAchievementsQueryKey } from "@workspace/api-client-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Trophy, Target, Flame, BrainCircuit, Activity, Clock, Crosshair } from "lucide-react";
+import { Trophy, Target, Flame, BrainCircuit, Activity, Clock, Crosshair, Medal } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar } from 'recharts';
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { useFeatureAccess } from "@/lib/use-feature-access";
 import { UpgradePrompt } from "@/components/UpgradePrompt";
+import { AchievementBadge, ACHIEVEMENTS_CONFIG } from "@/components/AchievementBadge";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -29,6 +30,10 @@ export default function Dashboard() {
   
   const { data: stats, isLoading } = useGetUserDashboardStats(user?.uid || 'demo-user', {
     query: { enabled: !!user, queryKey: getGetUserDashboardStatsQueryKey(user?.uid || 'demo-user') }
+  });
+
+  const { data: achievements } = useGetUserAchievements(user?.uid || '', {
+    query: { enabled: !!user, queryKey: getGetUserAchievementsQueryKey(user?.uid || '') }
   });
 
   if (isLoading || !stats) {
@@ -59,6 +64,30 @@ export default function Dashboard() {
           </Badge>
         )}
       </div>
+
+      {/* Achievements */}
+      {achievements && achievements.length > 0 && (
+        <Card className="glass-card border-border/50 shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg uppercase tracking-wider font-bold flex items-center gap-2">
+              <Medal className="h-5 w-5 text-amber-500" /> Achievements
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-3">
+              {achievements.map((a) => (
+                <AchievementBadge key={a.id} achievementId={a.achievementId} size="lg" showTooltip={true} />
+              ))}
+              {ACHIEVEMENTS_CONFIG.filter((c) => !achievements.some((a) => a.achievementId === c.id)).slice(0, 3).map((c) => (
+                <AchievementBadge key={c.id} achievementId={c.id} size="lg" showTooltip={true} className="opacity-25 grayscale" />
+              ))}
+            </div>
+            <p className="text-[10px] text-muted-foreground mt-3 uppercase tracking-widest font-semibold">
+              {achievements.length} / {ACHIEVEMENTS_CONFIG.length} unlocked
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Top Stats */}
       <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

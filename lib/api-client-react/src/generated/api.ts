@@ -29,6 +29,8 @@ import type {
   CategoryInput,
   CategoryStats,
   CategoryUpdate,
+  CheckAchievementsInput,
+  CheckAchievementsResponse,
   Coupon,
   CouponInput,
   CouponUpdate,
@@ -74,6 +76,7 @@ import type {
   TrackNoteViewInput,
   TrackNoteViewResponse,
   UpsertNoteProgressInput,
+  UserAchievement,
   UserDashboardStats,
   UserProfile,
   UserSyncInput,
@@ -1929,6 +1932,181 @@ export function useListUserResults<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get earned achievements for a user
+ */
+export const getGetUserAchievementsUrl = (userId: string) => {
+  return `/api/users/achievements/${userId}`;
+};
+
+export const getUserAchievements = async (
+  userId: string,
+  options?: RequestInit,
+): Promise<UserAchievement[]> => {
+  return customFetch<UserAchievement[]>(getGetUserAchievementsUrl(userId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetUserAchievementsQueryKey = (userId: string) => {
+  return [`/api/users/achievements/${userId}`] as const;
+};
+
+export const getGetUserAchievementsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getUserAchievements>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserAchievements>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetUserAchievementsQueryKey(userId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getUserAchievements>>
+  > = ({ signal }) =>
+    getUserAchievements(userId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!userId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getUserAchievements>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetUserAchievementsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getUserAchievements>>
+>;
+export type GetUserAchievementsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get earned achievements for a user
+ */
+
+export function useGetUserAchievements<
+  TData = Awaited<ReturnType<typeof getUserAchievements>>,
+  TError = ErrorType<unknown>,
+>(
+  userId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserAchievements>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetUserAchievementsQueryOptions(userId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Check and grant new achievements for a user after a test result
+ */
+export const getCheckAchievementsUrl = () => {
+  return `/api/users/achievements/check`;
+};
+
+export const checkAchievements = async (
+  checkAchievementsInput: CheckAchievementsInput,
+  options?: RequestInit,
+): Promise<CheckAchievementsResponse> => {
+  return customFetch<CheckAchievementsResponse>(getCheckAchievementsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(checkAchievementsInput),
+  });
+};
+
+export const getCheckAchievementsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkAchievements>>,
+    TError,
+    { data: BodyType<CheckAchievementsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkAchievements>>,
+  TError,
+  { data: BodyType<CheckAchievementsInput> },
+  TContext
+> => {
+  const mutationKey = ["checkAchievements"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkAchievements>>,
+    { data: BodyType<CheckAchievementsInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return checkAchievements(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CheckAchievementsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkAchievements>>
+>;
+export type CheckAchievementsMutationBody = BodyType<CheckAchievementsInput>;
+export type CheckAchievementsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Check and grant new achievements for a user after a test result
+ */
+export const useCheckAchievements = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkAchievements>>,
+    TError,
+    { data: BodyType<CheckAchievementsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof checkAchievements>>,
+  TError,
+  { data: BodyType<CheckAchievementsInput> },
+  TContext
+> => {
+  return useMutation(getCheckAchievementsMutationOptions(options));
+};
 
 /**
  * @summary Sync Firebase user with backend — call after every login

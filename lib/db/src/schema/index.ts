@@ -11,3 +11,4 @@ export * from "./coupons";
 export * from "./subscriptions";
 export * from "./noteProgress";
 export * from "./noteBookmarks";
+export * from "./userAchievements";
