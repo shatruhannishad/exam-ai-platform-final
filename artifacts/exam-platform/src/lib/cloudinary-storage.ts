@@ -68,14 +68,16 @@ async function getUploadSignature(publicId: string) {
   const resp = await fetch(
     `/api/admin/cloudinary-signature?public_id=${encodeURIComponent(publicId)}`,
   );
-  if (!resp.ok) throw new Error('Failed to get upload signature');
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({})) as { error?: string };
+    throw new Error(body.error ?? 'Failed to get upload signature');
+  }
   return resp.json() as Promise<{
     signature: string;
     timestamp: number;
     apiKey: string;
     cloudName: string;
     folder: string;
-    resource_type: string;
   }>;
 }
 
@@ -108,52 +110,40 @@ export function extractPublicIdFromUrl(url: string): string | null {
   }
 }
 
+interface UploadError extends Error {
+  status?: number;
+}
+
 /**
- * Upload a PDF directly to Cloudinary using a server-signed request.
- * Progress is tracked via XMLHttpRequest.
+ * Perform the actual XHR upload to Cloudinary.
+ * Does NOT include resource_type as a form field — it is a URL path segment only.
+ * No explicit Content-Type header is set; the browser sets it automatically with the multipart boundary.
  */
-export function uploadToCloudinary(
+function performUpload(
   file: File,
-  noteId: string,
+  sig: Awaited<ReturnType<typeof getUploadSignature>>,
+  publicId: string,
   onProgress: (p: UploadProgress) => void,
 ): Promise<{ url: string; publicId: string }> {
-  return new Promise(async (resolve, reject) => {
-    let sig: Awaited<ReturnType<typeof getUploadSignature>>;
-    const publicId = buildPublicId(noteId, file.name);
-
-    try {
-      sig = await getUploadSignature(publicId);
-    } catch (err) {
-      reject(err);
-      return;
-    }
-
-    // These params must exactly match what the backend signed (same keys, same values)
-    const uploadParams = {
+  return new Promise((resolve, reject) => {
+    // Only include params that were signed by the server (folder, public_id, timestamp)
+    // resource_type is NOT a signed param — it is the URL path segment (/raw/upload)
+    const uploadParams: Record<string, string> = {
       api_key: sig.apiKey,
       folder: sig.folder,
       public_id: publicId,
-      resource_type: sig.resource_type,
       signature: sig.signature,
       timestamp: String(sig.timestamp),
     };
-
-    // Debug: log upload params (no secret exposed)
-    console.debug('[Cloudinary] upload params', {
-      folder: uploadParams.folder,
-      public_id: uploadParams.public_id,
-      resource_type: uploadParams.resource_type,
-      timestamp: uploadParams.timestamp,
-      signature: uploadParams.signature,
-    });
 
     const form = new FormData();
     form.append('file', file);
     Object.entries(uploadParams).forEach(([k, v]) => form.append(k, v));
 
     const xhr = new XMLHttpRequest();
-    // resource_type is also in the URL for clarity; the form field is what Cloudinary validates
+    // resource_type goes in the URL path only — never as a form field
     xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/raw/upload`);
+    // Do NOT set Content-Type — the browser must auto-set it with the multipart boundary
 
     xhr.upload.addEventListener('progress', e => {
       if (e.lengthComputable) {
@@ -176,7 +166,17 @@ export function uploadToCloudinary(
           reject(new Error('Invalid Cloudinary response'));
         }
       } else {
-        reject(new Error(`Upload failed (${xhr.status}): ${xhr.responseText}`));
+        // Parse the structured Cloudinary error body: { error: { message: "..." } }
+        let message = `Upload failed (${xhr.status})`;
+        try {
+          const body = JSON.parse(xhr.responseText) as { error?: { message?: string } };
+          if (body.error?.message) message = body.error.message;
+        } catch {
+          // fallback to generic message
+        }
+        const err: UploadError = new Error(message);
+        err.status = xhr.status;
+        reject(err);
       }
     });
 
@@ -184,6 +184,39 @@ export function uploadToCloudinary(
     xhr.addEventListener('abort', () => reject(new Error('Upload cancelled')));
 
     xhr.send(form);
+  });
+}
+
+/**
+ * Upload a PDF directly to Cloudinary using a server-signed request.
+ * Progress is tracked via XMLHttpRequest.
+ * On a 401 (expired or invalid signature), retries once with a fresh signature.
+ */
+export function uploadToCloudinary(
+  file: File,
+  noteId: string,
+  onProgress: (p: UploadProgress) => void,
+): Promise<{ url: string; publicId: string }> {
+  return new Promise((resolve, reject) => {
+    const publicId = buildPublicId(noteId, file.name);
+
+    getUploadSignature(publicId)
+      .then(sig => performUpload(file, sig, publicId, onProgress))
+      .then(resolve)
+      .catch((firstErr: UploadError) => {
+        // On 401 (signature expired or invalid), fetch a fresh signature and retry once
+        if (firstErr.status === 401) {
+          getUploadSignature(publicId)
+            .then(freshSig => performUpload(file, freshSig, publicId, onProgress))
+            .then(resolve)
+            .catch(retryErr => {
+              const msg = retryErr instanceof Error ? retryErr.message : 'Upload failed after retry';
+              reject(new Error(`Signature expired — please retry (${msg})`));
+            });
+        } else {
+          reject(firstErr);
+        }
+      });
   });
 }
 

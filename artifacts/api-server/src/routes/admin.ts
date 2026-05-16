@@ -23,7 +23,7 @@ import {
 
 const router: IRouter = Router();
 
-const CLOUDINARY_CLOUD_NAME = process.env.VITE_CLOUDINARY_CLOUD_NAME ?? "";
+const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME ?? process.env.VITE_CLOUDINARY_CLOUD_NAME ?? "";
 const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY ?? "";
 const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET ?? "";
 
@@ -85,13 +85,11 @@ router.get("/admin/cloudinary-signature", (req, res): void => {
   }
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = "examai-pdfs";
-  const resource_type = "raw";
 
-  // resource_type MUST be included — Cloudinary validates it even when set via URL path
+  // resource_type is a URL path segment (/raw/upload), NOT a signed parameter
   const signParams: Record<string, string | number> = {
     folder,
     public_id,
-    resource_type,
     timestamp,
   };
 
@@ -100,14 +98,13 @@ router.get("/admin/cloudinary-signature", (req, res): void => {
     .sort()
     .map((k) => `${k}=${signParams[k]}`)
     .join("&");
-  console.log("SIGN PARAMS", signParams);
+  req.log.debug({ signParams }, "cloudinary-signature sign params");
   const stringToSign = sorted + CLOUDINARY_API_SECRET;
-  console.log("STRING TO SIGN", stringToSign);
+  req.log.debug({ stringToSignNoSecret: sorted }, "cloudinary-signature string (no secret)");
   const signature = createHash("sha1").update(stringToSign).digest("hex");
 
-  // Debug: log the string being signed (without the secret)
   req.log.info(
-    { stringToSignNoSecret: sorted, signature, timestamp, public_id, folder },
+    { signature, timestamp, public_id, folder },
     "cloudinary-signature generated",
   );
 
@@ -117,7 +114,6 @@ router.get("/admin/cloudinary-signature", (req, res): void => {
     apiKey: CLOUDINARY_API_KEY,
     cloudName: CLOUDINARY_CLOUD_NAME,
     folder,
-    resource_type,
   });
 });
 

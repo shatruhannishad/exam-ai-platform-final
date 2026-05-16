@@ -12,6 +12,7 @@ An Indian competitive exam preparation platform (SSC, UPSC, Banking, Railway, CT
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
 - Firebase env vars (set in Secrets): `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`
+- Cloudinary (set in Secrets): `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_CLOUD_NAME` (server-side), `VITE_CLOUDINARY_CLOUD_NAME` (frontend). The server reads `CLOUDINARY_CLOUD_NAME` with a fallback to `VITE_CLOUDINARY_CLOUD_NAME`.
 
 ## Stack
 
