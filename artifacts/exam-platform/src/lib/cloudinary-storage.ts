@@ -2,7 +2,6 @@ export const MAX_FILE_SIZE_MB = 50;
 export const ALLOWED_TYPES = ['application/pdf'];
 
 const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string;
-const FOLDER = 'examai-pdfs';
 
 export interface PdfMetadata {
   fileSizeKb: number;
@@ -61,10 +60,20 @@ export async function extractPdfMetadata(
   return { fileSizeKb, pageCount, fileName: file.name, publicId };
 }
 
+interface UploadSignature {
+  signature: string;
+  timestamp: number;
+  expiration: number;
+  apiKey: string;
+  cloudName: string;
+  folder: string;
+}
+
 /**
- * Fetch a signed upload ticket from the backend.
+ * Fetch a fresh signed upload ticket from the backend.
+ * Always returns a brand-new signature — never cached.
  */
-async function getUploadSignature(publicId: string) {
+async function getUploadSignature(publicId: string): Promise<UploadSignature> {
   const resp = await fetch(
     `/api/admin/cloudinary-signature?public_id=${encodeURIComponent(publicId)}`,
   );
@@ -72,13 +81,7 @@ async function getUploadSignature(publicId: string) {
     const body = await resp.json().catch(() => ({})) as { error?: string };
     throw new Error(body.error ?? 'Failed to get upload signature');
   }
-  return resp.json() as Promise<{
-    signature: string;
-    timestamp: number;
-    apiKey: string;
-    cloudName: string;
-    folder: string;
-  }>;
+  return resp.json() as Promise<UploadSignature>;
 }
 
 /**
@@ -115,21 +118,26 @@ interface UploadError extends Error {
 }
 
 /**
- * Perform the actual XHR upload to Cloudinary.
- * Does NOT include resource_type as a form field — it is a URL path segment only.
- * No explicit Content-Type header is set; the browser sets it automatically with the multipart boundary.
+ * Fetch a fresh signature and immediately perform the Cloudinary upload.
+ * The signature is fetched as the very last step before xhr.send() to
+ * minimise the gap between timestamp generation and upload dispatch.
+ * No explicit Content-Type header is set — the browser sets it with the boundary.
  */
-function performUpload(
+async function performUpload(
   file: File,
-  sig: Awaited<ReturnType<typeof getUploadSignature>>,
   publicId: string,
   onProgress: (p: UploadProgress) => void,
 ): Promise<{ url: string; publicId: string }> {
+  // Fetch a fresh signature immediately before building the form — maximally close to send()
+  const sig = await getUploadSignature(publicId);
+
   return new Promise((resolve, reject) => {
-    // Only include params that were signed by the server (folder, public_id, timestamp)
-    // resource_type is NOT a signed param — it is the URL path segment (/raw/upload)
+    // Only include params that were signed by the server.
+    // resource_type is NOT a signed param — it is the URL path segment (/raw/upload).
+    // expiration explicitly tells Cloudinary when this upload authority expires.
     const uploadParams: Record<string, string> = {
       api_key: sig.apiKey,
+      expiration: String(sig.expiration),
       folder: sig.folder,
       public_id: publicId,
       signature: sig.signature,
@@ -190,34 +198,33 @@ function performUpload(
 /**
  * Upload a PDF directly to Cloudinary using a server-signed request.
  * Progress is tracked via XMLHttpRequest.
- * On a 401 (expired or invalid signature), retries once with a fresh signature.
+ *
+ * A fresh signature is fetched immediately before every upload attempt
+ * (including retries), so stale timestamps are never reused.
+ * On a 401 from Cloudinary, retries once with another brand-new signature.
  */
-export function uploadToCloudinary(
+export async function uploadToCloudinary(
   file: File,
   noteId: string,
   onProgress: (p: UploadProgress) => void,
 ): Promise<{ url: string; publicId: string }> {
-  return new Promise((resolve, reject) => {
-    const publicId = buildPublicId(noteId, file.name);
+  const publicId = buildPublicId(noteId, file.name);
 
-    getUploadSignature(publicId)
-      .then(sig => performUpload(file, sig, publicId, onProgress))
-      .then(resolve)
-      .catch((firstErr: UploadError) => {
-        // On 401 (signature expired or invalid), fetch a fresh signature and retry once
-        if (firstErr.status === 401) {
-          getUploadSignature(publicId)
-            .then(freshSig => performUpload(file, freshSig, publicId, onProgress))
-            .then(resolve)
-            .catch(retryErr => {
-              const msg = retryErr instanceof Error ? retryErr.message : 'Upload failed after retry';
-              reject(new Error(`Signature expired — please retry (${msg})`));
-            });
-        } else {
-          reject(firstErr);
-        }
-      });
-  });
+  try {
+    return await performUpload(file, publicId, onProgress);
+  } catch (firstErr: unknown) {
+    const uploadErr = firstErr as UploadError;
+    // On 401 (signature expired or rejected), retry once with a completely fresh signature
+    if (uploadErr.status === 401) {
+      try {
+        return await performUpload(file, publicId, onProgress);
+      } catch (retryErr: unknown) {
+        const msg = retryErr instanceof Error ? retryErr.message : 'Upload failed after retry';
+        throw new Error(`Signature expired — please retry (${msg})`);
+      }
+    }
+    throw uploadErr;
+  }
 }
 
 /**
