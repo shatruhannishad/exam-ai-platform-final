@@ -85,37 +85,38 @@ router.get("/admin/cloudinary-signature", (req, res): void => {
   }
   // Generate timestamp as late as possible — right before signing
   const timestamp = Math.floor(Date.now() / 1000);
-  // Expiration gives Cloudinary an explicit tolerance window (1 hour from now)
-  const expiration = timestamp + 3600;
   const folder = "examai-pdfs";
 
-  // resource_type is a URL path segment (/raw/upload), NOT a signed parameter
+  // Signed params for Cloudinary REST API v1_1 authenticated upload.
+  // Rules: sign everything EXCEPT file, api_key, resource_type, type, signature.
+  // expiration is NOT a valid REST API upload parameter — omitting it prevents
+  // hash mismatch (Cloudinary excludes unknown params from its verification).
   const signParams: Record<string, string | number> = {
-    expiration,
     folder,
     public_id,
     timestamp,
   };
 
-  // Build the exact string being signed (alphabetical key order)
-  const sorted = Object.keys(signParams)
+  // Build the exact string Cloudinary expects: alphabetical key=value pairs
+  const sortedString = Object.keys(signParams)
     .sort()
     .map((k) => `${k}=${signParams[k]}`)
     .join("&");
-  req.log.debug({ signParams }, "cloudinary-signature sign params");
-  const stringToSign = sorted + CLOUDINARY_API_SECRET;
-  req.log.debug({ stringToSignNoSecret: sorted }, "cloudinary-signature string (no secret)");
-  const signature = createHash("sha1").update(stringToSign).digest("hex");
 
   req.log.info(
-    { signature, timestamp, expiration, public_id, folder },
-    "cloudinary-signature generated",
+    { signedString: sortedString, timestamp, public_id, folder },
+    "cloudinary-signature: string being signed (no secret)",
   );
+
+  const signature = createHash("sha1")
+    .update(sortedString + CLOUDINARY_API_SECRET)
+    .digest("hex");
+
+  req.log.info({ signature, timestamp, public_id, folder }, "cloudinary-signature generated");
 
   res.json({
     signature,
     timestamp,
-    expiration,
     apiKey: CLOUDINARY_API_KEY,
     cloudName: CLOUDINARY_CLOUD_NAME,
     folder,
