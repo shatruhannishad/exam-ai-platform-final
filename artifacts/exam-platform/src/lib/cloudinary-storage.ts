@@ -44,21 +44,31 @@ export async function extractPdfMetadata(file: File, publicId: string): Promise<
   return { fileSizeKb, pageCount, fileName: file.name, publicId };
 }
 
-// Signed params returned by the server — must mirror signParams in admin.ts exactly:
-// { folder, public_id, timestamp }  (sorted alphabetically = folder, public_id, timestamp)
+// Mirrors signParams in admin.ts exactly: { folder, public_id, timestamp }
 interface UploadSignature {
   signature: string;
-  timestamp: number;  // Unix seconds integer — no expiration field
+  timestamp: number;   // Unix seconds integer
   apiKey: string;
   cloudName: string;
   folder: string;
 }
 
+// Exactly the 5 fields sent in FormData (matches Cloudinary contract)
+interface UploadFormParams {
+  api_key: string;
+  folder: string;
+  public_id: string;
+  signature: string;
+  timestamp: string;  // string as sent over the wire
+}
+
+interface UploadError extends Error { status?: number; }
+
 /**
- * Fetch a fresh signed upload ticket from the backend.
- * Never cached — always a new timestamp from the server.
+ * Fetch a fresh signed upload ticket. Never cached.
+ * Server signs: folder, public_id, timestamp (alphabetical order).
  */
-async function getUploadSignature(publicId: string): Promise<UploadSignature> {
+async function fetchSignature(publicId: string): Promise<UploadSignature> {
   const resp = await fetch(
     `/api/admin/cloudinary-signature?public_id=${encodeURIComponent(publicId)}`,
   );
@@ -69,86 +79,58 @@ async function getUploadSignature(publicId: string): Promise<UploadSignature> {
   return resp.json() as Promise<UploadSignature>;
 }
 
-export function buildPublicId(noteId: string, fileName: string): string {
-  const base = fileName.replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9._-]/g, '_');
-  return `${noteId}-${base}`;
+/**
+ * Build the exact 5-field upload params from a fresh signature.
+ * Signed fields:   folder, public_id, timestamp  (must match server signParams)
+ * Unsigned fields: api_key, signature            (excluded from Cloudinary hash)
+ * NO other fields — extra fields break signature verification.
+ */
+function buildFormParams(sig: UploadSignature, publicId: string): UploadFormParams {
+  return {
+    api_key:   sig.apiKey,
+    folder:    sig.folder,           // signed
+    public_id: publicId,             // signed — must equal what server received
+    signature: sig.signature,        // unsigned (hash output)
+    timestamp: String(sig.timestamp), // signed — integer as string on the wire
+  };
 }
-
-export function extractPublicIdFromUrl(url: string): string | null {
-  try {
-    const u = new URL(url);
-    const segments = u.pathname.split('/');
-    const uploadIdx = segments.indexOf('upload');
-    if (uploadIdx === -1) return null;
-    let rest = segments.slice(uploadIdx + 1);
-    if (rest[0] && /^v\d+$/.test(rest[0])) rest = rest.slice(1);
-    return rest.join('/');
-  } catch { return null; }
-}
-
-interface UploadError extends Error { status?: number; }
 
 /**
- * Fetch a fresh signature and immediately perform the Cloudinary upload.
- *
- * Contract — FormData fields sent (must exactly match what the server signed):
- *   Signed:   folder, public_id, timestamp          (same 3 params, same values)
- *   Unsigned: file, api_key, signature              (excluded from Cloudinary hash)
- *
- * resource_type is the URL path segment (/raw/upload) — NEVER a form field.
- * No manual Content-Type header — browser sets multipart boundary automatically.
+ * Reconstruct the string the server signed (for comparison logging).
+ * Must equal: folder=X&public_id=Y&timestamp=Z  (sorted, no secret)
  */
-async function performUpload(
+function signedString(p: UploadFormParams): string {
+  return [
+    `folder=${p.folder}`,
+    `public_id=${p.public_id}`,
+    `timestamp=${p.timestamp}`,
+  ].sort().join('&');
+}
+
+/**
+ * Send a pre-built FormData payload to Cloudinary via XHR.
+ * Appends exactly: file, api_key, folder, public_id, signature, timestamp.
+ * No Content-Type header — browser sets multipart boundary automatically.
+ */
+function sendUpload(
   file: File,
-  publicId: string,
+  params: UploadFormParams,
   onProgress: (p: UploadProgress) => void,
 ): Promise<{ url: string; publicId: string }> {
-  // Fetch fresh signature as the very last step before building FormData and sending
-  const sig = await getUploadSignature(publicId);
-
-  // Validate that the signature response contains the exact params we expect
-  const signedPayload = {
-    folder: sig.folder,
-    public_id: publicId,
-    timestamp: sig.timestamp,
-  };
-
-  // Reconstruct the string that was signed server-side for comparison logging
-  const verifyString = Object.keys(signedPayload)
-    .sort()
-    .map(k => `${k}=${signedPayload[k as keyof typeof signedPayload]}`)
-    .join('&');
-
-  console.debug('[Cloudinary] server-signed string (no secret):', verifyString);
-  console.debug('[Cloudinary] signature:', sig.signature, '| timestamp:', sig.timestamp);
-
   return new Promise((resolve, reject) => {
-    // FormData fields that Cloudinary will include in its signature verification:
-    //   folder, public_id, timestamp  (everything except file, api_key, signature)
-    // These MUST exactly match signParams on the server — same keys, same values.
-    const uploadParams: Record<string, string> = {
-      api_key:    sig.apiKey,
-      folder:     sig.folder,
-      public_id:  publicId,
-      signature:  sig.signature,
-      timestamp:  String(sig.timestamp),  // Cloudinary expects string in FormData
-    };
-
-    console.debug('[Cloudinary] FormData fields (uploaded):', {
-      folder:    uploadParams.folder,
-      public_id: uploadParams.public_id,
-      timestamp: uploadParams.timestamp,
-      // api_key and signature logged separately for brevity
-    });
-
+    // Build FormData completely from scratch with exactly the 5 required fields
     const form = new FormData();
-    form.append('file', file);
-    Object.entries(uploadParams).forEach(([k, v]) => form.append(k, v));
+    form.append('file',       file);
+    form.append('api_key',    params.api_key);
+    form.append('folder',     params.folder);
+    form.append('public_id',  params.public_id);
+    form.append('signature',  params.signature);
+    form.append('timestamp',  params.timestamp);
 
     const xhr = new XMLHttpRequest();
-    // resource_type is the URL path only — never sent as a form field
+    // resource_type is the URL path segment — never a form field
     xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/raw/upload`);
-    // Do NOT set Content-Type — browser must set it with the multipart boundary
+    // No Content-Type header — browser auto-sets multipart/form-data with boundary
 
     xhr.upload.addEventListener('progress', e => {
       if (e.lengthComputable) {
@@ -175,8 +157,7 @@ async function performUpload(
         try {
           const body = JSON.parse(xhr.responseText) as { error?: { message?: string } };
           if (body.error?.message) message = body.error.message;
-        } catch { /* fallback */ }
-        console.error('[Cloudinary] upload error:', xhr.status, message);
+        } catch { /* fallback to generic */ }
         const err: UploadError = new Error(message);
         err.status = xhr.status;
         reject(err);
@@ -190,10 +171,37 @@ async function performUpload(
   });
 }
 
+export function buildPublicId(noteId: string, fileName: string): string {
+  const base = fileName.replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+  return `${noteId}-${base}`;
+}
+
+export function extractPublicIdFromUrl(url: string): string | null {
+  try {
+    const u = new URL(url);
+    const segments = u.pathname.split('/');
+    const uploadIdx = segments.indexOf('upload');
+    if (uploadIdx === -1) return null;
+    let rest = segments.slice(uploadIdx + 1);
+    if (rest[0] && /^v\d+$/.test(rest[0])) rest = rest.slice(1);
+    return rest.join('/');
+  } catch { return null; }
+}
+
 /**
  * Upload a PDF to Cloudinary.
- * A fresh signature is fetched immediately before every attempt — stale timestamps
- * are never reused. On a 401, retries once with another brand-new signature.
+ *
+ * Attempt 1:
+ *   1. Fetch fresh signature (server generates timestamp right now)
+ *   2. Build FormData from scratch with exactly 5 fields
+ *   3. Send XHR
+ *
+ * On 401 → Attempt 2 (retry):
+ *   1. Fetch a completely NEW signature (new timestamp, new hash)
+ *   2. Build NEW FormData from scratch — zero reuse from attempt 1
+ *   3. Send XHR
+ *
+ * Both attempts log the signed string and FormData payload for comparison.
  */
 export async function uploadToCloudinary(
   file: File,
@@ -201,19 +209,38 @@ export async function uploadToCloudinary(
   onProgress: (p: UploadProgress) => void,
 ): Promise<{ url: string; publicId: string }> {
   const publicId = buildPublicId(noteId, file.name);
+
+  // ── Attempt 1 ────────────────────────────────────────────────────────────
+  const sig1 = await fetchSignature(publicId);
+  const params1 = buildFormParams(sig1, publicId);
+  console.debug('[Cloudinary] attempt 1 — signed string:', signedString(params1));
+  console.debug('[Cloudinary] attempt 1 — timestamp:', params1.timestamp, '| public_id:', params1.public_id);
+
   try {
-    return await performUpload(file, publicId, onProgress);
+    return await sendUpload(file, params1, onProgress);
   } catch (firstErr: unknown) {
-    const uploadErr = firstErr as UploadError;
-    if (uploadErr.status === 401) {
-      try {
-        return await performUpload(file, publicId, onProgress);
-      } catch (retryErr: unknown) {
-        const msg = retryErr instanceof Error ? retryErr.message : 'Upload failed after retry';
-        throw new Error(`Signature mismatch after retry — ${msg}`);
-      }
+    const err1 = firstErr as UploadError;
+
+    // Only retry on 401 (invalid/expired signature from Cloudinary)
+    if (err1.status !== 401) throw err1;
+
+    console.debug('[Cloudinary] attempt 1 failed with 401 —', err1.message);
+
+    // ── Attempt 2 (retry) — completely independent, no data from attempt 1 ──
+    const sig2 = await fetchSignature(publicId);       // fresh signature
+    const params2 = buildFormParams(sig2, publicId);   // fresh FormData params
+
+    console.debug('[Cloudinary] retry — signed string:', signedString(params2));
+    console.debug('[Cloudinary] retry — timestamp:', params2.timestamp, '| public_id:', params2.public_id);
+    console.debug('[Cloudinary] retry — fields sent:', Object.keys(params2).sort().join(', '));
+
+    try {
+      return await sendUpload(file, params2, onProgress);
+    } catch (retryErr: unknown) {
+      const msg = retryErr instanceof Error ? retryErr.message : 'Upload failed';
+      console.error('[Cloudinary] retry also failed:', msg);
+      throw new Error(`Upload failed — ${msg}`);
     }
-    throw uploadErr;
   }
 }
 
