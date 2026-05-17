@@ -56,7 +56,7 @@ export default function AdminQuestions() {
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
 
   const filtered = search
-    ? questions.filter(q => q.text.toLowerCase().includes(search.toLowerCase()))
+    ? questions.filter(q => (q?.text ?? "").toLowerCase().includes(search.toLowerCase()))
     : questions;
 
   const allSelected = filtered.length > 0 && filtered.every(q => selectedIds.has(q.id));
@@ -222,7 +222,7 @@ export default function AdminQuestions() {
                           <Checkbox checked={selectedIds.has(q.id)} onCheckedChange={() => toggleOne(q.id)} />
                         </TableCell>
                         <TableCell className="font-medium">
-                          <div className="line-clamp-2 leading-relaxed text-sm">{q.text}</div>
+                          <div className="line-clamp-2 leading-relaxed text-sm">{q?.text ?? ""}</div>
                         </TableCell>
                         <TableCell><Badge variant="outline" className="bg-card font-mono text-[10px]">{q.category}</Badge></TableCell>
                         <TableCell className="font-medium text-sm text-muted-foreground">{q.subject}</TableCell>

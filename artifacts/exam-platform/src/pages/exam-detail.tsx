@@ -276,7 +276,7 @@ function TopicPanel({
                 <div className="flex gap-3">
                   <span className="text-xs font-bold text-muted-foreground shrink-0 mt-0.5">Q{idx + 1}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium leading-relaxed line-clamp-2">{q.text}</p>
+                    <p className="text-sm font-medium leading-relaxed line-clamp-2">{q?.text ?? ""}</p>
                     <div className="flex items-center gap-3 mt-2">
                       <Badge variant="outline" className={`text-[10px] uppercase tracking-wider font-semibold ${DIFF_COLORS[q.difficulty] ?? DIFF_COLORS.medium}`}>
                         {q.difficulty}

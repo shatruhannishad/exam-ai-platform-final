@@ -7,14 +7,22 @@ import {
 } from "@workspace/api-client-react";
 import type { Question } from "@workspace/api-client-react";
 import {
-  Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter,
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetFooter,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
@@ -49,8 +57,11 @@ type FormState = typeof DEFAULTS;
 function fromQuestion(q: Question): FormState {
   const opts = Array.isArray(q.options) ? q.options : [];
   return {
-    text: q.text,
-    options: [...opts.slice(0, 4), ...Array(Math.max(0, 4 - opts.length)).fill("")] as string[],
+    text: q?.text ?? "",
+    options: [
+      ...opts.slice(0, 4),
+      ...Array(Math.max(0, 4 - opts.length)).fill(""),
+    ] as string[],
     correctAnswer: q.correctAnswer,
     explanation: q.explanation ?? "",
     subject: q.subject,
@@ -66,7 +77,11 @@ function fromQuestion(q: Question): FormState {
   };
 }
 
-export default function QuestionFormSheet({ open, onOpenChange, question }: Props) {
+export default function QuestionFormSheet({
+  open,
+  onOpenChange,
+  question,
+}: Props) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: categories } = useGetExamCategories();
@@ -87,7 +102,12 @@ export default function QuestionFormSheet({ open, onOpenChange, question }: Prop
         toast({ title: "Question created" });
         onOpenChange(false);
       },
-      onError: () => toast({ title: "Error", description: "Failed to create question", variant: "destructive" }),
+      onError: () =>
+        toast({
+          title: "Error",
+          description: "Failed to create question",
+          variant: "destructive",
+        }),
     },
   });
 
@@ -98,17 +118,22 @@ export default function QuestionFormSheet({ open, onOpenChange, question }: Prop
         toast({ title: "Question updated" });
         onOpenChange(false);
       },
-      onError: () => toast({ title: "Error", description: "Failed to update question", variant: "destructive" }),
+      onError: () =>
+        toast({
+          title: "Error",
+          description: "Failed to update question",
+          variant: "destructive",
+        }),
     },
   });
 
   const isPending = createQ.isPending || updateQ.isPending;
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) =>
-    setForm(f => ({ ...f, [key]: value }));
+    setForm((f) => ({ ...f, [key]: value }));
 
   const setOption = (idx: number, val: string) =>
-    setForm(f => {
+    setForm((f) => {
       const opts = [...f.options];
       opts[idx] = val;
       return { ...f, options: opts };
@@ -116,9 +141,12 @@ export default function QuestionFormSheet({ open, onOpenChange, question }: Prop
 
   const handleSubmit = (e?: React.FormEvent | React.MouseEvent) => {
     e?.preventDefault();
-    const tags = form.tags.split(",").map(t => t.trim()).filter(Boolean);
+    const tags = form.tags
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
     const payload = {
-      text: form.text,
+      text: form?.text ?? "",
       options: form.options,
       correctAnswer: form.correctAnswer,
       explanation: form.explanation || undefined,
@@ -142,7 +170,10 @@ export default function QuestionFormSheet({ open, onOpenChange, question }: Prop
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-2xl overflow-y-auto"
+      >
         <SheetHeader className="pb-4 border-b border-border/50">
           <SheetTitle className="font-mono uppercase text-lg tracking-tight">
             {question ? "Edit Question" : "Create Question"}
@@ -153,25 +184,45 @@ export default function QuestionFormSheet({ open, onOpenChange, question }: Prop
           {/* Meta row */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Category</Label>
-              <Select value={form.category} onValueChange={v => setField("category", v)}>
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Category
+              </Label>
+              <Select
+                value={form.category}
+                onValueChange={(v) => setField("category", v)}
+              >
                 <SelectTrigger className="h-9 bg-muted/20">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories?.map(c => (
-                    <SelectItem key={c.id} value={c.slug}>{c.name}</SelectItem>
+                  {categories?.map((c) => (
+                    <SelectItem key={c.id} value={c.slug}>
+                      {c.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Subject</Label>
-              <Input value={form.subject} onChange={e => setField("subject", e.target.value)} placeholder="e.g. Mathematics" className="h-9 bg-muted/20" required />
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Subject
+              </Label>
+              <Input
+                value={form.subject}
+                onChange={(e) => setField("subject", e.target.value)}
+                placeholder="e.g. Mathematics"
+                className="h-9 bg-muted/20"
+                required
+              />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Difficulty</Label>
-              <Select value={form.difficulty} onValueChange={v => setField("difficulty", v)}>
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Difficulty
+              </Label>
+              <Select
+                value={form.difficulty}
+                onValueChange={(v) => setField("difficulty", v)}
+              >
                 <SelectTrigger className="h-9 bg-muted/20">
                   <SelectValue />
                 </SelectTrigger>
@@ -183,8 +234,13 @@ export default function QuestionFormSheet({ open, onOpenChange, question }: Prop
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Language</Label>
-              <Select value={form.language} onValueChange={v => setField("language", v)}>
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Language
+              </Label>
+              <Select
+                value={form.language}
+                onValueChange={(v) => setField("language", v)}
+              >
                 <SelectTrigger className="h-9 bg-muted/20">
                   <SelectValue />
                 </SelectTrigger>
@@ -197,21 +253,39 @@ export default function QuestionFormSheet({ open, onOpenChange, question }: Prop
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Topic (optional)</Label>
-            <Input value={form.topic} onChange={e => setField("topic", e.target.value)} placeholder="e.g. Algebra" className="h-9 bg-muted/20" />
+            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Topic (optional)
+            </Label>
+            <Input
+              value={form.topic}
+              onChange={(e) => setField("topic", e.target.value)}
+              placeholder="e.g. Algebra"
+              className="h-9 bg-muted/20"
+            />
           </div>
 
           <Separator className="border-border/40" />
 
           {/* Question text */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Question Text</Label>
-            <Textarea value={form.text} onChange={e => setField("text", e.target.value)} placeholder="Enter the question..." rows={3} className="bg-muted/20 resize-none" required />
+            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Question Text
+            </Label>
+            <Textarea
+              value={form?.text ?? ""}
+              onChange={(e) => setField("text", e.target.value)}
+              placeholder="Enter the question..."
+              rows={3}
+              className="bg-muted/20 resize-none"
+              required
+            />
           </div>
 
           {/* Options */}
           <div className="space-y-2">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Options</Label>
+            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Options
+            </Label>
             {form.options.map((opt, i) => (
               <div key={i} className="flex items-center gap-3">
                 <button
@@ -223,20 +297,30 @@ export default function QuestionFormSheet({ open, onOpenChange, question }: Prop
                 </button>
                 <Input
                   value={opt}
-                  onChange={e => setOption(i, e.target.value)}
+                  onChange={(e) => setOption(i, e.target.value)}
                   placeholder={`Option ${String.fromCharCode(65 + i)}`}
                   className="h-9 bg-muted/20"
                   required
                 />
               </div>
             ))}
-            <p className="text-[11px] text-muted-foreground">Click a letter to set it as the correct answer.</p>
+            <p className="text-[11px] text-muted-foreground">
+              Click a letter to set it as the correct answer.
+            </p>
           </div>
 
           {/* Explanation */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Explanation (optional)</Label>
-            <Textarea value={form.explanation} onChange={e => setField("explanation", e.target.value)} placeholder="Explain the correct answer..." rows={2} className="bg-muted/20 resize-none" />
+            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Explanation (optional)
+            </Label>
+            <Textarea
+              value={form.explanation}
+              onChange={(e) => setField("explanation", e.target.value)}
+              placeholder="Explain the correct answer..."
+              rows={2}
+              className="bg-muted/20 resize-none"
+            />
           </div>
 
           <Separator className="border-border/40" />
@@ -244,24 +328,55 @@ export default function QuestionFormSheet({ open, onOpenChange, question }: Prop
           {/* Settings */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Marks</Label>
-              <Input type="number" value={form.marks} min={1} onChange={e => setField("marks", Number(e.target.value))} className="h-9 bg-muted/20" />
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Marks
+              </Label>
+              <Input
+                type="number"
+                value={form.marks}
+                min={1}
+                onChange={(e) => setField("marks", Number(e.target.value))}
+                className="h-9 bg-muted/20"
+              />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Negative Marks</Label>
-              <Input type="number" value={form.negativeMarks} min={0} step={0.25} onChange={e => setField("negativeMarks", Number(e.target.value))} className="h-9 bg-muted/20" />
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Negative Marks
+              </Label>
+              <Input
+                type="number"
+                value={form.negativeMarks}
+                min={0}
+                step={0.25}
+                onChange={(e) =>
+                  setField("negativeMarks", Number(e.target.value))
+                }
+                className="h-9 bg-muted/20"
+              />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Tags (comma-separated)</Label>
-            <Input value={form.tags} onChange={e => setField("tags", e.target.value)} placeholder="e.g. algebra, ncert, class10" className="h-9 bg-muted/20" />
+            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Tags (comma-separated)
+            </Label>
+            <Input
+              value={form.tags}
+              onChange={(e) => setField("tags", e.target.value)}
+              placeholder="e.g. algebra, ncert, class10"
+              className="h-9 bg-muted/20"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Publish Status</Label>
-              <Select value={form.publishStatus} onValueChange={v => setField("publishStatus", v)}>
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Publish Status
+              </Label>
+              <Select
+                value={form.publishStatus}
+                onValueChange={(v) => setField("publishStatus", v)}
+              >
                 <SelectTrigger className="h-9 bg-muted/20">
                   <SelectValue />
                 </SelectTrigger>
@@ -272,17 +387,36 @@ export default function QuestionFormSheet({ open, onOpenChange, question }: Prop
               </Select>
             </div>
             <div className="flex items-end gap-3 pb-1">
-              <Switch checked={form.isPremium} onCheckedChange={v => setField("isPremium", v)} id="qf-premium" />
-              <Label htmlFor="qf-premium" className="text-sm font-semibold cursor-pointer">Premium only</Label>
+              <Switch
+                checked={form.isPremium}
+                onCheckedChange={(v) => setField("isPremium", v)}
+                id="qf-premium"
+              />
+              <Label
+                htmlFor="qf-premium"
+                className="text-sm font-semibold cursor-pointer"
+              >
+                Premium only
+              </Label>
             </div>
           </div>
         </form>
 
         <SheetFooter className="border-t border-border/50 pt-4 gap-3">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending} className="font-bold uppercase tracking-wider text-xs">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isPending}
+            className="font-bold uppercase tracking-wider text-xs"
+          >
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isPending} className="font-bold uppercase tracking-wider text-xs">
+          <Button
+            onClick={handleSubmit}
+            disabled={isPending}
+            className="font-bold uppercase tracking-wider text-xs"
+          >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {question ? "Save Changes" : "Create Question"}
           </Button>

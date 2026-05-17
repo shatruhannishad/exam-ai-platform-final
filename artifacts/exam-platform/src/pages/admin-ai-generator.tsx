@@ -81,7 +81,7 @@ function toPreview(q: RawQuestion, category: string, form: FormState): PreviewQu
 }
 
 function validateQuestion(q: PreviewQuestion): string | null {
-  if (!q.text.trim()) return "Question text is empty";
+    if (!(q?.text ?? "").trim()) return "Question text is empty";
   if (q.options.some(o => !o.trim())) return "All 4 options must be non-empty";
   if (q.correctAnswer < 0 || q.correctAnswer > 3) return "Correct answer index must be 0–3";
   return null;
@@ -90,7 +90,7 @@ function validateQuestion(q: PreviewQuestion): string | null {
 function toCSVRow(q: PreviewQuestion, category: string): string {
   const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
   return [
-    esc(q.text), esc(q.options[0]), esc(q.options[1]), esc(q.options[2]), esc(q.options[3]),
+    esc(q?.text ?? ""), esc(q.options[0]), esc(q.options[1]), esc(q.options[2]), esc(q.options[3]),
     q.correctAnswer, esc(q.explanation), esc(category), esc(q.subject),
     esc(q.topic), esc(q.difficulty), esc(q.language), esc(q.tags.join(",")),
   ].join(",");
@@ -200,7 +200,7 @@ function QuestionCard({
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Question</Label>
             <Textarea
-              value={q.text}
+              value={q?.text ?? ""}
               onChange={e => onChange({ ...q, text: e.target.value })}
               rows={3}
               className={`resize-none text-sm bg-muted/20 ${langClass}`}
@@ -383,7 +383,7 @@ export default function AdminAIGenerator() {
     setSaving(true);
 
     const payload = toSave.map(q => ({
-      text: q.text.trim(),
+      text: (q?.text ?? "").trim(),
       options: q.options,
       correctAnswer: q.correctAnswer,
       category: form.category.trim(),
@@ -422,7 +422,7 @@ export default function AdminAIGenerator() {
   // ── Exports ───────────────────────────────────────────────────────────────
   const exportJSON = () => {
     const data = questions.filter(q => !q.removed).map(q => ({
-      text: q.text, options: q.options, correctAnswer: q.correctAnswer,
+      text: q?.text ?? "", options: q.options, correctAnswer: q.correctAnswer,
       category: form.category, subject: q.subject, topic: q.topic,
       difficulty: q.difficulty, language: q.language, tags: q.tags, explanation: q.explanation,
     }));

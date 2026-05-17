@@ -206,7 +206,7 @@ export default function Practice() {
                     </Badge>
                   )}
                 </div>
-                <CardTitle className="text-lg md:text-xl font-semibold leading-relaxed">{currentQ.text}</CardTitle>
+                <CardTitle className="text-lg md:text-xl font-semibold leading-relaxed">{currentQ?.text ?? ""}</CardTitle>
               </CardHeader>
               <CardContent className="py-6">
                 <RadioGroup

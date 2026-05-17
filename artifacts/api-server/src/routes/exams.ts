@@ -585,6 +585,26 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
   let duplicates = 0;
   const errors: string[] = [];
 
+  type RowValues = {
+    text: string;
+    category: string;
+    options: string[];
+    correctAnswer: number;
+    subject: string;
+    difficulty: string;
+    tags: string[];
+    explanation: string | null;
+    topic: string | null;
+    language: string | undefined;
+    marks: number | undefined;
+    negativeMarks: number | undefined;
+    isPremium: boolean | undefined;
+    publishStatus: string | undefined;
+  };
+
+  const toInsert: Array<{ id: string } & RowValues> = [];
+  const toUpdate: Array<{ rowIdx: number; qText: string; vals: RowValues }> = [];
+
   for (const { index: i, result: itemParsed } of parsedItems) {
     if (!itemParsed.success) {
       failed++;
@@ -596,7 +616,6 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
     }
     const q = itemParsed.data;
 
-    // Reject within-batch duplicates (non-first occurrences of a text)
     if (seenInBatch.get(q.text) !== i) {
       failed++;
       duplicates++;
@@ -613,42 +632,57 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
       continue;
     }
 
-    try {
-      const itemSubject: string = q.subject ?? "General";
-      const itemDifficulty: string = q.difficulty ?? "medium";
-      const values = {
-        text: q.text,
-        category: q.category,
-        options: q.options,
-        correctAnswer: q.correctAnswer,
-        subject: itemSubject,
-        difficulty: itemDifficulty,
-        tags: q.tags ?? [],
-        explanation: q.explanation ?? null,
-        topic: q.topic ?? null,
-        language: q.language,
-        marks: q.marks,
-        negativeMarks: q.negativeMarks,
-        isPremium: q.isPremium,
-        publishStatus: q.publishStatus,
-      };
+    const vals: RowValues = {
+      text: q.text,
+      category: q.category,
+      options: q.options,
+      correctAnswer: q.correctAnswer,
+      subject: q.subject ?? "General",
+      difficulty: q.difficulty ?? "medium",
+      tags: q.tags ?? [],
+      explanation: q.explanation ?? null,
+      topic: q.topic ?? null,
+      language: q.language,
+      marks: q.marks,
+      negativeMarks: q.negativeMarks,
+      isPremium: q.isPremium,
+      publishStatus: q.publishStatus,
+    };
 
-      if (isExisting) {
-        // upsertMode=true: update the existing row matched by text
-        await db
-          .update(questionsTable)
-          .set(values)
-          .where(eq(questionsTable.text, q.text));
-        upserted++;
-      } else {
-        await db.insert(questionsTable).values({ id: randomUUID(), ...values });
-        inserted++;
-      }
-    } catch (e) {
-      failed++;
-      errors.push(`Question ${i + 1}: ${e instanceof Error ? e.message : String(e)}`);
+    if (isExisting) {
+      toUpdate.push({ rowIdx: i, qText: q.text, vals });
+    } else {
+      toInsert.push({ id: randomUUID(), ...vals });
     }
   }
+
+  // Batch insert all new questions in a single DB round-trip
+  if (toInsert.length > 0) {
+    const CHUNK = 500;
+    for (let c = 0; c < toInsert.length; c += CHUNK) {
+      const chunk = toInsert.slice(c, c + CHUNK);
+      try {
+        await db.insert(questionsTable).values(chunk);
+        inserted += chunk.length;
+      } catch (e) {
+        failed += chunk.length;
+        errors.push(`Batch insert (rows ${c + 1}–${c + chunk.length}): ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+
+  // Run upsert updates in parallel
+  await Promise.all(
+    toUpdate.map(async ({ rowIdx, qText, vals }) => {
+      try {
+        await db.update(questionsTable).set(vals).where(eq(questionsTable.text, qText));
+        upserted++;
+      } catch (e) {
+        failed++;
+        errors.push(`Question ${rowIdx + 1}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    })
+  );
 
   res.json(BulkImportQuestionsResponse.parse({ inserted, upserted, failed, total: normalized.length, duplicates, errors }));
 });
