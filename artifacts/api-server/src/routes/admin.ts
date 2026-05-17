@@ -112,7 +112,7 @@ router.get("/admin/cloudinary-signature", (req, res): void => {
     .update(sortedString + CLOUDINARY_API_SECRET)
     .digest("hex");
 
-  req.log.info({ signature, timestamp, public_id, folder }, "cloudinary-signature generated");
+  req.log.debug({ timestamp, public_id, folder }, "cloudinary-signature generated");
 
   res.json({
     signature,
