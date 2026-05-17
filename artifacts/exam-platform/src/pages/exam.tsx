@@ -86,6 +86,7 @@ export default function Exam() {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const s = JSON.parse(raw) as {
+              mockTestId?: string;
               answers?: (number | null)[];
               markedForReview?: boolean[];
               visited?: boolean[];
@@ -94,7 +95,10 @@ export default function Exam() {
               timeSpentPerQuestion?: Record<string, number>;
               currentIndex?: number;
             };
-            if (
+            // Reject state saved for a different test
+            if (s.mockTestId && s.mockTestId !== test.id) {
+              try { localStorage.removeItem(STORAGE_KEY); } catch {}
+            } else if (
               Array.isArray(s.answers) &&
               s.answers.length === test.totalQuestions &&
               typeof s.timeLeft === 'number' &&
@@ -106,7 +110,9 @@ export default function Exam() {
               setTimeLeft(s.timeLeft);
               setTimeTaken(s.timeTaken || 0);
               timeSpentRef.current = { ...freshTimeSpent, ...(s.timeSpentPerQuestion || {}) };
-              const savedIdx = Math.min(s.currentIndex || 0, test.totalQuestions - 1);
+              // Clamp against actual questions array length to prevent out-of-bounds
+              const maxIdx = test.questions.length - 1;
+              const savedIdx = Math.max(0, Math.min(s.currentIndex ?? 0, maxIdx));
               setCurrentQuestionIndex(savedIdx);
               if (test.questions[savedIdx]) {
                 setActiveSection(test.questions[savedIdx].subject);
@@ -145,6 +151,7 @@ export default function Exam() {
     autoSaveTimerRef.current = setTimeout(() => {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          mockTestId: testRef.current?.id,
           answers,
           markedForReview,
           visited,
@@ -377,9 +384,26 @@ export default function Exam() {
     ? test.questions.reduce<number[]>((acc, q, i) => { if (q.subject === effectiveSection) acc.push(i); return acc; }, [])
     : test.questions.map((_, i) => i);
 
-  const currentQuestion = test.questions[currentQuestionIndex];
-  const isAnswered = answers[currentQuestionIndex] !== null;
-  const isMarked = markedForReview[currentQuestionIndex];
+  // Safety clamp — defends against any stale index surviving into render
+  const safeQuestionIndex = Math.min(
+    Math.max(0, currentQuestionIndex),
+    test.questions.length - 1
+  );
+  const currentQuestion = test.questions[safeQuestionIndex];
+
+  // If the question is still undefined after clamping, the questions array is empty.
+  // Show the loading skeleton rather than crashing.
+  if (!currentQuestion) {
+    return (
+      <div className="container max-w-screen-2xl py-4 md:py-8 flex flex-col md:flex-row gap-4 md:gap-6 h-[calc(100dvh-4rem)]">
+        <Skeleton className="flex-1 rounded-xl" />
+        <Skeleton className="hidden md:block w-80 rounded-xl shrink-0" />
+      </div>
+    );
+  }
+
+  const isAnswered = answers[safeQuestionIndex] !== null;
+  const isMarked = markedForReview[safeQuestionIndex];
   const answeredCount = answers.filter(a => a !== null).length;
   const markedCount = markedForReview.filter(Boolean).length;
   const isTimeCritical = timeLeft < 60;
