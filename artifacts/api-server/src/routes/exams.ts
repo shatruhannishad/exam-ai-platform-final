@@ -664,9 +664,17 @@ router.post("/exams/questions/bulk", requireAdmin, async (req, res): Promise<voi
       try {
         await db.insert(questionsTable).values(chunk);
         inserted += chunk.length;
-      } catch (e) {
-        failed += chunk.length;
-        errors.push(`Batch insert (rows ${c + 1}–${c + chunk.length}): ${e instanceof Error ? e.message : String(e)}`);
+      } catch {
+        // Batch failed — fall back to row-by-row so we get accurate per-row errors
+        for (const row of chunk) {
+          try {
+            await db.insert(questionsTable).values(row);
+            inserted++;
+          } catch (rowErr) {
+            failed++;
+            errors.push(`Question "${row.text.slice(0, 60)}": ${rowErr instanceof Error ? rowErr.message : String(rowErr)}`);
+          }
+        }
       }
     }
   }
