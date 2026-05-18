@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight, Trophy, BookOpen, Target, CheckCircle2, Shield, Activity,
   Crown, Users, Lock, Star, ChevronLeft, ChevronRight, Smartphone, ExternalLink,
-  TrendingUp, Clock, Zap, Award, ArrowUp, ArrowDown, Minus, BarChart3,
+  TrendingUp, Zap, Award, ArrowUp, ArrowDown, Minus, BarChart3,
   FileQuestion, Hash, Timer, Flame,
 } from "lucide-react";
 import { CategoryIcon } from "@/lib/icon-map";
@@ -18,13 +18,13 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 
 const containerVariants = {
-  hidden: { opacity: 0 },
+  hidden: { opacity: 1 },
   visible: { opacity: 1, transition: { staggerChildren: 0.07 } }
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
+  hidden: { opacity: 1, y: 16 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.45 } }
 };
 
 function useCountUp(target: number, duration = 1800, start = false) {
@@ -315,7 +315,7 @@ function TrendingMockTests() {
     <section className="py-20 border-b border-border/40">
       <div className="container max-w-screen-2xl">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 1, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.5 }}
@@ -427,7 +427,7 @@ function RecentPYQs() {
     <section className="py-20 bg-muted/20 border-y border-border/40">
       <div className="container max-w-screen-2xl">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 1, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.5 }}
@@ -653,7 +653,7 @@ export default function Home() {
       <section className="py-24 bg-muted/20 border-y border-border/40">
         <div className="container max-w-screen-xl">
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 1, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 0.5 }}
@@ -663,7 +663,7 @@ export default function Home() {
             <p className="text-muted-foreground text-lg">Real results from real students who executed their dream.</p>
           </motion.div>
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 1, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.5, delay: 0.1 }}
@@ -678,7 +678,7 @@ export default function Home() {
         <div className="container max-w-screen-xl">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <motion.div
-              initial={{ opacity: 0, x: -24 }}
+              initial={{ opacity: 1, x: -24 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.5 }}
@@ -711,7 +711,7 @@ export default function Home() {
               </Link>
             </motion.div>
             <motion.div
-              initial={{ opacity: 0, x: 24 }}
+              initial={{ opacity: 1, x: 24 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.5 }}
@@ -831,7 +831,7 @@ export default function Home() {
       <section className="py-24">
         <div className="container max-w-4xl">
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 1, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 0.5 }}
@@ -846,7 +846,7 @@ export default function Home() {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 1, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.5, delay: 0.1 }}
@@ -871,7 +871,7 @@ export default function Home() {
                     return (
                       <motion.div
                         key={entry.userId}
-                        initial={{ opacity: 0, x: -12 }}
+                        initial={{ opacity: 1, x: -12 }}
                         whileInView={{ opacity: 1, x: 0 }}
                         viewport={{ once: true }}
                         transition={{ duration: 0.35, delay: idx * 0.06 }}
@@ -964,7 +964,7 @@ export default function Home() {
         <section className="py-10 bg-muted/20 border-y border-border/30">
           <div className="container max-w-screen-2xl">
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 1, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5 }}
@@ -976,7 +976,7 @@ export default function Home() {
                 { icon: <BookOpen className="h-4 w-4 text-emerald-400" />, value: stats.totalQuestions.toLocaleString(), label: "Question Bank" },
                 { icon: <Award className="h-4 w-4 text-amber-400" />, value: stats.totalPremiumUsers.toLocaleString(), label: "Premium Users" },
               ].map((item, i) => (
-                <motion.div key={i} initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: i * 0.08 }}>
+                <motion.div key={i} initial={{ opacity: 1, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: i * 0.08 }}>
                   <div className="flex items-center justify-center gap-2 mb-1">
                     {item.icon}
                     <span className="text-xl font-bold tracking-tight">{item.value}</span>
@@ -1063,7 +1063,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,hsl(260_85%_50%/0.08),transparent)] pointer-events-none" />
         <div className="container max-w-3xl text-center relative">
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 1, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
