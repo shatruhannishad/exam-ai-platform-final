@@ -17,6 +17,31 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 
+const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://examai.in";
+
+const HOME_SCHEMAS: Record<string, unknown>[] = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "ExamAI",
+    "url": SITE_URL,
+    "description": "India's AI-powered competitive exam preparation platform for SSC, UPSC, Banking, Railway and more",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": { "@type": "EntryPoint", "urlTemplate": `${SITE_URL}/exams?q={search_term_string}` },
+      "query-input": "required name=search_term_string",
+    },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "EducationalOrganization",
+    "name": "ExamAI",
+    "url": SITE_URL,
+    "logo": { "@type": "ImageObject", "url": `${SITE_URL}/pwa-icon.svg` },
+    "description": "India's leading AI-powered competitive exam preparation platform",
+  },
+];
+
 const containerVariants = {
   hidden: { opacity: 1 },
   visible: { opacity: 1, transition: { staggerChildren: 0.07 } }
@@ -542,8 +567,11 @@ export default function Home() {
     <div className="flex flex-col w-full">
       <PageMeta
         title="Prepare for SSC, UPSC, Banking & More"
-        description="ExamAI — India's AI-powered competitive exam preparation platform. Practice with mock tests, smart analytics, and curated study material."
+        description="ExamAI — India's AI-powered competitive exam preparation platform. Practice with mock tests, smart analytics, and curated study material for SSC, UPSC, Banking, Railway, CTET and more."
         ogTitle="ExamAI — AI-Powered Exam Preparation for India"
+        keywords="exam preparation India, SSC mock test, UPSC preparation, banking exam, railway exam, CTET, competitive exam online, free mock test"
+        canonical="/"
+        schema={HOME_SCHEMAS}
       />
 
       {/* ── Banner Carousel ── */}

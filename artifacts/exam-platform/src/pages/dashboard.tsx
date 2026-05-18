@@ -65,6 +65,7 @@ export default function Dashboard() {
       <PageMeta
         title="Dashboard"
         description="Your personalized ExamAI command center — view XP, rank, streak, accuracy, recent results, and AI-powered study recommendations."
+        noindex={true}
       />
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>

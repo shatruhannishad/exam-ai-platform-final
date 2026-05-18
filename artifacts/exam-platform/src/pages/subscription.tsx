@@ -252,6 +252,7 @@ export default function SubscriptionPage() {
       <PageMeta
         title="Manage Subscription"
         description="Manage your ExamAI premium subscription, view plan details, and upgrade or renew your access to unlock all features."
+        noindex={true}
       />
       <div className="space-y-2">
         <h1 className="text-3xl font-extrabold tracking-tight">Manage Subscription</h1>

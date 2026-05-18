@@ -3,31 +3,78 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>ExamAI - Exam Preparation Platform</title>
-    <meta name="description" content="AI-powered Indian competitive exam preparation — SSC, UPSC, Banking, Railway, CG Teacher and more. Mock tests, notes, leaderboard." />
-    <meta name="robots" content="index, follow" />
+    <title>ExamAI — AI-Powered Exam Preparation Platform</title>
+    <meta name="description" content="ExamAI — India's AI-powered competitive exam preparation platform for SSC, UPSC, Banking, Railway, CTET, Police, Defence and more. Practice with mock tests, notes, and smart analytics." />
+    <meta name="keywords" content="exam preparation India, SSC mock test, UPSC preparation, banking exam, railway exam, competitive exam online, free mock test, CTET preparation" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="author" content="ExamAI" />
+    <meta name="theme-color" content="#7c3aed" />
 
     <!-- PWA -->
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#7c3aed" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="ExamAI" />
     <link rel="apple-touch-icon" href="/pwa-icon.svg" />
     <meta name="mobile-web-app-capable" content="yes" />
 
-    <!-- Open Graph -->
-    <meta property="og:title" content="ExamAI - Exam Preparation Platform" />
-    <meta property="og:description" content="AI-powered Indian competitive exam preparation — SSC, UPSC, Banking, Railway and more." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="ExamAI - Exam Preparation Platform" />
-    <meta name="twitter:description" content="AI-powered Indian competitive exam preparation — SSC, UPSC, Banking, Railway and more." />
+    <!-- Canonical -->
+    <link rel="canonical" href="https://examai.in/" />
 
+    <!-- Open Graph (static fallback for non-JS crawlers) -->
+    <meta property="og:title" content="ExamAI — AI-Powered Exam Preparation for India" />
+    <meta property="og:description" content="India's AI-powered competitive exam preparation platform for SSC, UPSC, Banking, Railway, CTET and more. Mock tests, notes, and smart analytics." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://examai.in/" />
+    <meta property="og:image" content="https://examai.in/opengraph.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ExamAI — AI-Powered Exam Preparation Platform" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:site_name" content="ExamAI" />
+    <meta property="og:locale" content="en_IN" />
+
+    <!-- Twitter Card (static fallback) -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ExamAI — AI-Powered Exam Preparation for India" />
+    <meta name="twitter:description" content="India's AI-powered competitive exam preparation platform for SSC, UPSC, Banking, Railway, CTET and more." />
+    <meta name="twitter:image" content="https://examai.in/opengraph.jpg" />
+    <meta name="twitter:image:alt" content="ExamAI — AI-Powered Exam Preparation Platform" />
+    <meta name="twitter:site" content="@ExamAI_in" />
+
+    <!-- Icons -->
     <link rel="icon" type="image/svg+xml" href="/pwa-icon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Static JSON-LD (non-JS crawler fallback) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "EducationalOrganization",
+      "name": "ExamAI",
+      "url": "https://examai.in",
+      "logo": { "@type": "ImageObject", "url": "https://examai.in/pwa-icon.svg" },
+      "description": "India's leading AI-powered competitive exam preparation platform for SSC, UPSC, Banking, Railway and more",
+      "sameAs": []
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "ExamAI",
+      "url": "https://examai.in",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": { "@type": "EntryPoint", "urlTemplate": "https://examai.in/exams?q={search_term_string}" },
+        "query-input": "required name=search_term_string"
+      }
+    }
+    </script>
   </head>
   <body>
     <div id="root"></div>

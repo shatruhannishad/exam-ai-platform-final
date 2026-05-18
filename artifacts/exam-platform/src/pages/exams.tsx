@@ -64,11 +64,23 @@ export default function Exams() {
   const hasSearchResults =
     filteredCategories.length > 0 || (matchedTests?.length ?? 0) > 0;
 
+  const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://examai.in";
+
   return (
     <div className="container max-w-screen-2xl py-12 space-y-12">
       <PageMeta
         title="Exam Directory"
         description="Browse all Indian competitive exam categories — SSC, UPSC, Banking, Railway, CTET, Police, Defence and more. Find mock tests and study material for every exam."
+        keywords="exam categories India, SSC exam, UPSC exam, banking exam preparation, railway exam, CTET, competitive exam list, government exam"
+        canonical="/exams"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          "name": "Exam Directory — All Indian Competitive Exams",
+          "description": "Browse all Indian competitive exam categories — SSC, UPSC, Banking, Railway, CTET, Police, Defence and more.",
+          "url": `${SITE_URL}/exams`,
+          "isPartOf": { "@type": "WebSite", "name": "ExamAI", "url": SITE_URL },
+        }}
       />
       {/* Header */}
       <div className="space-y-4 max-w-3xl">

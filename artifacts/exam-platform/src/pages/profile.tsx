@@ -47,6 +47,7 @@ export default function Profile() {
       <PageMeta
         title="My Profile"
         description="Manage your ExamAI profile, track your exam preparation journey, and update your account settings."
+        noindex={true}
       />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         

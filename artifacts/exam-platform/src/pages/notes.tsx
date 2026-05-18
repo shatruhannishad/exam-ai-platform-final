@@ -325,11 +325,23 @@ export default function Notes() {
     );
   }
 
+  const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://examai.in";
+
   return (
     <div className="container max-w-screen-2xl py-12 space-y-8">
       <PageMeta
-        title="Study Material & Notes"
-        description="Download high-yield notes, PDFs, and study guides for SSC, UPSC, Banking, Railway and more. Optimized for quick revision."
+        title="Study Material & Notes — SSC, UPSC, Banking"
+        description="Download high-yield notes, PDFs, and study guides for SSC, UPSC, Banking, Railway and more. Curated study material optimized for quick revision and exam success."
+        keywords="study notes SSC, UPSC study material, banking exam notes, PDF notes competitive exam, free study material India, exam preparation notes"
+        canonical="/notes"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          "name": "Study Material & Notes for Indian Competitive Exams",
+          "description": "High-yield notes, PDFs, and study guides for SSC, UPSC, Banking, Railway and more.",
+          "url": `${SITE_URL}/notes`,
+          "isPartOf": { "@type": "WebSite", "name": "ExamAI", "url": SITE_URL },
+        }}
       />
       <div className="flex flex-col md:flex-row gap-6 items-start md:items-end justify-between">
         <div className="space-y-2 max-w-2xl">

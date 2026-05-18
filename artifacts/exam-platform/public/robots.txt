@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+
+# Private / authenticated pages
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /profile
@@ -8,4 +10,7 @@ Disallow: /results/
 Disallow: /practice/
 Disallow: /subscription
 
-Sitemap: /sitemap.xml
+# Crawl delay for polite bots
+Crawl-delay: 1
+
+Sitemap: https://examai.in/sitemap.xml

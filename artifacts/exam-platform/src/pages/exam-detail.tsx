@@ -516,12 +516,46 @@ export default function ExamDetail() {
     );
   }
 
+  const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://examai.in";
+  const examSchemas: Record<string, unknown>[] = category
+    ? [
+        {
+          "@context": "https://schema.org",
+          "@type": "Course",
+          "name": `${category.name} — Exam Preparation`,
+          "description": category.description ?? `Prepare for ${category.name} with mock tests, notes, and practice questions.`,
+          "url": `${SITE_URL}/exams/${category.slug}`,
+          "provider": { "@type": "Organization", "name": "ExamAI", "url": SITE_URL },
+          "educationalLevel": "competitive-exam",
+          "inLanguage": "en-IN",
+          "hasCourseInstance": { "@type": "CourseInstance", "courseMode": "online" },
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL },
+            { "@type": "ListItem", "position": 2, "name": "Exams", "item": `${SITE_URL}/exams` },
+            ...(parentCategory
+              ? [
+                  { "@type": "ListItem", "position": 3, "name": parentCategory.name, "item": `${SITE_URL}/exams/${parentCategory.slug}` },
+                  { "@type": "ListItem", "position": 4, "name": category.name, "item": `${SITE_URL}/exams/${category.slug}` },
+                ]
+              : [{ "@type": "ListItem", "position": 3, "name": category.name, "item": `${SITE_URL}/exams/${category.slug}` }]),
+          ],
+        },
+      ]
+    : [];
+
   return (
     <div className="container max-w-screen-2xl py-12 space-y-12">
       <PageMeta
         title={category ? `${category.name} — Mock Tests & Study Material` : "Exam Details"}
         description={category?.description ?? `Get mock tests, notes, and practice questions for ${category?.name ?? "this exam"} on ExamAI.`}
         ogTitle={category ? `${category.name} | ExamAI` : undefined}
+        keywords={category ? `${category.name} mock test, ${category.name} preparation, ${category.name} study material, ${category.name} online test` : undefined}
+        canonical={category ? `/exams/${category.slug}` : undefined}
+        schema={examSchemas.length > 0 ? examSchemas : undefined}
       />
       {/* ── Breadcrumb ── */}
       <nav className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-muted-foreground flex-wrap">

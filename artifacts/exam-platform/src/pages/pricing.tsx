@@ -24,11 +24,33 @@ const itemVariants = {
 export default function Pricing() {
   const { data: plans, isLoading } = useGetPremiumPlans();
 
+  const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://examai.in";
+  const pricingSchema: Record<string, unknown> | undefined = plans && plans.length > 0
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "ExamAI Premium",
+        "description": "Unlimited mock tests, premium notes, and AI-powered analytics for competitive exam preparation",
+        "brand": { "@type": "Brand", "name": "ExamAI" },
+        "offers": plans.map(plan => ({
+          "@type": "Offer",
+          "name": plan.name,
+          "price": String(plan.price),
+          "priceCurrency": "INR",
+          "availability": "https://schema.org/InStock",
+          "url": `${SITE_URL}/pricing`,
+        })),
+      }
+    : undefined;
+
   return (
     <div className="container max-w-screen-xl py-16 space-y-20">
       <PageMeta
         title="Pricing & Premium Plans"
-        description="Unlock unlimited mock tests, premium notes, and AI-powered analytics with ExamAI Premium. Affordable plans for serious exam aspirants."
+        description="Unlock unlimited mock tests, premium notes, and AI-powered analytics with ExamAI Premium. Affordable plans for serious exam aspirants — SSC, UPSC, Banking, Railway and more."
+        keywords="ExamAI premium, exam preparation subscription, mock test subscription, competitive exam premium plan, UPSC preparation plan"
+        canonical="/pricing"
+        schema={pricingSchema}
       />
       <div className="text-center max-w-3xl mx-auto space-y-6">
         <Badge variant="outline" className="px-3 py-1 text-sm border-primary/20 bg-primary/10 text-primary uppercase tracking-widest font-semibold">

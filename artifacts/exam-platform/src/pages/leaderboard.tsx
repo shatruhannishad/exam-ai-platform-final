@@ -215,11 +215,23 @@ export default function Leaderboard() {
     prevXpRef.current = myEntry.xp;
   }, [myEntry?.xp]);
 
+  const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://examai.in";
+
   return (
     <div className="container max-w-screen-xl py-12 space-y-8">
       <PageMeta
-        title="Leaderboard — Hall of Fame"
-        description="See top-ranked students on ExamAI. Compete by XP, accuracy, and streaks across all Indian competitive exam categories."
+        title="Leaderboard — Top Exam Aspirants"
+        description="See top-ranked students on ExamAI. Compete by XP, accuracy, and streaks across all Indian competitive exam categories — SSC, UPSC, Banking, Railway and more."
+        keywords="exam leaderboard, top students ExamAI, competitive exam ranking, SSC UPSC ranking, exam preparation leaderboard"
+        canonical="/leaderboard"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Leaderboard — Top Exam Aspirants on ExamAI",
+          "description": "See top-ranked students on ExamAI by XP, accuracy, and streaks across all Indian competitive exam categories.",
+          "url": `${SITE_URL}/leaderboard`,
+          "isPartOf": { "@type": "WebSite", "name": "ExamAI", "url": SITE_URL },
+        }}
       />
       <div className="text-center max-w-2xl mx-auto space-y-4">
         <h1 className="text-4xl font-extrabold tracking-tight flex items-center justify-center gap-3">

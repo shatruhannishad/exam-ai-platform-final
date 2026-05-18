@@ -123,11 +123,23 @@ export default function MockTests() {
   const filteredTests = tests?.filter(t => t.title.toLowerCase().includes(search.toLowerCase())) || [];
   const hasFilters = search.trim().length > 0 || category !== "all";
 
+  const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://examai.in";
+
   return (
     <div className="container max-w-screen-2xl py-12 space-y-8">
       <PageMeta
-        title="Mock Tests"
-        description="Practice with full-length mock tests aligned to the latest exam patterns. Timed MCQ interface, negative marking, and instant detailed results."
+        title="Mock Tests — SSC, UPSC, Banking & More"
+        description="Practice with full-length mock tests aligned to the latest exam patterns for SSC, UPSC, Banking, Railway and more. Timed MCQ interface, negative marking, and instant detailed results."
+        keywords="mock test online, SSC mock test, UPSC mock test, banking mock test, railway mock test, free mock test India, online practice test"
+        canonical="/mock-tests"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          "name": "Mock Tests for Indian Competitive Exams",
+          "description": "Full-length mock tests aligned to latest exam patterns for SSC, UPSC, Banking, Railway and more.",
+          "url": `${SITE_URL}/mock-tests`,
+          "isPartOf": { "@type": "WebSite", "name": "ExamAI", "url": SITE_URL },
+        }}
       />
       <div className="flex flex-col md:flex-row gap-6 items-start md:items-end justify-between">
         <div className="space-y-2 max-w-2xl">

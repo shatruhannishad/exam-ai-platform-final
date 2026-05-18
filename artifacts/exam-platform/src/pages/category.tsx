@@ -58,12 +58,27 @@ export default function CategoryPage() {
 
   const hasSubcategories = (subcategories?.length ?? 0) > 0;
 
+  const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://examai.in";
+  const categorySchema: Record<string, unknown> | undefined = category
+    ? {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": `${category.name} Exam Preparation`,
+        "description": category.description ?? `Prepare for ${category.name} with mock tests, notes, and practice questions.`,
+        "url": `${SITE_URL}/category/${category.slug}`,
+        "isPartOf": { "@type": "WebSite", "name": "ExamAI", "url": SITE_URL },
+      }
+    : undefined;
+
   return (
     <div className="container max-w-screen-2xl py-12 space-y-16">
       <PageMeta
         title={category ? `${category.name} Exam Preparation` : "Exam Category"}
         description={category?.description ?? `Prepare for ${category?.name ?? "this"} exam with mock tests, notes, and practice questions on ExamAI.`}
         ogTitle={category ? `${category.name} — ExamAI` : undefined}
+        keywords={category ? `${category.name} preparation, ${category.name} mock test, ${category.name} notes, ${category.name} exam tips` : undefined}
+        canonical={category ? `/category/${category.slug}` : undefined}
+        schema={categorySchema}
       />
       {/* Hero */}
       <div className="space-y-6">
