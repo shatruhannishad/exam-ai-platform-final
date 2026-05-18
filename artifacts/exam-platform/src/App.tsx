@@ -19,6 +19,7 @@ const Leaderboard = lazy(() => import("@/pages/leaderboard"));
 const Pricing = lazy(() => import("@/pages/pricing"));
 const Login = lazy(() => import("@/pages/login"));
 const Register = lazy(() => import("@/pages/register"));
+const ForgotPassword = lazy(() => import("@/pages/forgot-password"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
 const Profile = lazy(() => import("@/pages/profile"));
 const Exam = lazy(() => import("@/pages/exam"));
@@ -59,8 +60,11 @@ function Router() {
         <Route path="/subscription">
           <ProtectedRoute><SubscriptionPage /></ProtectedRoute>
         </Route>
+
+        {/* Auth pages — redirect away if already signed in */}
         <Route path="/login" component={Login} />
         <Route path="/register" component={Register} />
+        <Route path="/forgot-password" component={ForgotPassword} />
 
         {/* Protected Routes */}
         <Route path="/dashboard">
@@ -85,100 +89,72 @@ function Router() {
         {/* Admin Routes */}
         <Route path="/admin">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminOverview />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminOverview /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/categories">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminCategories />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminCategories /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/questions">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminQuestions />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminQuestions /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/mock-tests">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminMockTests />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminMockTests /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/notes">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminNotes />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminNotes /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/pricing">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminPricing />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminPricing /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/bulk-import">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminBulkImport />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminBulkImport /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/purchases">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminPurchasesPage />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminPurchasesPage /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/revenue">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminRevenuePage />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminRevenuePage /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/coupons">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminCoupons />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminCoupons /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/users">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminUsers />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminUsers /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/banners">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminBanners />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminBanners /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/ai-generator">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminAIGenerator />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminAIGenerator /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/tickets">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary>
-              <AdminTickets />
-            </AdminErrorBoundary>
+            <AdminErrorBoundary><AdminTickets /></AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
 

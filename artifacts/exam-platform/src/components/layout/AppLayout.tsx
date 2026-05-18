@@ -3,6 +3,7 @@ import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
 import { BottomTabBar } from "./BottomTabBar";
 import { useAuth } from "@/lib/auth-context";
+import { EmailVerificationBanner } from "@/components/auth/EmailVerificationBanner";
 import { AlertTriangle, X, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "wouter";
@@ -118,6 +119,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     <div className="relative flex min-h-screen flex-col bg-background">
       <Navbar />
       <AnnouncementBanners />
+      <EmailVerificationBanner />
       <ExpiryBanner />
       <main className={`flex-1 ${isExamPage ? "" : "pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-0"}`}>
         <AnimatePresence mode="wait">

@@ -7,6 +7,8 @@ import {
   signOut as firebaseSignOut,
   onAuthStateChanged,
   updateProfile,
+  sendPasswordResetEmail,
+  sendEmailVerification as firebaseSendEmailVerification,
 } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 import { setAuthTokenGetter } from '@workspace/api-client-react';
@@ -30,15 +32,21 @@ interface AuthContextType {
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  sendVerificationEmail: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 async function syncUserWithBackend(firebaseUser: FirebaseUser): Promise<AppUser> {
   try {
+    const token = await firebaseUser.getIdToken();
     const res = await fetch('/api/users/sync', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
       body: JSON.stringify({
         uid: firebaseUser.uid,
         email: firebaseUser.email,
@@ -81,8 +89,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const syncAndSet = async (firebaseUser: FirebaseUser) => {
-    // Register the user's Firebase UID as the auth token so generated API
-    // hooks attach it as `Authorization: Bearer <firebase-id-token>` on every request.
     setAuthTokenGetter(() => firebaseUser.getIdToken());
     const appUser = await syncUserWithBackend(firebaseUser);
     setUser(appUser);
@@ -109,8 +115,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = async (email: string, pass: string, displayName?: string) => {
     const { user: fbUser } = await createUserWithEmailAndPassword(auth, email, pass);
-    if (displayName) {
-      await updateProfile(fbUser, { displayName });
+    if (displayName?.trim()) {
+      await updateProfile(fbUser, { displayName: displayName.trim() });
+    }
+    // Send email verification immediately after registration
+    try {
+      await firebaseSendEmailVerification(fbUser);
+    } catch {
+      // Non-critical — user can resend later
     }
     await syncAndSet(fbUser);
   };
@@ -128,12 +140,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = async () => {
     if (auth.currentUser) {
+      await auth.currentUser.reload();
       await syncAndSet(auth.currentUser);
     }
   };
 
+  const sendPasswordReset = async (email: string) => {
+    await sendPasswordResetEmail(auth, email);
+  };
+
+  const sendVerificationEmail = async () => {
+    if (auth.currentUser) {
+      await firebaseSendEmailVerification(auth.currentUser);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout, refreshUser }}>
+    <AuthContext.Provider value={{
+      user,
+      loading,
+      login,
+      register,
+      loginWithGoogle,
+      logout,
+      refreshUser,
+      sendPasswordReset,
+      sendVerificationEmail,
+    }}>
       {children}
     </AuthContext.Provider>
   );
