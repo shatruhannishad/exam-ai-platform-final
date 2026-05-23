@@ -9,15 +9,37 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import {
-  Megaphone, Plus, Pencil, Trash2, Upload, Loader2, Eye, EyeOff,
-  ArrowUp, ArrowDown, CheckCircle2, XCircle, Calendar, ExternalLink,
-  ChevronLeft, ChevronRight, Image,
+  Megaphone,
+  Plus,
+  Pencil,
+  Trash2,
+  Upload,
+  Loader2,
+  Eye,
+  EyeOff,
+  ArrowUp,
+  ArrowDown,
+  CheckCircle2,
+  XCircle,
+  Calendar,
+  ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+  Image,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth-context";
@@ -53,16 +75,40 @@ interface BannerFormState {
 }
 
 const COLOUR_OPTIONS = [
-  { value: "blue",    label: "Ocean Blue",    gradient: "from-blue-900 via-indigo-900 to-blue-800" },
-  { value: "violet",  label: "Deep Violet",   gradient: "from-violet-900 via-purple-900 to-violet-800" },
-  { value: "emerald", label: "Forest Green",  gradient: "from-emerald-900 via-teal-900 to-emerald-800" },
-  { value: "amber",   label: "Golden Amber",  gradient: "from-amber-900 via-orange-900 to-amber-800" },
-  { value: "rose",    label: "Rose Red",      gradient: "from-rose-900 via-pink-900 to-rose-800" },
-  { value: "slate",   label: "Dark Slate",    gradient: "from-slate-800 via-slate-900 to-slate-800" },
+  {
+    value: "blue",
+    label: "Ocean Blue",
+    gradient: "from-blue-900 via-indigo-900 to-blue-800",
+  },
+  {
+    value: "violet",
+    label: "Deep Violet",
+    gradient: "from-violet-900 via-purple-900 to-violet-800",
+  },
+  {
+    value: "emerald",
+    label: "Forest Green",
+    gradient: "from-emerald-900 via-teal-900 to-emerald-800",
+  },
+  {
+    value: "amber",
+    label: "Golden Amber",
+    gradient: "from-amber-900 via-orange-900 to-amber-800",
+  },
+  {
+    value: "rose",
+    label: "Rose Red",
+    gradient: "from-rose-900 via-pink-900 to-rose-800",
+  },
+  {
+    value: "slate",
+    label: "Dark Slate",
+    gradient: "from-slate-800 via-slate-900 to-slate-800",
+  },
 ];
 
 const COLOUR_GRADIENT: Record<string, string> = Object.fromEntries(
-  COLOUR_OPTIONS.map(c => [c.value, c.gradient]),
+  COLOUR_OPTIONS.map((c) => [c.value, c.gradient]),
 );
 
 function getGradient(colour: string): string {
@@ -70,9 +116,16 @@ function getGradient(colour: string): string {
 }
 
 const EMPTY_FORM: BannerFormState = {
-  title: "", message: "", imageUrl: "", colour: "blue",
-  ctaLabel: "", ctaUrl: "", startsAt: "", endsAt: "",
-  isActive: true, sortOrder: 0,
+  title: "",
+  message: "",
+  imageUrl: "",
+  colour: "blue",
+  ctaLabel: "",
+  ctaUrl: "",
+  startsAt: "",
+  endsAt: "",
+  isActive: true,
+  sortOrder: 0,
 };
 
 async function authFetch(
@@ -102,9 +155,14 @@ async function uploadToCloudinary(
     user,
   );
   if (!sigRes.ok) throw new Error("Could not get upload signature");
-  const { signature, timestamp, apiKey, cloudName, folder } = await sigRes.json() as {
-    signature: string; timestamp: number; apiKey: string; cloudName: string; folder: string;
-  };
+  const { signature, timestamp, apiKey, cloudName, folder } =
+    (await sigRes.json()) as {
+      signature: string;
+      timestamp: number;
+      apiKey: string;
+      cloudName: string;
+      folder: string;
+    };
   const fd = new FormData();
   fd.append("file", file);
   fd.append("api_key", apiKey);
@@ -112,11 +170,15 @@ async function uploadToCloudinary(
   fd.append("signature", signature);
   fd.append("public_id", public_id);
   fd.append("folder", folder);
-  const up = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-    method: "POST", body: fd,
-  });
+  const up = await fetch(
+    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+    {
+      method: "POST",
+      body: fd,
+    },
+  );
   if (!up.ok) throw new Error("Image upload failed");
-  const data = await up.json() as { secure_url: string };
+  const data = (await up.json()) as { secure_url: string };
   return data.secure_url;
 }
 
@@ -126,17 +188,33 @@ function BannerPreview({ form }: { form: BannerFormState }) {
     <div
       className={`relative w-full rounded-xl overflow-hidden border border-white/10 shadow-lg h-36 flex items-center
         ${!form.imageUrl ? `bg-gradient-to-br ${gradient}` : ""}`}
-      style={form.imageUrl
-        ? { backgroundImage: `url(${form.imageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
-        : {}}
+      style={
+        form.imageUrl
+          ? {
+              backgroundImage: `url(${form.imageUrl})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }
+          : {}
+      }
     >
-      {form.imageUrl && <div className={`absolute inset-0 bg-gradient-to-r ${gradient} opacity-65`} />}
+      {form.imageUrl && (
+        <div
+          className={`absolute inset-0 bg-gradient-to-r ${gradient} opacity-65`}
+        />
+      )}
       <div className="relative z-10 px-6 py-4 space-y-1 max-w-md">
-        <p className="text-[9px] uppercase tracking-widest font-bold text-white/40">Preview</p>
+        <p className="text-[9px] uppercase tracking-widest font-bold text-white/40">
+          Preview
+        </p>
         <h3 className="text-lg font-extrabold text-white leading-tight">
-          {form.title || <span className="italic text-white/30">Banner title</span>}
+          {form.title || (
+            <span className="italic text-white/30">Banner title</span>
+          )}
         </h3>
-        {form.message && <p className="text-xs text-white/65 leading-snug">{form.message}</p>}
+        {form.message && (
+          <p className="text-xs text-white/65 leading-snug">{form.message}</p>
+        )}
         {form.ctaLabel && (
           <span className="inline-block mt-1.5 px-3 py-1 rounded-lg bg-white/20 text-white text-xs font-bold border border-white/25">
             {form.ctaLabel}
@@ -148,7 +226,10 @@ function BannerPreview({ form }: { form: BannerFormState }) {
 }
 
 function ImageUploader({
-  value, onChange, uploading, onUpload,
+  value,
+  onChange,
+  uploading,
+  onUpload,
 }: {
   value: string;
   onChange: (url: string) => void;
@@ -166,43 +247,76 @@ function ImageUploader({
     <div className="space-y-2">
       <div
         className={`border-2 border-dashed rounded-xl transition-colors cursor-pointer
-          ${uploading
-            ? "border-primary/40 bg-primary/5 cursor-default"
-            : "border-border/60 hover:border-primary/50 hover:bg-muted/20"}`}
-        onDragOver={e => e.preventDefault()}
+          ${
+            uploading
+              ? "border-primary/40 bg-primary/5 cursor-default"
+              : "border-border/60 hover:border-primary/50 hover:bg-muted/20"
+          }`}
+        onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
         onClick={() => !uploading && inputRef.current?.click()}
       >
         <input
-          ref={inputRef} type="file" accept="image/*" className="hidden"
-          onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); }}
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) onUpload(f);
+          }}
         />
         {value ? (
           <div className="relative h-28 rounded-xl overflow-hidden">
-            <img src={value} alt="Banner" className="w-full h-full object-cover" />
+            <img
+              src={value}
+              alt="Banner"
+              className="w-full h-full object-cover"
+            />
             <div className="absolute inset-0 bg-black/50 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
-              <span className="text-white text-xs font-semibold">Click to replace</span>
+              <span className="text-white text-xs font-semibold">
+                Click to replace
+              </span>
             </div>
           </div>
         ) : (
           <div className="h-28 flex flex-col items-center justify-center gap-2">
-            {uploading
-              ? <><Loader2 className="h-5 w-5 text-primary animate-spin" /><span className="text-xs text-muted-foreground">Uploading...</span></>
-              : <><Upload className="h-5 w-5 text-muted-foreground" /><span className="text-xs text-muted-foreground">Drop image or click to browse</span><span className="text-[10px] text-muted-foreground/50">PNG, JPG, WEBP — max 10 MB</span></>
-            }
+            {uploading ? (
+              <>
+                <Loader2 className="h-5 w-5 text-primary animate-spin" />
+                <span className="text-xs text-muted-foreground">
+                  Uploading...
+                </span>
+              </>
+            ) : (
+              <>
+                <Upload className="h-5 w-5 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">
+                  Drop image or click to browse
+                </span>
+                <span className="text-[10px] text-muted-foreground/50">
+                  PNG, JPG, WEBP — max 10 MB
+                </span>
+              </>
+            )}
           </div>
         )}
       </div>
       <div className="flex gap-2">
         <Input
           value={value}
-          onChange={e => onChange(e.target.value)}
+          onChange={(e) => onChange(e.target.value)}
           placeholder="Or paste an image URL..."
           className="text-xs h-8 font-mono"
         />
         {value && (
-          <Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive shrink-0"
-            onClick={() => onChange("")}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive shrink-0"
+            onClick={() => onChange("")}
+          >
             <XCircle className="h-4 w-4" />
           </Button>
         )}
@@ -216,12 +330,12 @@ export default function AdminBanners() {
   const { toast } = useToast();
   const { user } = useAuth();
 
-  const [dialogOpen, setDialogOpen]     = useState(false);
-  const [editing, setEditing]           = useState<BannerData | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<BannerData | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<BannerData | null>(null);
-  const [form, setForm]                 = useState<BannerFormState>(EMPTY_FORM);
-  const [uploading, setUploading]       = useState(false);
-  const [previewIdx, setPreviewIdx]     = useState(0);
+  const [form, setForm] = useState<BannerFormState>(EMPTY_FORM);
+  const [uploading, setUploading] = useState(false);
+  const [previewIdx, setPreviewIdx] = useState(0);
 
   const { data: banners, isLoading } = useQuery({
     queryKey: ["admin-banners"],
@@ -233,46 +347,83 @@ export default function AdminBanners() {
     enabled: !!user,
   });
 
-  const invalidate = () => void qc.invalidateQueries({ queryKey: ["admin-banners"] });
+  const invalidate = () =>
+    void qc.invalidateQueries({ queryKey: ["admin-banners"] });
 
   const createMut = useMutation({
     mutationFn: async (data: BannerFormState): Promise<BannerData> => {
       const res = await authFetch("/api/admin/banners", user, {
         method: "POST",
         body: JSON.stringify({
-          title: data.title, message: data.message,
-          imageUrl: data.imageUrl || null, colour: data.colour,
-          ctaLabel: data.ctaLabel || null, ctaUrl: data.ctaUrl || null,
-          startsAt: data.startsAt || null, endsAt: data.endsAt || null,
-          isActive: data.isActive, sortOrder: data.sortOrder,
+          title: data.title,
+          message: data.message,
+          imageUrl: data.imageUrl || null,
+          colour: data.colour,
+          ctaLabel: data.ctaLabel || null,
+          ctaUrl: data.ctaUrl || null,
+          startsAt: data.startsAt || null,
+          endsAt: data.endsAt || null,
+          isActive: data.isActive,
+          sortOrder: data.sortOrder,
         }),
       });
-      if (!res.ok) { const e = await res.json() as { error?: string }; throw new Error(e.error ?? "Failed"); }
+      if (!res.ok) {
+        const e = (await res.json()) as { error?: string };
+        throw new Error(e.error ?? "Failed");
+      }
       return res.json() as Promise<BannerData>;
     },
-    onSuccess: () => { invalidate(); toast({ title: "Banner created" }); setDialogOpen(false); },
-    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onSuccess: () => {
+      invalidate();
+      toast({ title: "Banner created" });
+      setDialogOpen(false);
+    },
+    onError: (e: Error) =>
+      toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const updateMut = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<BannerFormState> }): Promise<BannerData> => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<BannerFormState>;
+    }): Promise<BannerData> => {
       const res = await authFetch(`/api/admin/banners/${id}`, user, {
-        method: "PATCH", body: JSON.stringify(data),
+        method: "PATCH",
+        body: JSON.stringify(data),
       });
-      if (!res.ok) { const e = await res.json() as { error?: string }; throw new Error(e.error ?? "Failed"); }
+      if (!res.ok) {
+        const e = (await res.json()) as { error?: string };
+        throw new Error(e.error ?? "Failed");
+      }
       return res.json() as Promise<BannerData>;
     },
-    onSuccess: () => { invalidate(); toast({ title: "Banner updated" }); setDialogOpen(false); setEditing(null); },
-    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onSuccess: () => {
+      invalidate();
+      toast({ title: "Banner updated" });
+      setDialogOpen(false);
+      setEditing(null);
+    },
+    onError: (e: Error) =>
+      toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const deleteMut = useMutation({
     mutationFn: async (id: string) => {
-      const res = await authFetch(`/api/admin/banners/${id}`, user, { method: "DELETE" });
+      const res = await authFetch(`/api/admin/banners/${id}`, user, {
+        method: "DELETE",
+      });
       if (!res.ok) throw new Error("Failed to delete");
     },
-    onSuccess: () => { invalidate(); toast({ title: "Banner deleted" }); setDeleteTarget(null); },
-    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onSuccess: () => {
+      invalidate();
+      toast({ title: "Banner deleted" });
+      setDeleteTarget(null);
+    },
+    onError: (e: Error) =>
+      toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const toggleActive = (b: BannerData) =>
@@ -287,67 +438,98 @@ export default function AdminBanners() {
   const openEdit = (b: BannerData) => {
     setEditing(b);
     setForm({
-      title: b.title, message: b.message, imageUrl: b.imageUrl ?? "",
-      colour: b.colour, ctaLabel: b.ctaLabel ?? "", ctaUrl: b.ctaUrl ?? "",
+      title: b.title,
+      message: b.message,
+      imageUrl: b.imageUrl ?? "",
+      colour: b.colour,
+      ctaLabel: b.ctaLabel ?? "",
+      ctaUrl: b.ctaUrl ?? "",
       startsAt: b.startsAt ? b.startsAt.slice(0, 16) : "",
-      endsAt:   b.endsAt   ? b.endsAt.slice(0, 16)   : "",
-      isActive: b.isActive, sortOrder: b.sortOrder,
+      endsAt: b.endsAt ? b.endsAt.slice(0, 16) : "",
+      isActive: b.isActive,
+      sortOrder: b.sortOrder,
     });
     setDialogOpen(true);
   };
 
   const handleSubmit = () => {
-    if (!form.title.trim())   { toast({ title: "Title is required", variant: "destructive" }); return; }
-    if (!form.message.trim()) { toast({ title: "Subtitle / message is required", variant: "destructive" }); return; }
+    if (!form.title.trim()) {
+      toast({ title: "Title is required", variant: "destructive" });
+      return;
+    }
+    if (!form.message.trim()) {
+      toast({
+        title: "Subtitle / message is required",
+        variant: "destructive",
+      });
+      return;
+    }
     if (editing) updateMut.mutate({ id: editing.id, data: form });
-    else         createMut.mutate(form);
+    else createMut.mutate(form);
   };
 
   const handleImageUpload = async (file: File) => {
     setUploading(true);
     try {
       const url = await uploadToCloudinary(file, user);
-      setForm(f => ({ ...f, imageUrl: url }));
+      setForm((f) => ({ ...f, imageUrl: url }));
       toast({ title: "Image uploaded" });
     } catch (err) {
-      toast({ title: "Upload failed", description: (err as Error).message, variant: "destructive" });
+      toast({
+        title: "Upload failed",
+        description: (err as Error).message,
+        variant: "destructive",
+      });
     } finally {
       setUploading(false);
     }
   };
 
   const moveBanner = (b: BannerData, dir: "up" | "down") => {
-    const sorted = [...(banners ?? [])].sort((a, x) => a.sortOrder - x.sortOrder);
-    const idx = sorted.findIndex(x => x.id === b.id);
+    const sorted = [...(banners ?? [])].sort(
+      (a, x) => a.sortOrder - x.sortOrder,
+    );
+    const idx = sorted.findIndex((x) => x.id === b.id);
     const swapIdx = dir === "up" ? idx - 1 : idx + 1;
     if (swapIdx < 0 || swapIdx >= sorted.length) return;
     const swap = sorted[swapIdx];
-    updateMut.mutate({ id: b.id,    data: { sortOrder: swap.sortOrder } });
+    updateMut.mutate({ id: b.id, data: { sortOrder: swap.sortOrder } });
     updateMut.mutate({ id: swap.id, data: { sortOrder: b.sortOrder } });
   };
 
-  const sortedBanners  = [...(banners ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
-  const activeBanners  = sortedBanners.filter(b => b.isActive);
-  const safePreviewIdx = activeBanners.length > 0 ? previewIdx % activeBanners.length : 0;
+  const sortedBanners = [...(banners ?? [])].sort(
+    (a, b) => a.sortOrder - b.sortOrder,
+  );
+  const activeBanners = (sortedBanners || []).filter((b) => b.isActive);
+  const safePreviewIdx =
+    activeBanners.length > 0 ? previewIdx % activeBanners.length : 0;
   const currentPreview = activeBanners[safePreviewIdx];
-  const isPending      = createMut.isPending || updateMut.isPending;
+  const isPending = createMut.isPending || updateMut.isPending;
 
   return (
     <AdminShell>
       <div className="container max-w-screen-xl py-8 space-y-8">
-
         {/* ── Page Header ── */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <Badge variant="outline" className="mb-3 uppercase tracking-widest font-bold text-[10px] border-primary/30 text-primary bg-primary/5 px-3 py-1">
+            <Badge
+              variant="outline"
+              className="mb-3 uppercase tracking-widest font-bold text-[10px] border-primary/30 text-primary bg-primary/5 px-3 py-1"
+            >
               Banner Management
             </Badge>
-            <h1 className="text-3xl font-extrabold tracking-tight font-mono uppercase">Banners</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight font-mono uppercase">
+              Banners
+            </h1>
             <p className="text-muted-foreground font-medium mt-1">
               Manage promotional banners displayed in the homepage carousel.
             </p>
           </div>
-          <Button onClick={openCreate} className="shrink-0 font-bold" data-testid="btn-create-banner">
+          <Button
+            onClick={openCreate}
+            className="shrink-0 font-bold"
+            data-testid="btn-create-banner"
+          >
             <Plus className="h-4 w-4 mr-2" /> Create Banner
           </Button>
         </div>
@@ -358,7 +540,10 @@ export default function AdminBanners() {
             <CardHeader className="bg-muted/5 border-b border-border/30 pb-3">
               <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
                 <Eye className="h-4 w-4" /> Homepage Carousel Preview
-                <Badge variant="secondary" className="ml-auto font-mono text-xs">
+                <Badge
+                  variant="secondary"
+                  className="ml-auto font-mono text-xs"
+                >
                   {activeBanners.length} active
                 </Badge>
               </CardTitle>
@@ -377,23 +562,35 @@ export default function AdminBanners() {
                       <div
                         className={`relative w-full rounded-xl overflow-hidden border border-white/10 shadow-lg h-52 flex items-center
                           ${!currentPreview.imageUrl ? `bg-gradient-to-br ${getGradient(currentPreview.colour)}` : ""}`}
-                        style={currentPreview.imageUrl
-                          ? { backgroundImage: `url(${currentPreview.imageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
-                          : {}}
+                        style={
+                          currentPreview.imageUrl
+                            ? {
+                                backgroundImage: `url(${currentPreview.imageUrl})`,
+                                backgroundSize: "cover",
+                                backgroundPosition: "center",
+                              }
+                            : {}
+                        }
                       >
                         {currentPreview.imageUrl && (
-                          <div className={`absolute inset-0 bg-gradient-to-r ${getGradient(currentPreview.colour)} opacity-65`} />
+                          <div
+                            className={`absolute inset-0 bg-gradient-to-r ${getGradient(currentPreview.colour)} opacity-65`}
+                          />
                         )}
                         <div className="relative z-10 px-10 py-6 space-y-2 max-w-2xl">
                           <h3 className="text-2xl font-extrabold text-white leading-tight">
                             {currentPreview.title}
                           </h3>
-                          <p className="text-sm text-white/70 leading-snug">{currentPreview.message}</p>
+                          <p className="text-sm text-white/70 leading-snug">
+                            {currentPreview.message}
+                          </p>
                           {currentPreview.ctaLabel && (
                             <div className="pt-1">
                               <span className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-white/20 text-white text-sm font-bold border border-white/25 backdrop-blur-sm">
                                 {currentPreview.ctaLabel}
-                                {currentPreview.ctaUrl && <ExternalLink className="h-3 w-3" />}
+                                {currentPreview.ctaUrl && (
+                                  <ExternalLink className="h-3 w-3" />
+                                )}
                               </span>
                             </div>
                           )}
@@ -406,13 +603,21 @@ export default function AdminBanners() {
                 {activeBanners.length > 1 && (
                   <>
                     <button
-                      onClick={() => setPreviewIdx(i => (i - 1 + activeBanners.length) % activeBanners.length)}
+                      onClick={() =>
+                        setPreviewIdx(
+                          (i) =>
+                            (i - 1 + activeBanners.length) %
+                            activeBanners.length,
+                        )
+                      }
                       className="absolute left-3 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center hover:bg-black/70 transition-colors"
                     >
                       <ChevronLeft className="h-4 w-4 text-white" />
                     </button>
                     <button
-                      onClick={() => setPreviewIdx(i => (i + 1) % activeBanners.length)}
+                      onClick={() =>
+                        setPreviewIdx((i) => (i + 1) % activeBanners.length)
+                      }
                       className="absolute right-3 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-black/50 border border-white/20 flex items-center justify-center hover:bg-black/70 transition-colors"
                     >
                       <ChevronRight className="h-4 w-4 text-white" />
@@ -439,7 +644,10 @@ export default function AdminBanners() {
             <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
               <Megaphone className="h-4 w-4" /> All Banners
               {banners && (
-                <Badge variant="secondary" className="ml-auto font-mono text-xs">
+                <Badge
+                  variant="secondary"
+                  className="ml-auto font-mono text-xs"
+                >
                   {banners.length}
                 </Badge>
               )}
@@ -458,9 +666,12 @@ export default function AdminBanners() {
                   <Megaphone className="h-7 w-7 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="font-bold text-lg tracking-tight">No banners yet</p>
+                  <p className="font-bold text-lg tracking-tight">
+                    No banners yet
+                  </p>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Create your first banner to promote events or announcements on the homepage.
+                    Create your first banner to promote events or announcements
+                    on the homepage.
                   </p>
                 </div>
                 <Button onClick={openCreate} className="font-bold mt-2">
@@ -484,9 +695,15 @@ export default function AdminBanners() {
                       <div
                         className={`shrink-0 h-20 w-32 rounded-lg overflow-hidden border border-white/10
                           ${!b.imageUrl ? `bg-gradient-to-br ${gradient}` : ""}`}
-                        style={b.imageUrl
-                          ? { backgroundImage: `url(${b.imageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
-                          : {}}
+                        style={
+                          b.imageUrl
+                            ? {
+                                backgroundImage: `url(${b.imageUrl})`,
+                                backgroundSize: "cover",
+                                backgroundPosition: "center",
+                              }
+                            : {}
+                        }
                       >
                         {!b.imageUrl && (
                           <div className="h-full flex items-center justify-center">
@@ -498,38 +715,52 @@ export default function AdminBanners() {
                       {/* Info */}
                       <div className="flex-1 min-w-0 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2 mb-0.5">
-                          <span className="font-bold text-sm truncate">{b.title}</span>
+                          <span className="font-bold text-sm truncate">
+                            {b.title}
+                          </span>
                           <Badge
-                            className={`text-[10px] font-bold uppercase tracking-wider shrink-0 ${b.isActive
-                              ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                              : "bg-muted/40 text-muted-foreground border-border"}`}
+                            className={`text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                              b.isActive
+                                ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                                : "bg-muted/40 text-muted-foreground border-border"
+                            }`}
                           >
                             {b.isActive ? "Active" : "Inactive"}
                           </Badge>
                         </div>
-                        <p className="text-xs text-muted-foreground truncate">{b.message}</p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {b.message}
+                        </p>
                         <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground pt-1">
                           {b.ctaLabel && (
                             <span className="flex items-center gap-1">
                               <ExternalLink className="h-3 w-3" /> {b.ctaLabel}
-                              {b.ctaUrl && <span className="text-muted-foreground/50 truncate max-w-[120px]">{b.ctaUrl}</span>}
+                              {b.ctaUrl && (
+                                <span className="text-muted-foreground/50 truncate max-w-[120px]">
+                                  {b.ctaUrl}
+                                </span>
+                              )}
                             </span>
                           )}
                           {b.startsAt && (
                             <span className="flex items-center gap-1">
                               <Calendar className="h-3 w-3" />
                               {new Date(b.startsAt).toLocaleDateString()}
-                              {b.endsAt && ` — ${new Date(b.endsAt).toLocaleDateString()}`}
+                              {b.endsAt &&
+                                ` — ${new Date(b.endsAt).toLocaleDateString()}`}
                             </span>
                           )}
-                          <span className="font-mono text-muted-foreground/60">#{b.sortOrder}</span>
+                          <span className="font-mono text-muted-foreground/60">
+                            #{b.sortOrder}
+                          </span>
                         </div>
                       </div>
 
                       {/* Actions */}
                       <div className="flex items-center gap-1 shrink-0">
                         <Button
-                          variant="ghost" size="sm"
+                          variant="ghost"
+                          size="sm"
                           className="h-8 w-8 p-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
                           onClick={() => moveBanner(b, "up")}
                           disabled={idx === 0 || updateMut.isPending}
@@ -538,20 +769,25 @@ export default function AdminBanners() {
                           <ArrowUp className="h-3.5 w-3.5" />
                         </Button>
                         <Button
-                          variant="ghost" size="sm"
+                          variant="ghost"
+                          size="sm"
                           className="h-8 w-8 p-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
                           onClick={() => moveBanner(b, "down")}
-                          disabled={idx === sortedBanners.length - 1 || updateMut.isPending}
+                          disabled={
+                            idx === sortedBanners.length - 1 ||
+                            updateMut.isPending
+                          }
                           title="Move down"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </Button>
 
                         <div className="flex items-center gap-1.5 px-2">
-                          {b.isActive
-                            ? <Eye className="h-3.5 w-3.5 text-emerald-400" />
-                            : <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
-                          }
+                          {b.isActive ? (
+                            <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                          ) : (
+                            <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
+                          )}
                           <Switch
                             checked={b.isActive}
                             onCheckedChange={() => toggleActive(b)}
@@ -561,7 +797,8 @@ export default function AdminBanners() {
                         </div>
 
                         <Button
-                          variant="ghost" size="sm"
+                          variant="ghost"
+                          size="sm"
                           className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                           onClick={() => openEdit(b)}
                           data-testid={`btn-edit-${b.id}`}
@@ -569,7 +806,8 @@ export default function AdminBanners() {
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button
-                          variant="ghost" size="sm"
+                          variant="ghost"
+                          size="sm"
                           className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                           onClick={() => setDeleteTarget(b)}
                           data-testid={`btn-delete-${b.id}`}
@@ -587,7 +825,15 @@ export default function AdminBanners() {
       </div>
 
       {/* ── Create / Edit Dialog ── */}
-      <Dialog open={dialogOpen} onOpenChange={open => { if (!open) { setDialogOpen(false); setEditing(null); } }}>
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDialogOpen(false);
+            setEditing(null);
+          }
+        }}
+      >
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-card border-border/60">
           <DialogHeader>
             <DialogTitle className="font-mono uppercase tracking-wider text-sm font-bold flex items-center gap-2">
@@ -599,16 +845,20 @@ export default function AdminBanners() {
           <div className="space-y-5 py-2">
             {/* Live preview */}
             <div className="space-y-1.5">
-              <Label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Preview</Label>
+              <Label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
+                Preview
+              </Label>
               <BannerPreview form={form} />
             </div>
 
             {/* Image upload */}
             <div className="space-y-1.5">
-              <Label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Banner Image</Label>
+              <Label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
+                Banner Image
+              </Label>
               <ImageUploader
                 value={form.imageUrl}
-                onChange={url => setForm(f => ({ ...f, imageUrl: url }))}
+                onChange={(url) => setForm((f) => ({ ...f, imageUrl: url }))}
                 uploading={uploading}
                 onUpload={handleImageUpload}
               />
@@ -617,12 +867,18 @@ export default function AdminBanners() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Title */}
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="f-title" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
+                <Label
+                  htmlFor="f-title"
+                  className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                >
                   Title <span className="text-destructive">*</span>
                 </Label>
                 <Input
-                  id="f-title" value={form.title}
-                  onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+                  id="f-title"
+                  value={form.title}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, title: e.target.value }))
+                  }
                   placeholder="e.g. SSC CGL 2026 — Enrolment Open"
                   data-testid="input-banner-title"
                 />
@@ -630,12 +886,18 @@ export default function AdminBanners() {
 
               {/* Message */}
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="f-message" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
+                <Label
+                  htmlFor="f-message"
+                  className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                >
                   Subtitle / Message <span className="text-destructive">*</span>
                 </Label>
                 <Textarea
-                  id="f-message" value={form.message}
-                  onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
+                  id="f-message"
+                  value={form.message}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, message: e.target.value }))
+                  }
                   placeholder="Short description shown beneath the title"
                   rows={2}
                   data-testid="input-banner-message"
@@ -644,36 +906,59 @@ export default function AdminBanners() {
 
               {/* CTA label */}
               <div className="space-y-1.5">
-                <Label htmlFor="f-cta-label" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Button Text</Label>
+                <Label
+                  htmlFor="f-cta-label"
+                  className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                >
+                  Button Text
+                </Label>
                 <Input
-                  id="f-cta-label" value={form.ctaLabel}
-                  onChange={e => setForm(f => ({ ...f, ctaLabel: e.target.value }))}
+                  id="f-cta-label"
+                  value={form.ctaLabel}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, ctaLabel: e.target.value }))
+                  }
                   placeholder="e.g. Enrol Now"
                 />
               </div>
 
               {/* CTA URL */}
               <div className="space-y-1.5">
-                <Label htmlFor="f-cta-url" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Redirect URL</Label>
+                <Label
+                  htmlFor="f-cta-url"
+                  className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                >
+                  Redirect URL
+                </Label>
                 <Input
-                  id="f-cta-url" value={form.ctaUrl}
-                  onChange={e => setForm(f => ({ ...f, ctaUrl: e.target.value }))}
+                  id="f-cta-url"
+                  value={form.ctaUrl}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, ctaUrl: e.target.value }))
+                  }
                   placeholder="/mock-tests or https://..."
                 />
               </div>
 
               {/* Colour */}
               <div className="space-y-1.5">
-                <Label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Colour Theme</Label>
-                <Select value={form.colour} onValueChange={v => setForm(f => ({ ...f, colour: v }))}>
+                <Label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
+                  Colour Theme
+                </Label>
+                <Select
+                  value={form.colour}
+                  onValueChange={(v) => setForm((f) => ({ ...f, colour: v }))}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {COLOUR_OPTIONS.map(c => (
+                    {COLOUR_OPTIONS.map((c) => (
                       <SelectItem key={c.value} value={c.value}>
                         <div className="flex items-center gap-2">
-                          <div className={`h-3 w-3 rounded-full bg-gradient-to-r ${c.gradient}`} />
+                          <div
+                            className={`h-3 w-3 rounded-full bg-gradient-to-r ${c.gradient}`}
+                          />
                           {c.label}
                         </div>
                       </SelectItem>
@@ -684,26 +969,57 @@ export default function AdminBanners() {
 
               {/* Sort order */}
               <div className="space-y-1.5">
-                <Label htmlFor="f-sort" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Sort Order</Label>
+                <Label
+                  htmlFor="f-sort"
+                  className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                >
+                  Sort Order
+                </Label>
                 <Input
-                  id="f-sort" type="number" min={0} value={form.sortOrder}
-                  onChange={e => setForm(f => ({ ...f, sortOrder: Number(e.target.value) }))}
+                  id="f-sort"
+                  type="number"
+                  min={0}
+                  value={form.sortOrder}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      sortOrder: Number(e.target.value),
+                    }))
+                  }
                 />
               </div>
 
               {/* Schedule */}
               <div className="space-y-1.5">
-                <Label htmlFor="f-starts" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Show From (optional)</Label>
+                <Label
+                  htmlFor="f-starts"
+                  className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                >
+                  Show From (optional)
+                </Label>
                 <Input
-                  id="f-starts" type="datetime-local" value={form.startsAt}
-                  onChange={e => setForm(f => ({ ...f, startsAt: e.target.value }))}
+                  id="f-starts"
+                  type="datetime-local"
+                  value={form.startsAt}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, startsAt: e.target.value }))
+                  }
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="f-ends" className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Hide After (optional)</Label>
+                <Label
+                  htmlFor="f-ends"
+                  className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                >
+                  Hide After (optional)
+                </Label>
                 <Input
-                  id="f-ends" type="datetime-local" value={form.endsAt}
-                  onChange={e => setForm(f => ({ ...f, endsAt: e.target.value }))}
+                  id="f-ends"
+                  type="datetime-local"
+                  value={form.endsAt}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, endsAt: e.target.value }))
+                  }
                 />
               </div>
             </div>
@@ -713,35 +1029,58 @@ export default function AdminBanners() {
               <div>
                 <p className="font-semibold text-sm">Active</p>
                 <p className="text-xs text-muted-foreground">
-                  Visible on the homepage when active and within the schedule window.
+                  Visible on the homepage when active and within the schedule
+                  window.
                 </p>
               </div>
               <Switch
                 checked={form.isActive}
-                onCheckedChange={v => setForm(f => ({ ...f, isActive: v }))}
+                onCheckedChange={(v) => setForm((f) => ({ ...f, isActive: v }))}
                 data-testid="switch-banner-active"
               />
             </div>
           </div>
 
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => { setDialogOpen(false); setEditing(null); }}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDialogOpen(false);
+                setEditing(null);
+              }}
+            >
               Cancel
             </Button>
-            <Button onClick={handleSubmit} disabled={isPending || uploading} data-testid="btn-save-banner">
-              {isPending
-                ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</>
-                : editing
-                ? <><CheckCircle2 className="h-4 w-4 mr-2" /> Save Changes</>
-                : <><Plus className="h-4 w-4 mr-2" /> Create Banner</>
-              }
+            <Button
+              onClick={handleSubmit}
+              disabled={isPending || uploading}
+              data-testid="btn-save-banner"
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...
+                </>
+              ) : editing ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4 mr-2" /> Save Changes
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4 mr-2" /> Create Banner
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* ── Delete Confirmation ── */}
-      <Dialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
+      <Dialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
         <DialogContent className="max-w-sm bg-card border-border/60">
           <DialogHeader>
             <DialogTitle className="font-mono uppercase tracking-wider text-sm flex items-center gap-2">
@@ -750,18 +1089,26 @@ export default function AdminBanners() {
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
             This will permanently delete{" "}
-            <span className="font-bold text-foreground">"{deleteTarget?.title}"</span>.
-            This action cannot be undone.
+            <span className="font-bold text-foreground">
+              "{deleteTarget?.title}"
+            </span>
+            . This action cannot be undone.
           </p>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
             <Button
               variant="destructive"
               onClick={() => deleteTarget && deleteMut.mutate(deleteTarget.id)}
               disabled={deleteMut.isPending}
               data-testid="btn-confirm-delete"
             >
-              {deleteMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Delete"}
+              {deleteMut.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Delete"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

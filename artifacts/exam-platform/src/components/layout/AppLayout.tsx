@@ -34,16 +34,23 @@ function AnnouncementBanners() {
 
   if (!banners || banners.length === 0) return null;
 
-  const visible = banners.filter(b => !dismissed.has(b.id) && !b.imageUrl);
+  const safeBanners = Array.isArray(banners) ? banners : [];
+
+  const visible = safeBanners.filter(
+    (b) => !dismissed.has(b.id) && !!b.imageUrl,
+  );
   if (visible.length === 0) return null;
 
   return (
     <>
-      {visible.map(b => {
+      {visible.map((b) => {
         const colourBar = COLOUR_BAR[b.colour] ?? COLOUR_BAR.slate;
         const colourBtn = COLOUR_BTN[b.colour] ?? COLOUR_BTN.slate;
         return (
-          <div key={b.id} className={`relative z-40 flex items-center justify-between gap-4 border-b px-4 py-2.5 text-sm ${colourBar}`}>
+          <div
+            key={b.id}
+            className={`relative z-40 flex items-center justify-between gap-4 border-b px-4 py-2.5 text-sm ${colourBar}`}
+          >
             <div className="flex items-center gap-2 font-medium min-w-0">
               <span className="shrink-0 font-bold">{b.title}:</span>
               <span className="truncate">{b.message}</span>
@@ -51,14 +58,18 @@ function AnnouncementBanners() {
             <div className="flex items-center gap-3 shrink-0">
               {b.ctaUrl && b.ctaLabel && (
                 <Link href={b.ctaUrl}>
-                  <Button size="sm" variant="outline" className={`h-7 px-3 text-xs font-bold gap-1 ${colourBtn}`}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className={`h-7 px-3 text-xs font-bold gap-1 ${colourBtn}`}
+                  >
                     {b.ctaLabel}
                     <ExternalLink className="h-3 w-3" />
                   </Button>
                 </Link>
               )}
               <button
-                onClick={() => setDismissed(prev => new Set([...prev, b.id]))}
+                onClick={() => setDismissed((prev) => new Set([...prev, b.id]))}
                 className="opacity-60 hover:opacity-100 transition-opacity"
                 aria-label="Dismiss"
               >
@@ -80,7 +91,9 @@ function ExpiryBanner() {
 
   const expiry = new Date(user.premiumExpiry);
   const now = new Date();
-  const daysLeft = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  const daysLeft = Math.ceil(
+    (expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
+  );
 
   if (daysLeft > 7 || daysLeft <= 0) return null;
 
@@ -95,7 +108,11 @@ function ExpiryBanner() {
       </div>
       <div className="flex items-center gap-3 shrink-0">
         <Link href="/subscription">
-          <Button size="sm" variant="outline" className="h-7 px-3 text-xs font-bold border-amber-500/40 text-amber-400 hover:bg-amber-500/10">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 px-3 text-xs font-bold border-amber-500/40 text-amber-400 hover:bg-amber-500/10"
+          >
             Renew Now
           </Button>
         </Link>
@@ -121,7 +138,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
       <AnnouncementBanners />
       <EmailVerificationBanner />
       <ExpiryBanner />
-      <main className={`flex-1 ${isExamPage ? "" : "pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-0"}`}>
+      <main
+        className={`flex-1 ${isExamPage ? "" : "pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-0"}`}
+      >
         <AnimatePresence mode="wait">
           <motion.div
             key={location}

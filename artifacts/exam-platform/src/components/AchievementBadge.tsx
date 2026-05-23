@@ -115,7 +115,7 @@ interface AchievementRowProps {
 }
 
 export function AchievementRow({ achievementIds, max = 3 }: AchievementRowProps) {
-  if (!achievementIds.length) return null;
+  if (!Array.isArray(achievementIds) || !achievementIds.length) return null;
   const visible = achievementIds.slice(0, max);
   const extra = achievementIds.length - visible.length;
 

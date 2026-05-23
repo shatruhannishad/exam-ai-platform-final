@@ -165,12 +165,19 @@ router.get("/exams/mock-tests", optionalAuth, async (req, res): Promise<void> =>
   if (search) conditions.push(ilike(mockTestsTable.title, `%${search}%`));
   if (isPremium !== null && isPremium !== undefined) conditions.push(eq(mockTestsTable.isPremium, isPremium));
 
-  const rows = await db
-    .select()
-    .from(mockTestsTable)
-    .where(conditions.length > 0 ? and(...conditions) : undefined)
-    .orderBy(sql`${mockTestsTable.createdAt} desc`)
-    .limit(limit ?? 20);
+  let rows;
+  try {
+    rows = await db
+      .select()
+      .from(mockTestsTable)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(sql`${mockTestsTable.createdAt} desc`)
+      .limit(limit ?? 20);
+  } catch (err) {
+    req.log.error({ err }, "mock-tests db query failed");
+    res.json([]);
+    return;
+  }
 
   res.json(GetMockTestsResponse.parse(rows));
 });

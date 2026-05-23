@@ -69,11 +69,11 @@ export default function AdminUsers() {
     const timer = setTimeout(() => setDebouncedSearch(val), 400);
     return () => clearTimeout(timer);
   };
-  const updateRole = async (id, role) => {
+  const updateRole = async (id: string, role: string | null) => {
     await updateUser({
       id,
       data: {
-        role,
+        adminRole: role,
       },
     });
 
