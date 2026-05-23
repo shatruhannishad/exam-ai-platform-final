@@ -1,13 +1,40 @@
-import { useGetNotes, useGetExamCategories, useGetNoteProgress, useTrackNoteView } from "@workspace/api-client-react";
+import {
+  useGetNotes,
+  useGetExamCategories,
+  useGetNoteProgress,
+  useTrackNoteView,
+} from "@workspace/api-client-react";
 import { PageMeta } from "@/components/PageMeta";
 import { useState, useMemo } from "react";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Lock, Search, Download, FileText, Video, BookOpen, Clock, Play } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Lock,
+  Search,
+  Download,
+  FileText,
+  Video,
+  BookOpen,
+  Clock,
+  Play,
+} from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
@@ -20,13 +47,13 @@ const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.05 }
-  }
+    transition: { staggerChildren: 0.05 },
+  },
 };
 
 const itemVariants = {
   hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0 }
+  visible: { opacity: 1, y: 0 },
 };
 
 interface NoteOpenButtonProps {
@@ -34,12 +61,25 @@ interface NoteOpenButtonProps {
   title: string;
   fileURL?: string | null;
   isPremium: boolean;
-  onOpen: (noteId: string, title: string, fileURL: string, startPage?: number) => void;
+  onOpen: (
+    noteId: string,
+    title: string,
+    fileURL: string,
+    startPage?: number,
+  ) => void;
   startPage?: number;
   progressPct?: number;
 }
 
-function NoteOpenButton({ noteId, title, fileURL, isPremium, onOpen, startPage, progressPct }: NoteOpenButtonProps) {
+function NoteOpenButton({
+  noteId,
+  title,
+  fileURL,
+  isPremium,
+  onOpen,
+  startPage,
+  progressPct,
+}: NoteOpenButtonProps) {
   const { canAccess } = useFeatureAccess("premium-notes");
   const { user } = useAuth();
   const { toast } = useToast();
@@ -48,7 +88,10 @@ function NoteOpenButton({ noteId, title, fileURL, isPremium, onOpen, startPage, 
     if (fileURL) {
       onOpen(noteId, title, fileURL, startPage);
     } else {
-      toast({ title: "No file available", description: "This note does not have a PDF attached yet." });
+      toast({
+        title: "No file available",
+        description: "This note does not have a PDF attached yet.",
+      });
     }
   };
 
@@ -61,9 +104,13 @@ function NoteOpenButton({ noteId, title, fileURL, isPremium, onOpen, startPage, 
         data-testid={`btn-open-${noteId}`}
       >
         {progressPct && progressPct > 0 ? (
-          <><Play className="h-4 w-4 mr-2" /> Continue Reading</>
+          <>
+            <Play className="h-4 w-4 mr-2" /> Continue Reading
+          </>
         ) : (
-          <><BookOpen className="h-4 w-4 mr-2" /> Read PDF</>
+          <>
+            <BookOpen className="h-4 w-4 mr-2" /> Read PDF
+          </>
         )}
       </Button>
     );
@@ -72,7 +119,11 @@ function NoteOpenButton({ noteId, title, fileURL, isPremium, onOpen, startPage, 
   if (!user) {
     return (
       <Link href="/login" className="w-full">
-        <Button className="w-full font-bold" variant="secondary" data-testid={`btn-open-${noteId}`}>
+        <Button
+          className="w-full font-bold"
+          variant="secondary"
+          data-testid={`btn-open-${noteId}`}
+        >
           <Lock className="h-4 w-4 mr-2" /> Sign in to Unlock
         </Button>
       </Link>
@@ -82,7 +133,11 @@ function NoteOpenButton({ noteId, title, fileURL, isPremium, onOpen, startPage, 
   if (!canAccess) {
     return (
       <Link href="/subscription" className="w-full">
-        <Button className="w-full font-bold" variant="secondary" data-testid={`btn-open-${noteId}`}>
+        <Button
+          className="w-full font-bold"
+          variant="secondary"
+          data-testid={`btn-open-${noteId}`}
+        >
           <Lock className="h-4 w-4 mr-2" /> Unlock to Read
         </Button>
       </Link>
@@ -97,9 +152,13 @@ function NoteOpenButton({ noteId, title, fileURL, isPremium, onOpen, startPage, 
       data-testid={`btn-open-${noteId}`}
     >
       {progressPct && progressPct > 0 ? (
-        <><Play className="h-4 w-4 mr-2" /> Continue Reading</>
+        <>
+          <Play className="h-4 w-4 mr-2" /> Continue Reading
+        </>
       ) : (
-        <><BookOpen className="h-4 w-4 mr-2" /> Read PDF</>
+        <>
+          <BookOpen className="h-4 w-4 mr-2" /> Read PDF
+        </>
       )}
     </Button>
   );
@@ -146,12 +205,18 @@ function EmptyNotes({ hasSearch }: { hasSearch: boolean }) {
           : "Study materials, PDFs, and notes will appear here once they are uploaded."}
       </p>
       {hasSearch ? (
-        <Button variant="outline" className="mt-6" onClick={() => window.location.replace('/notes')}>
+        <Button
+          variant="outline"
+          className="mt-6"
+          onClick={() => window.location.replace("/notes")}
+        >
           Clear Filters
         </Button>
       ) : (
         <Link href="/mock-tests">
-          <Button variant="outline" className="mt-6">Browse Mock Tests Instead</Button>
+          <Button variant="outline" className="mt-6">
+            Browse Mock Tests Instead
+          </Button>
         </Link>
       )}
     </div>
@@ -166,10 +231,24 @@ interface ContinueReadingCardProps {
   lastPage: number;
   totalPages: number;
   progressPct: number;
-  onOpen: (noteId: string, title: string, fileURL: string, startPage?: number) => void;
+  onOpen: (
+    noteId: string,
+    title: string,
+    fileURL: string,
+    startPage?: number,
+  ) => void;
 }
 
-function ContinueReadingCard({ noteId, title, category, fileURL, lastPage, totalPages, progressPct, onOpen }: ContinueReadingCardProps) {
+function ContinueReadingCard({
+  noteId,
+  title,
+  category,
+  fileURL,
+  lastPage,
+  totalPages,
+  progressPct,
+  onOpen,
+}: ContinueReadingCardProps) {
   return (
     <Card
       className="min-w-[240px] max-w-[260px] shrink-0 glass-card border-border/50 hover:border-primary/50 cursor-pointer group transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
@@ -182,15 +261,21 @@ function ContinueReadingCard({ noteId, title, category, fileURL, lastPage, total
             <BookOpen className="h-4 w-4 text-primary" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold line-clamp-2 leading-tight">{title}</p>
+            <p className="text-sm font-semibold line-clamp-2 leading-tight">
+              {title}
+            </p>
             <p className="text-xs text-muted-foreground mt-0.5">{category}</p>
           </div>
         </div>
         <div className="space-y-1.5">
           <Progress value={progressPct} className="h-1.5" />
           <div className="flex justify-between items-center">
-            <span className="text-xs text-muted-foreground">Page {lastPage} of {totalPages}</span>
-            <span className="text-xs font-semibold text-primary">{progressPct}%</span>
+            <span className="text-xs text-muted-foreground">
+              Page {lastPage} of {totalPages}
+            </span>
+            <span className="text-xs font-semibold text-primary">
+              {progressPct}%
+            </span>
           </div>
         </div>
       </CardContent>
@@ -204,11 +289,24 @@ interface RecentlyViewedCardProps {
   category: string;
   fileURL: string;
   updatedAt: string;
-  onOpen: (noteId: string, title: string, fileURL: string, startPage?: number) => void;
+  onOpen: (
+    noteId: string,
+    title: string,
+    fileURL: string,
+    startPage?: number,
+  ) => void;
   lastPage?: number;
 }
 
-function RecentlyViewedCard({ noteId, title, category, fileURL, updatedAt, onOpen, lastPage }: RecentlyViewedCardProps) {
+function RecentlyViewedCard({
+  noteId,
+  title,
+  category,
+  fileURL,
+  updatedAt,
+  onOpen,
+  lastPage,
+}: RecentlyViewedCardProps) {
   const relativeTime = useMemo(() => {
     const diff = Date.now() - new Date(updatedAt).getTime();
     const hours = Math.floor(diff / 3_600_000);
@@ -228,11 +326,15 @@ function RecentlyViewedCard({ noteId, title, category, fileURL, updatedAt, onOpe
         <div className="h-7 w-7 rounded-md bg-muted/50 flex items-center justify-center mb-2">
           <FileText className="h-3.5 w-3.5 text-muted-foreground" />
         </div>
-        <p className="text-xs font-semibold line-clamp-2 leading-tight mb-1">{title}</p>
+        <p className="text-xs font-semibold line-clamp-2 leading-tight mb-1">
+          {title}
+        </p>
         <p className="text-[11px] text-muted-foreground">{category}</p>
         <div className="flex items-center gap-1 mt-2">
           <Clock className="h-3 w-3 text-muted-foreground/60" />
-          <span className="text-[11px] text-muted-foreground/70">{relativeTime}</span>
+          <span className="text-[11px] text-muted-foreground/70">
+            {relativeTime}
+          </span>
         </div>
       </CardContent>
     </Card>
@@ -257,13 +359,12 @@ export default function Notes() {
   const { data: categories } = useGetExamCategories();
   const { data: notes, isLoading } = useGetNotes({
     category: category !== "all" ? category : undefined,
-    search: search || undefined
+    search: search || undefined,
   });
 
-  const { data: progressList = [] } = useGetNoteProgress(
-    user?.uid ?? "",
-    { query: { enabled: !!user, queryKey: ["noteProgress", user?.uid] } }
-  );
+  const { data: progressList = [] } = useGetNoteProgress(user?.uid ?? "", {
+    query: { enabled: !!user, queryKey: ["noteProgress", user?.uid] },
+  });
 
   const { mutate: trackView } = useTrackNoteView();
 
@@ -275,40 +376,66 @@ export default function Notes() {
     if (!notes || progressList.length === 0) return [];
     return progressList
       .filter((p) => p.totalPages > 0 && p.lastPage < p.totalPages)
-      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+      .sort(
+        (a, b) =>
+          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+      )
       .slice(0, 3)
       .map((p) => {
         const note = notes.find((n) => n.id === p.noteId);
         if (!note || !note.fileURL) return null;
         return { ...p, note };
       })
-      .filter(Boolean) as Array<{ noteId: string; lastPage: number; totalPages: number; updatedAt: string; note: NonNullable<typeof notes>[0] }>;
+      .filter(Boolean) as Array<{
+      noteId: string;
+      lastPage: number;
+      totalPages: number;
+      updatedAt: string;
+      note: NonNullable<typeof notes>[0];
+    }>;
   }, [notes, progressList]);
 
   const recentlyViewed = useMemo(() => {
     if (!notes || progressList.length === 0) return [];
     return progressList
-      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+      .sort(
+        (a, b) =>
+          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+      )
       .slice(0, 5)
       .map((p) => {
         const note = notes.find((n) => n.id === p.noteId);
         if (!note || !note.fileURL) return null;
         return { ...p, note };
       })
-      .filter(Boolean) as Array<{ noteId: string; lastPage: number; totalPages: number; updatedAt: string; note: NonNullable<typeof notes>[0] }>;
+      .filter(Boolean) as Array<{
+      noteId: string;
+      lastPage: number;
+      totalPages: number;
+      updatedAt: string;
+      note: NonNullable<typeof notes>[0];
+    }>;
   }, [notes, progressList]);
 
   const hasFilters = search.trim().length > 0 || category !== "all";
 
   const getFileIcon = (type: string) => {
     switch (type.toLowerCase()) {
-      case 'video': return <Video className="h-4 w-4 mr-1" />;
-      case 'pdf': return <FileText className="h-4 w-4 mr-1 text-red-500" />;
-      default: return <FileText className="h-4 w-4 mr-1" />;
+      case "video":
+        return <Video className="h-4 w-4 mr-1" />;
+      case "pdf":
+        return <FileText className="h-4 w-4 mr-1 text-red-500" />;
+      default:
+        return <FileText className="h-4 w-4 mr-1" />;
     }
   };
 
-  function handleOpenNote(noteId: string, title: string, fileURL: string, startPage = 1) {
+  function handleOpenNote(
+    noteId: string,
+    title: string,
+    fileURL: string,
+    startPage = 1,
+  ) {
     setViewer({ noteId, title, fileURL, startPage });
     trackView({ id: noteId, data: { userId: user?.uid ?? null } });
   }
@@ -325,7 +452,9 @@ export default function Notes() {
     );
   }
 
-  const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://examai.in";
+  const SITE_URL =
+    (import.meta.env.VITE_SITE_URL as string | undefined) ??
+    "https://examai.in";
 
   return (
     <div className="container max-w-screen-2xl py-12 space-y-8">
@@ -337,16 +466,22 @@ export default function Notes() {
         schema={{
           "@context": "https://schema.org",
           "@type": "CollectionPage",
-          "name": "Study Material & Notes for Indian Competitive Exams",
-          "description": "High-yield notes, PDFs, and study guides for SSC, UPSC, Banking, Railway and more.",
-          "url": `${SITE_URL}/notes`,
-          "isPartOf": { "@type": "WebSite", "name": "ExamAI", "url": SITE_URL },
+          name: "Study Material & Notes for Indian Competitive Exams",
+          description:
+            "High-yield notes, PDFs, and study guides for SSC, UPSC, Banking, Railway and more.",
+          url: `${SITE_URL}/notes`,
+          isPartOf: { "@type": "WebSite", name: "ExamAI", url: SITE_URL },
         }}
       />
       <div className="flex flex-col md:flex-row gap-6 items-start md:items-end justify-between">
         <div className="space-y-2 max-w-2xl">
-          <h1 className="text-3xl font-extrabold tracking-tight">Study Material</h1>
-          <p className="text-muted-foreground text-lg">High-yield notes, PDFs, and study guides optimized for quick revision.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            Study Material
+          </h1>
+          <p className="text-muted-foreground text-lg">
+            High-yield notes, PDFs, and study guides optimized for quick
+            revision.
+          </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
           <div className="relative w-full sm:w-64">
@@ -360,19 +495,95 @@ export default function Notes() {
             />
           </div>
           <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger className="w-full sm:w-[200px] bg-card/50 backdrop-blur-sm" data-testid="select-category-notes">
+            <SelectTrigger
+              className="w-full sm:w-[200px] bg-card/50 backdrop-blur-sm"
+              data-testid="select-category-notes"
+            >
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Categories</SelectItem>
-              {categories?.map(c => (
-                <SelectItem key={c.id} value={c.slug}>{c.name}</SelectItem>
+              {categories?.map((c) => (
+                <SelectItem key={c.id} value={c.slug}>
+                  {c.name}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
       </div>
+      <div className="relative overflow-hidden rounded-3xl border border-purple-500/20 bg-gradient-to-br from-[#0B1020] to-[#111827] p-6 md:p-10 mb-10">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,#7c3aed22,transparent_40%)]" />
 
+        <div className="relative z-10 grid lg:grid-cols-2 gap-10 items-center">
+          <Badge className="mb-4 bg-purple-600 hover:bg-purple-700 w-fit">
+            #1 AI Exam Platform
+          </Badge>
+
+          <h1 className="text-4xl md:text-6xl font-extrabold leading-tight mb-4">
+            Crack Your Exam With
+            <span className="text-purple-400"> Smart Study Material</span>
+          </h1>
+
+          <p className="text-lg text-gray-300 mb-6">
+            High-quality PDFs, mock tests, PYQs, and AI-powered preparation for
+            SSC, UPSC, Banking, Railway, CTET & CG Teacher exams.
+          </p>
+
+          <div className="flex flex-wrap gap-4">
+            <Button size="lg" className="bg-purple-600 hover:bg-purple-700">
+              Start Learning
+            </Button>
+
+            <Button size="lg" variant="outline">
+              Browse Notes
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
+            <div className="rounded-xl bg-black/30 p-4 border border-white/10">
+              📚 5000+ Notes
+            </div>
+
+            <div className="rounded-xl bg-black/30 p-4 border border-white/10">
+              📝 Mock Tests
+            </div>
+
+            <div className="rounded-xl bg-black/30 p-4 border border-white/10">
+              🎯 AI Recommendations
+            </div>
+
+            <div className="rounded-xl bg-black/30 p-4 border border-white/10">
+              🏆 Top Performer Badge
+            </div>
+          </div>
+          <div className="hidden lg:flex justify-center">
+            <div className="relative">
+              <div className="absolute inset-0 bg-purple-500/20 blur-3xl rounded-full"></div>
+
+              <div className="relative bg-black/40 border border-white/10 rounded-3xl p-6 backdrop-blur-md shadow-2xl">
+                <img
+                  src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200&auto=format&fit=crop"
+                  alt="Study"
+                  className="w-[420px] rounded-2xl"
+                />
+
+                <div className="mt-4 grid grid-cols-2 gap-4">
+                  <div className="bg-purple-600/20 border border-purple-500/20 rounded-xl p-4">
+                    <p className="text-2xl font-bold">50K+</p>
+                    <p className="text-sm text-gray-400">Students</p>
+                  </div>
+
+                  <div className="bg-purple-600/20 border border-purple-500/20 rounded-xl p-4">
+                    <p className="text-2xl font-bold">10K+</p>
+                    <p className="text-sm text-gray-400">Mock Tests</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
       {user && continueReading.length > 0 && (
         <section className="space-y-3" data-testid="continue-reading-section">
           <h2 className="text-base font-semibold flex items-center gap-2">
@@ -381,7 +592,8 @@ export default function Notes() {
           </h2>
           <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin">
             {continueReading.map(({ noteId, lastPage, totalPages, note }) => {
-              const progressPct = totalPages > 0 ? Math.round((lastPage / totalPages) * 100) : 0;
+              const progressPct =
+                totalPages > 0 ? Math.round((lastPage / totalPages) * 100) : 0;
               return (
                 <ContinueReadingCard
                   key={noteId}
@@ -438,33 +650,59 @@ export default function Notes() {
         >
           {notes.map((note) => {
             const progress = progressMap.get(note.id);
-            const progressPct = progress && progress.totalPages > 0
-              ? Math.round((progress.lastPage / progress.totalPages) * 100)
-              : 0;
+            const progressPct =
+              progress && progress.totalPages > 0
+                ? Math.round((progress.lastPage / progress.totalPages) * 100)
+                : 0;
 
             return (
               <motion.div key={note.id} variants={itemVariants}>
-                <Card className="flex flex-col h-full group hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 glass-card border-border/50 hover:border-primary/50" data-testid={`card-note-${note.id}`}>
+                <Card
+                  className="flex flex-col h-full group hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 glass-card border-border/50 hover:border-primary/50"
+                  data-testid={`card-note-${note.id}`}
+                >
                   <CardHeader>
                     <div className="flex justify-between items-start mb-3 gap-2">
-                      <Badge variant="outline" className="uppercase text-[10px] tracking-wider font-semibold border-border/50 flex items-center bg-muted/30">
+                      <Badge
+                        variant="outline"
+                        className="uppercase text-[10px] tracking-wider font-semibold border-border/50 flex items-center bg-muted/30"
+                      >
                         {getFileIcon(note.fileType)}
                         {note.fileType}
                       </Badge>
-                      {note.isPremium && <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-[10px] uppercase font-bold tracking-wider"><Lock className="h-3 w-3 mr-1" /> PRO</Badge>}
+                      {note.isPremium && (
+                        <Badge
+                          variant="outline"
+                          className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-[10px] uppercase font-bold tracking-wider"
+                        >
+                          <Lock className="h-3 w-3 mr-1" /> PRO
+                        </Badge>
+                      )}
                     </div>
-                    <CardTitle className="line-clamp-2 text-lg leading-tight">{note.title}</CardTitle>
-                    <CardDescription className="line-clamp-2 mt-2 text-sm">{note.description}</CardDescription>
+                    <CardTitle className="line-clamp-2 text-lg leading-tight">
+                      {note.title}
+                    </CardTitle>
+                    <CardDescription className="line-clamp-2 mt-2 text-sm">
+                      {note.description}
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className="flex-1 pb-4">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground border-t border-border/30 pt-4">
-                      <span className="bg-muted/50 px-2 py-1 rounded-md">{note.category}</span>
-                      {note.subject && <span className="bg-muted/50 px-2 py-1 rounded-md">{note.subject}</span>}
+                      <span className="bg-muted/50 px-2 py-1 rounded-md">
+                        {note.category}
+                      </span>
+                      {note.subject && (
+                        <span className="bg-muted/50 px-2 py-1 rounded-md">
+                          {note.subject}
+                        </span>
+                      )}
                     </div>
                     {progressPct > 0 && (
                       <div className="mt-3 space-y-1">
                         <Progress value={progressPct} className="h-1.5" />
-                        <p className="text-[11px] text-muted-foreground">{progressPct}% read</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {progressPct}% read
+                        </p>
                       </div>
                     )}
                   </CardContent>
@@ -484,8 +722,15 @@ export default function Notes() {
                         size="sm"
                         className="w-full text-xs h-7"
                         onClick={() => {
-                          window.open(note.fileURL!, "_blank", "noopener,noreferrer");
-                          trackView({ id: note.id, data: { userId: user?.uid ?? null } });
+                          window.open(
+                            note.fileURL!,
+                            "_blank",
+                            "noopener,noreferrer",
+                          );
+                          trackView({
+                            id: note.id,
+                            data: { userId: user?.uid ?? null },
+                          });
                         }}
                       >
                         <Download className="h-3 w-3 mr-1" /> Download

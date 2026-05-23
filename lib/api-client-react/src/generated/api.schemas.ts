@@ -122,6 +122,7 @@ export interface MockTest {
   id: string;
   title: string;
   category: string;
+  thumbnailUrl?: string;
   /** @nullable */
   subject?: string | null;
   duration: number;
@@ -329,6 +330,7 @@ export interface NoteInput {
 export interface MockTestInput {
   title: string;
   category: string;
+  thumbnailUrl?: string;
   subject?: string;
   duration: number;
   totalQuestions: number;
@@ -345,6 +347,7 @@ export interface MockTestInput {
 export interface MockTestUpdate {
   title?: string;
   category?: string;
+  thumbnailUrl?: string;
   subject?: string;
   duration?: number;
   totalQuestions?: number;

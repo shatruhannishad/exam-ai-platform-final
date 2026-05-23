@@ -1,12 +1,28 @@
-import { useGetMockTests, useGetExamCategories } from "@workspace/api-client-react";
+import {
+  useGetMockTests,
+  useGetExamCategories,
+} from "@workspace/api-client-react";
 import { PageMeta } from "@/components/PageMeta";
 import { useState } from "react";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Lock, Clock, FileText, Search, Activity } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
@@ -17,13 +33,13 @@ const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.05 }
-  }
+    transition: { staggerChildren: 0.05 },
+  },
 };
 
 const itemVariants = {
   hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0 }
+  visible: { opacity: 1, y: 0 },
 };
 
 function PremiumTestFooter({ testId }: { testId: string }) {
@@ -43,7 +59,11 @@ function PremiumTestFooter({ testId }: { testId: string }) {
   if (!canAccess) {
     return (
       <Link href="/subscription" className="w-full">
-        <Button className="w-full font-bold" variant="secondary" data-testid={`btn-start-test-${testId}`}>
+        <Button
+          className="w-full font-bold"
+          variant="secondary"
+          data-testid={`btn-start-test-${testId}`}
+        >
           <Lock className="h-4 w-4 mr-2" /> Unlock Premium Test
         </Button>
       </Link>
@@ -52,7 +72,10 @@ function PremiumTestFooter({ testId }: { testId: string }) {
 
   return (
     <Link href={`/exam/${testId}`} className="w-full">
-      <Button className="w-full font-bold" data-testid={`btn-start-test-${testId}`}>
+      <Button
+        className="w-full font-bold"
+        data-testid={`btn-start-test-${testId}`}
+      >
         Execute Test
       </Button>
     </Link>
@@ -90,7 +113,9 @@ function EmptyTests({ hasSearch }: { hasSearch: boolean }) {
         <Activity className="h-8 w-8 text-muted-foreground/40" />
       </div>
       <h3 className="text-lg font-semibold text-foreground mb-1">
-        {hasSearch ? "No tests match your search" : "No mock tests available yet"}
+        {hasSearch
+          ? "No tests match your search"
+          : "No mock tests available yet"}
       </h3>
       <p className="text-sm text-muted-foreground max-w-xs mx-auto">
         {hasSearch
@@ -98,12 +123,18 @@ function EmptyTests({ hasSearch }: { hasSearch: boolean }) {
           : "Mock tests will appear here once they are published by an admin."}
       </p>
       {hasSearch ? (
-        <Button variant="outline" className="mt-6" onClick={() => window.location.replace('/mock-tests')}>
+        <Button
+          variant="outline"
+          className="mt-6"
+          onClick={() => window.location.replace("/mock-tests")}
+        >
           Clear Filters
         </Button>
       ) : (
         <Link href="/dashboard">
-          <Button variant="outline" className="mt-6">Go to Dashboard</Button>
+          <Button variant="outline" className="mt-6">
+            Go to Dashboard
+          </Button>
         </Link>
       )}
     </div>
@@ -112,21 +143,28 @@ function EmptyTests({ hasSearch }: { hasSearch: boolean }) {
 
 export default function MockTests() {
   const urlParams = new URLSearchParams(window.location.search);
-  const initialCategory = urlParams.get('category') || "all";
+  const initialCategory = urlParams.get("category") || "all";
 
   const [category, setCategory] = useState<string>(initialCategory);
   const [search, setSearch] = useState("");
 
   const { data: categories } = useGetExamCategories();
-  const { data: tests, isLoading } = useGetMockTests({ category: category !== "all" ? category : undefined });
+  const { data: tests, isLoading } = useGetMockTests({
+    category: category !== "all" ? category : undefined,
+  });
 
-  const filteredTests = tests?.filter(t => t.title.toLowerCase().includes(search.toLowerCase())) || [];
+  const filteredTests =
+    tests?.filter((t) =>
+      t.title.toLowerCase().includes(search.toLowerCase()),
+    ) || [];
   const hasFilters = search.trim().length > 0 || category !== "all";
 
-  const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://examai.in";
+  const SITE_URL =
+    (import.meta.env.VITE_SITE_URL as string | undefined) ??
+    "https://examai.in";
 
   return (
-    <div className="container max-w-screen-2xl py-12 space-y-8">
+    <div className="container max-w-[1600px] mx-auto py-12 space-y-8">
       <PageMeta
         title="Mock Tests — SSC, UPSC, Banking & More"
         description="Practice with full-length mock tests aligned to the latest exam patterns for SSC, UPSC, Banking, Railway and more. Timed MCQ interface, negative marking, and instant detailed results."
@@ -135,16 +173,22 @@ export default function MockTests() {
         schema={{
           "@context": "https://schema.org",
           "@type": "CollectionPage",
-          "name": "Mock Tests for Indian Competitive Exams",
-          "description": "Full-length mock tests aligned to latest exam patterns for SSC, UPSC, Banking, Railway and more.",
-          "url": `${SITE_URL}/mock-tests`,
-          "isPartOf": { "@type": "WebSite", "name": "ExamAI", "url": SITE_URL },
+          name: "Mock Tests for Indian Competitive Exams",
+          description:
+            "Full-length mock tests aligned to latest exam patterns for SSC, UPSC, Banking, Railway and more.",
+          url: `${SITE_URL}/mock-tests`,
+          isPartOf: { "@type": "WebSite", name: "ExamAI", url: SITE_URL },
         }}
       />
       <div className="flex flex-col md:flex-row gap-6 items-start md:items-end justify-between">
-        <div className="space-y-2 max-w-2xl">
-          <h1 className="text-3xl font-extrabold tracking-tight">Mock Tests</h1>
-          <p className="text-muted-foreground text-lg">Practice with high-fidelity mock tests aligned with the latest exam patterns.</p>
+        <div className="space-y-4 max-w-3xl">
+          <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-white via-purple-200 to-violet-400 bg-clip-text text-transparent leading-tight">
+            Mock Tests
+          </h1>
+          <p className="text-muted-foreground text-xl leading-relaxed mt-3 max-w-2xl">
+            Practice with high-fidelity mock tests aligned with the latest exam
+            patterns.
+          </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
           <div className="relative w-full sm:w-64">
@@ -158,13 +202,18 @@ export default function MockTests() {
             />
           </div>
           <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger className="w-full sm:w-[200px] bg-card/50 backdrop-blur-sm" data-testid="select-category">
+            <SelectTrigger
+              className="w-full sm:w-[200px] bg-card/50 backdrop-blur-sm"
+              data-testid="select-category"
+            >
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Categories</SelectItem>
-              {categories?.map(c => (
-                <SelectItem key={c.id} value={c.slug}>{c.name}</SelectItem>
+              {categories?.map((c) => (
+                <SelectItem key={c.id} value={c.slug}>
+                  {c.name}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -186,19 +235,54 @@ export default function MockTests() {
         >
           {filteredTests.map((test) => (
             <motion.div key={test.id} variants={itemVariants}>
-              <Card className="flex flex-col h-full group hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 glass-card border-border/50 hover:border-primary/50" data-testid={`card-test-${test.id}`}>
+              <Card className="min-h-[420px] flex flex-col h-full group overflow-hidden rounded-3xl border border-white/10 bg-black/30 backdrop-blur-md hover:shadow-2xl hover:shadow-purple-500/40 transition-all duration-300 hover:-translate-y-2 hover:border-purple-500/40">
                 <CardHeader>
                   <div className="flex justify-between items-start mb-3 gap-2">
-                    <Badge variant="outline" className={`uppercase text-[10px] tracking-wider font-semibold ${test.difficulty === 'hard' ? 'border-red-500/30 text-red-500 bg-red-500/10' : test.difficulty === 'medium' ? 'border-blue-500/30 text-blue-500 bg-blue-500/10' : 'border-emerald-500/30 text-emerald-500 bg-emerald-500/10'}`}>
+                    <Badge
+                      variant="outline"
+                      className={`uppercase text-[10px] tracking-wider font-semibold ${test.difficulty === "hard" ? "border-red-500/30 text-red-500 bg-red-500/10" : test.difficulty === "medium" ? "border-blue-500/30 text-blue-500 bg-blue-500/10" : "border-emerald-500/30 text-emerald-500 bg-emerald-500/10"}`}
+                    >
                       {test.difficulty}
                     </Badge>
-                    {test.isPremium && <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-[10px] uppercase font-bold tracking-wider"><Lock className="h-3 w-3 mr-1" /> Premium</Badge>}
+                    {test.isPremium && (
+                      <Badge
+                        variant="outline"
+                        className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-[10px] uppercase font-bold tracking-wider"
+                      >
+                        <Lock className="h-3 w-3 mr-1" /> Premium
+                      </Badge>
+                    )}
                   </div>
-                  <CardTitle className="line-clamp-2 text-lg leading-tight">{test.title}</CardTitle>
-                  <CardDescription className="font-medium text-xs uppercase tracking-wider">{test.category}</CardDescription>
+                  <CardTitle className="line-clamp-2 text-lg leading-tight">
+                    {test.title}
+                  </CardTitle>
+                  <CardDescription className="font-medium text-xs uppercase tracking-wider">
+                    {test.category}
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="flex-1 pb-4">
-                  <div className="flex items-center gap-6 text-sm font-medium text-muted-foreground border-t border-border/30 pt-4">
+                <div className="relative overflow-hidden rounded-2xl mt-4 mb-4">
+                  <img
+                    src={
+                      test.title.includes("Reasoning")
+                        ? "https://images.unsplash.com/photo-1501504905252-473c47e087f8?q=80&w=1200&auto=format&fit=crop"
+                        : test.title.includes("Pedagogy")
+                          ? "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=1200&auto=format&fit=crop"
+                          : test.title.includes("TET")
+                            ? "https://images.unsplash.com/photo-1516321497487-e288fb19713f?q=80&w=1200&auto=format&fit=crop"
+                            : "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200&auto=format&fit=crop"
+                    }
+                    alt="Mock Test"
+                    className="h-44 w-full object-cover brightness-90 group-hover:scale-110 transition-transform duration-500"
+                  />
+
+                  <div className="absolute top-3 left-3">
+                    <Badge className="bg-purple-600 text-white border-0">
+                      Premium Test
+                    </Badge>
+                  </div>
+                </div>
+                <CardContent className="flex flex-col justify-between flex-1 pb-4">
+                  <div className="flex items-center gap-8 text-sm font-medium text-muted-foreground border-t border-border/30 pt-4">
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-primary/70" />
                       <span>{test.duration}m</span>
@@ -214,7 +298,10 @@ export default function MockTests() {
                     <PremiumTestFooter testId={test.id} />
                   ) : (
                     <Link href={`/exam/${test.id}`} className="w-full">
-                      <Button className="w-full font-bold" data-testid={`btn-start-test-${test.id}`}>
+                      <Button
+                        className="w-full font-bold"
+                        data-testid={`btn-start-test-${test.id}`}
+                      >
                         Execute Test
                       </Button>
                     </Link>

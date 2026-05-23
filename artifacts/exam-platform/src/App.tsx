@@ -51,6 +51,7 @@ function Router() {
     <Suspense fallback={<PageSkeleton />}>
       <Switch>
         <Route path="/" component={Home} />
+
         <Route path="/exams" component={Exams} />
         <Route path="/exams/:slug" component={ExamDetail} />
         <Route path="/mock-tests" component={MockTests} />
@@ -58,7 +59,9 @@ function Router() {
         <Route path="/leaderboard" component={Leaderboard} />
         <Route path="/pricing" component={Pricing} />
         <Route path="/subscription">
-          <ProtectedRoute><SubscriptionPage /></ProtectedRoute>
+          <ProtectedRoute>
+            <SubscriptionPage />
+          </ProtectedRoute>
         </Route>
 
         {/* Auth pages — redirect away if already signed in */}
@@ -68,93 +71,131 @@ function Router() {
 
         {/* Protected Routes */}
         <Route path="/dashboard">
-          <ProtectedRoute><Dashboard /></ProtectedRoute>
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
         </Route>
         <Route path="/profile">
-          <ProtectedRoute><Profile /></ProtectedRoute>
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
         </Route>
         <Route path="/exam/:id">
-          <ProtectedRoute><Exam /></ProtectedRoute>
+          <ProtectedRoute>
+            <Exam />
+          </ProtectedRoute>
         </Route>
         <Route path="/results/:id">
-          <ProtectedRoute><Result /></ProtectedRoute>
+          <ProtectedRoute>
+            <Result />
+          </ProtectedRoute>
         </Route>
 
         {/* Category & Practice */}
         <Route path="/category/:slug" component={CategoryPage} />
         <Route path="/practice/:category">
-          <ProtectedRoute><Practice /></ProtectedRoute>
+          <ProtectedRoute>
+            <Practice />
+          </ProtectedRoute>
         </Route>
 
         {/* Admin Routes */}
         <Route path="/admin">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminOverview /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminOverview />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/categories">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminCategories /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminCategories />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/questions">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminQuestions /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminQuestions />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/mock-tests">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminMockTests /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminMockTests />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/notes">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminNotes /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminNotes />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/pricing">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminPricing /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminPricing />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/bulk-import">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminBulkImport /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminBulkImport />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/purchases">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminPurchasesPage /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminPurchasesPage />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/revenue">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminRevenuePage /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminRevenuePage />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/coupons">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminCoupons /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminCoupons />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/users">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminUsers /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminUsers />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/banners">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminBanners /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminBanners />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/ai-generator">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminAIGenerator /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminAIGenerator />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
         <Route path="/admin/tickets">
           <ProtectedRoute requireAdmin>
-            <AdminErrorBoundary><AdminTickets /></AdminErrorBoundary>
+            <AdminErrorBoundary>
+              <AdminTickets />
+            </AdminErrorBoundary>
           </ProtectedRoute>
         </Route>
 

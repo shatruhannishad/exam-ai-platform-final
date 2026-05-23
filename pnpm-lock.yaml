@@ -156,6 +156,10 @@ overrides:
 importers:
 
   .:
+    dependencies:
+      razorpay:
+        specifier: ^2.9.6
+        version: 2.9.6
     devDependencies:
       prettier:
         specifier: ^3.8.1

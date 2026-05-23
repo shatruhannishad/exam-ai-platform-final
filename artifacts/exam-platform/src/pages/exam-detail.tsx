@@ -395,23 +395,23 @@ function TopicPanel({
       {/* CTA row */}
       <div className="flex flex-col sm:flex-row gap-4 p-5 rounded-xl border border-primary/20 bg-primary/5">
         <div className="flex-1">
-          <h3 className="font-bold text-base mb-1">
-            {subName} — Practice Session
-          </h3>
+          <h3 className="font-bold text-base mb-1">{subName} — अभ्यास सत्र</h3>
           <p className="text-muted-foreground text-sm">
-            Work through questions from this section with instant explanations
-            to pinpoint weak spots.
+            सभी प्रश्नों को हल करने और विस्तृत समाधान देखने के लिए प्रैक्टिस
+            सेशन शुरू करें।
           </p>
         </div>
         <div className="flex items-center shrink-0 gap-2">
           <Link href={`/practice/${subSlug}`}>
             <Button className="font-bold" size="sm">
-              <Dumbbell className="h-3.5 w-3.5 mr-2" /> Practice This Section
+              <Dumbbell className="h-3.5 w-3.5 mr-2" />
+              इस सेक्शन का अभ्यास करें
             </Button>
           </Link>
+
           <Link href={`/mock-tests?category=${subSlug}`}>
             <Button variant="outline" size="sm" className="font-bold">
-              Tests <ChevronRight className="h-3.5 w-3.5 ml-1" />
+              टेस्ट <ChevronRight className="h-3.5 w-3.5 ml-1" />
             </Button>
           </Link>
         </div>

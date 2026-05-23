@@ -48,6 +48,7 @@ const DEFAULTS = {
   marksPerQuestion: 1,
   negativeMarking: 0.25,
   instructions: "",
+  thumbnailUrl: "",
   isPremium: false,
   difficulty: "medium",
   publishStatus: "published" as "published" | "draft",
@@ -69,6 +70,7 @@ function fromTest(t: MockTest): FormState {
         ? (t as { negativeMarking?: number }).negativeMarking!
         : 0.25,
     instructions: (t as { instructions?: string | null }).instructions ?? "",
+    thumbnailUrl: (t as { thumbnailUrl?: string | null }).thumbnailUrl ?? "",
     isPremium: t.isPremium,
     difficulty: t.difficulty,
     publishStatus: (t.isActive ?? true) ? "published" : "draft",
@@ -181,6 +183,7 @@ export default function MockTestFormSheet({ open, onOpenChange, test }: Props) {
       totalQuestions: form.questionIds.length,
       negativeMarking: form.negativeMarking,
       instructions: form.instructions || undefined,
+      thumbnailUrl: form.thumbnailUrl || undefined,
       isPremium: form.isPremium,
       difficulty: form.difficulty,
       isActive: form.publishStatus === "published",
@@ -379,6 +382,18 @@ export default function MockTestFormSheet({ open, onOpenChange, test }: Props) {
               rows={3}
               className="bg-muted/20 resize-none"
             />
+            <div className="space-y-2">
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Thumbnail Image URL
+              </Label>
+
+              <Input
+                placeholder="https://example.com/image.jpg"
+                value={form.thumbnailUrl || ""}
+                onChange={(e) => setField("thumbnailUrl", e.target.value)}
+                className="bg-muted/20"
+              />
+            </div>
           </div>
 
           <Separator className="border-border/40" />
