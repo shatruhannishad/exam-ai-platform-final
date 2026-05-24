@@ -812,7 +812,7 @@ export default function Home() {
   const { data: categories, isLoading: categoriesLoading } =
     useGetExamCategories();
   const filteredCats = useMemo(() => {
-    if (!categories) return [];
+    if (!Array.isArray(categories)) return [];
     if (!categorySearch.trim()) return categories.slice(0, 8);
     const q = categorySearch.toLowerCase();
     return categories.filter(
@@ -1167,7 +1167,7 @@ export default function Home() {
                   data-testid={`skeleton-category-${i}`}
                 />
               ))
-            ) : filteredCats.length > 0 ? (
+            ) : Array.isArray(filteredCats) && filteredCats.length > 0 ? (
               filteredCats.map((cat) => (
                 <motion.div
                   key={cat.id}
@@ -1560,7 +1560,7 @@ export default function Home() {
                   data-testid={`skeleton-plan-${i}`}
                 />
               ))
-            ) : plans && plans.length > 0 ? (
+            ) : Array.isArray(plans) && plans.length > 0 ? (
               plans.slice(0, 3).map((plan) => (
                 <motion.div
                   key={plan.id}
@@ -1569,7 +1569,11 @@ export default function Home() {
                   transition={{ duration: 0.15 }}
                 >
                   <Card
-                    className={`group hover:shadow-xl transition-all duration-200 relative h-full flex flex-col glass-card ${plan.isPopular ? "border-primary shadow-lg shadow-primary/10" : "border-border/50 hover:border-primary/30"}`}
+                    className={`group hover:shadow-xl transition-all duration-200 relative h-full flex flex-col glass-card ${
+                      plan.isPopular
+                        ? "border-primary shadow-lg shadow-primary/10"
+                        : "border-border/50 hover:border-primary/30"
+                    }`}
                     data-testid={`card-plan-${plan.id}`}
                   >
                     {plan.isPopular && (
@@ -1579,24 +1583,29 @@ export default function Home() {
                         </Badge>
                       </div>
                     )}
+
                     <CardHeader>
                       <CardTitle className="text-xl">{plan.name}</CardTitle>
                       <CardDescription>{plan.description}</CardDescription>
                     </CardHeader>
+
                     <CardContent className="flex-1">
                       <div className="mb-6">
                         <span className="text-4xl font-bold">
                           ₹{plan.price}
                         </span>
+
                         {plan.originalPrice && (
                           <span className="text-muted-foreground line-through ml-2">
                             ₹{plan.originalPrice}
                           </span>
                         )}
+
                         <span className="text-sm text-muted-foreground block mt-1 uppercase tracking-wider font-semibold text-[10px]">
                           for {plan.duration} days
                         </span>
                       </div>
+
                       <ul className="space-y-3">
                         {plan.features.map((feature, j) => (
                           <li
@@ -1609,6 +1618,7 @@ export default function Home() {
                         ))}
                       </ul>
                     </CardContent>
+
                     <CardFooter>
                       <Link href="/pricing" className="w-full">
                         <Button
@@ -1625,9 +1635,11 @@ export default function Home() {
             ) : (
               <div className="col-span-3 py-16 text-center border rounded-xl border-dashed border-border/50 bg-muted/10">
                 <Lock className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
+
                 <p className="font-semibold text-foreground">
                   Plans coming soon
                 </p>
+
                 <p className="text-sm text-muted-foreground mt-1">
                   Premium plans will be available shortly.
                 </p>
